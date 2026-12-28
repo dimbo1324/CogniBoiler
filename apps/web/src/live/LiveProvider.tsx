@@ -43,7 +43,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
     const client = new RealtimeClient({
       url: realtimeUrl(window.location),
-      channels: ["telemetry", "plc", "alarms"],
+      channels: ["telemetry", "plc", "alarms", "insights"],
       maxRateHz: TELEMETRY_RATE_HZ,
       token: () => manager.accessToken(),
       handlers: {

@@ -3,10 +3,14 @@
 // no sound file to ship. Browsers only allow sound after a user gesture; signing in is one.
 
 const PERIOD_MS = 2000;
+/** Gain at full volume: loud enough across a room, short of distorting a laptop speaker. */
+const FULL_GAIN = 0.16;
 
 export class Horn {
   private context: AudioContext | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** 0..1; a change is heard with the next beep. */
+  volume = 0.5;
 
   get sounding(): boolean {
     return this.timer !== null;
@@ -48,7 +52,7 @@ export class Horn {
       this.context ??= new AudioContextClass();
       const context = this.context;
       const gain = context.createGain();
-      gain.gain.value = 0.08;
+      gain.gain.value = FULL_GAIN * this.volume;
       gain.connect(context.destination);
       [880, 660].forEach((frequency, index) => {
         const oscillator = context.createOscillator();

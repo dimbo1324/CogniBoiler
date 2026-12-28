@@ -1,0 +1,91 @@
+/* The console's colours, type and measures. One palette per theme, named by what a colour is
+   for. Every text pair is at least 4.5:1 and every chart hue passed the palette check, so a
+   new value has to be checked before it goes in here.
+
+   Red and amber belong to alarms alone. That is why the accent is a verdigris green-blue,
+   and why running equipment is drawn in quiet greys: on a normal day nothing shouts. */
+
+:root {
+  --font-sans: "Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --slide-ms: 380ms;
+  --move-ms: 220ms;
+  --gap: 0.625rem;
+  --topbar-h: 3rem;
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --deep: #0a0f0f;
+  --stage: #101717;
+  --tile: #162020;
+  --raised: #1e2a2a;
+  --sunken: #0d1414;
+  --line: #273535;
+  --strong: #3d5150;
+  --text: #e9f0ee;
+  --text-2: #b1c0bc;
+  --text-3: #869793;
+  --accent: #4cc4ae;
+  --on-accent: #05211c;
+  --heat: #e08a56;
+  --ok: #7ccb74;
+  --warn: #f0b440;
+  --crit: #ff6a5f;
+  --on-crit: #2a0503;
+  --series: #35b09a;
+  --series-2: #d9793f;
+  --water: #5aa7e0;
+  --steam: #c9d6d5;
+  --gas: #8b9b98;
+  --shade: rgb(0 0 0 / 0.55);
+  --lift: 0 18px 40px -18px rgb(0 0 0 / 0.75);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --deep: #dfe7e4;
+  --stage: #eef3f1;
+  --tile: #fbfdfc;
+  --raised: #edf2f0;
+  --sunken: #e6edea;
+  --line: #cfdad6;
+  --strong: #9fb0ab;
+  --text: #14201e;
+  --text-2: #40524e;
+  --text-3: #53645f;
+  --accent: #0a7565;
+  --on-accent: #ffffff;
+  --heat: #a84c17;
+  --ok: #2c7a32;
+  --warn: #8a5a00;
+  --crit: #c3271c;
+  --on-crit: #ffffff;
+  --series: #008a72;
+  --series-2: #b4531c;
+  --water: #1f6fae;
+  --steam: #7b8b89;
+  --gas: #7a8a87;
+  --shade: rgb(20 32 30 / 0.35);
+  --lift: 0 18px 36px -20px rgb(20 40 36 / 0.45);
+}
+
+/* What the operator chose in the settings; see store/preferences.ts. */
+[data-density="compact"] {
+  font-size: 14px;
+}
+
+[data-motion="calm"] {
+  --slide-ms: 1ms;
+  --move-ms: 1ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --slide-ms: 1ms;
+    --move-ms: 1ms;
+  }
+}

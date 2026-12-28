@@ -1,0 +1,212 @@
+/* The process mimic. Units are those of its own 1000 × 600 drawing. */
+
+.mimic {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mimic text {
+  font-family: var(--font-sans);
+  fill: var(--text);
+}
+
+.mimic .tag-name {
+  font-size: 13.5px;
+  fill: var(--text-2);
+}
+
+.mimic .tag-value {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.mimic .tag-unit {
+  font-size: 13px;
+  font-weight: 500;
+  fill: var(--text-2);
+}
+
+.mimic .hero {
+  font-size: 46px;
+  font-weight: 600;
+}
+
+.mimic .hero-unit {
+  font-size: 20px;
+  font-weight: 500;
+  fill: var(--text-2);
+}
+
+.mimic a.tag {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mimic a.tag:hover .tag-value,
+.mimic a.tag:focus-visible .tag-value {
+  fill: var(--accent);
+}
+
+/* An instrument in doubt is marked as such; its value is not to be trusted. */
+.mimic .quality-uncertain {
+  font-style: italic;
+  fill: var(--warn);
+}
+
+.mimic .quality-bad {
+  text-decoration: line-through;
+  fill: var(--crit);
+}
+
+.mimic .tag-alarm.warning {
+  fill: color-mix(in srgb, var(--warn) 26%, transparent);
+  stroke: var(--warn);
+}
+
+.mimic .tag-alarm.critical {
+  fill: color-mix(in srgb, var(--crit) 38%, transparent);
+  stroke: var(--crit);
+}
+
+.mimic .equipment {
+  fill: var(--raised);
+  stroke: var(--strong);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: stroke 0.3s;
+}
+
+.mimic .alarm-warning {
+  stroke: var(--warn);
+  stroke-width: 3;
+}
+
+.mimic .alarm-critical {
+  stroke: var(--crit);
+  stroke-width: 3.5;
+}
+
+.mimic .pipe {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mimic .pipe.water {
+  stroke: var(--water);
+}
+
+.mimic .pipe.steam {
+  stroke: var(--steam);
+}
+
+.mimic .pipe.fuel {
+  stroke: var(--heat);
+}
+
+.mimic .pipe.gas {
+  stroke: var(--gas);
+}
+
+.mimic .flow {
+  fill: none;
+  stroke: var(--deep);
+  stroke-dasharray: 2 22;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+  opacity: 0.75;
+  animation: flow var(--period) linear infinite;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.mimic .drum-water {
+  fill: var(--water);
+  opacity: 0.55;
+  transition:
+    y 0.5s linear,
+    height 0.5s linear;
+}
+
+.mimic .limit {
+  stroke: var(--crit);
+  stroke-width: 2.5;
+}
+
+.mimic .valve {
+  fill: color-mix(in srgb, var(--accent) var(--open), var(--tile));
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.mimic .stem,
+.mimic .wave {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.mimic .stem-fill {
+  fill: var(--text-2);
+}
+
+.mimic .blades {
+  stroke: var(--strong);
+  stroke-width: 2;
+}
+
+.mimic .shaft {
+  stroke: var(--strong);
+  stroke-width: 7;
+}
+
+.mimic .grid-line {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.mimic .flame {
+  transform-origin: 0 0;
+  animation: flicker 0.9s ease-in-out infinite alternate;
+}
+
+.mimic g:nth-of-type(2n) > .flame {
+  animation-duration: 0.7s;
+}
+
+@keyframes flicker {
+  to {
+    transform: scale(0.93, 1.1);
+  }
+}
+
+.mimic .tripped rect {
+  fill: var(--crit);
+}
+
+.mimic .tripped text {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--on-crit);
+}
+
+[data-motion="calm"] .mimic :is(.flow, .flame) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mimic :is(.flow, .flame) {
+    animation: none;
+  }
+}

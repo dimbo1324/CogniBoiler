@@ -52,11 +52,16 @@ export type SessionsRevoked = Schemas["SessionsRevokedResponse"];
 
 export type Platform = Schemas["PlatformResponse"];
 
+/** The early diagnosis and whether its service is there at all. */
+export type Insight = Schemas["InsightResponse"];
+export type Diagnosis = Schemas["DiagnosisResponse"];
+export type Finding = Schemas["FindingResponse"];
+
 // WebSocket /ws frames. The REST schema does not describe them; the gateway's
 // routers/websocket.py does, and alarm changes and PLC events are the MQTT payloads of
 // alert-manager and plc-controller passed through unchanged.
 
-export type Channel = "telemetry" | "plc" | "alarms";
+export type Channel = "telemetry" | "plc" | "alarms" | "insights";
 
 export interface PlcEvent {
   event_id: string;
@@ -91,4 +96,5 @@ export type DataFrame =
   | { type: "data"; channel: "telemetry"; kind: "state"; ts_ms: number; data: PlantState }
   | { type: "data"; channel: "plc"; kind: "status"; ts_ms: number; data: PlcStatus }
   | { type: "data"; channel: "plc"; kind: "event"; ts_ms: number; data: PlcEvent }
-  | { type: "data"; channel: "alarms"; kind: "change"; ts_ms: number; data: AlarmChange };
+  | { type: "data"; channel: "alarms"; kind: "change"; ts_ms: number; data: AlarmChange }
+  | { type: "data"; channel: "insights"; kind: "state"; ts_ms: number; data: Insight };

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { PlcEvent } from "../api/types";
-import { plantState, plcStatus } from "../test/fixtures";
+import type { Insight, PlcEvent } from "../api/types";
+import { diagnosis, plantState, plcStatus } from "../test/fixtures";
 import { LiveStore } from "./store";
 
 function event(index: number): PlcEvent {
@@ -64,6 +64,24 @@ describe("LiveStore", () => {
     expect(store.snapshot().plc?.mode).toBe("manual");
     expect(store.snapshot().events).toHaveLength(50);
     expect(store.snapshot().events[0]?.timestamp_ms).toBe(60);
+  });
+
+  it("keeps the latest word of the early diagnosis, or that there is none", () => {
+    const store = new LiveStore();
+    expect(store.snapshot().insight).toBeNull();
+    const say = (insight: Insight) => {
+      store.apply({
+        type: "data",
+        channel: "insights",
+        kind: "state",
+        ts_ms: 1,
+        data: insight,
+      });
+    };
+    say({ available: true, diagnosis: diagnosis() });
+    expect(store.snapshot().insight?.diagnosis?.label).toBe("burner_fouling");
+    say({ available: false, diagnosis: null });
+    expect(store.snapshot().insight).toEqual({ available: false, diagnosis: null });
   });
 
   it("reports the connection state", () => {

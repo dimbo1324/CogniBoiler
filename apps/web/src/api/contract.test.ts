@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { LIMITS } from "../screens/ControlScreen";
-import { FAULT_KINDS } from "../screens/EngineerScreen";
 import { ROLES } from "../session/roles";
 import { barToPascals, celsiusToKelvin, megawattsToWatts, percentToFraction } from "../units";
+import { LIMITS } from "../workspaces/control/limits";
+import { FAULT_SPECS } from "../workspaces/engineer/faults";
 import { GATEWAY_LIMITS } from "./limits";
 import type { HistoryMeasurement } from "./types";
 
@@ -98,7 +98,7 @@ describe("gateway enumerations", () => {
 
   it("offer every fault kind the gateway accepts", () => {
     expect([...(property("FaultRequest", "kind").enum ?? [])].sort()).toEqual(
-      FAULT_KINDS.map((spec) => spec.kind).sort(),
+      FAULT_SPECS.map((spec) => spec.kind).sort(),
     );
   });
 

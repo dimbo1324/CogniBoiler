@@ -30,7 +30,7 @@ function finite(value: unknown): number | null {
 }
 
 /**
- * History first, then every live sample newer than the last recorded point and inside the
+ * History first, then every live sample newer than the last recorded point, both inside the
  * range. Points of different measurements are joined on their timestamps.
  */
 export function buildColumns(
@@ -53,6 +53,9 @@ export function buildColumns(
   for (const response of history) {
     for (const point of response.points) {
       lastRecordedMs = Math.max(lastRecordedMs, point.timestamp_ms);
+      if (point.timestamp_ms < startMs) {
+        continue;
+      }
       parameters.forEach((parameter, index) => {
         if (parameter.history.measurement !== response.measurement) {
           return;

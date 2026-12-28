@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { signIn } from "./support";
+import { answer, goTo, signIn } from "./support";
 
 test("a session an administrator closes returns the console to sign-in with the reason", async ({
   page,
@@ -15,13 +15,10 @@ test("a session an administrator closes returns the console to sign-in with the 
   await signIn(operator, "operator");
 
   await signIn(page, "admin");
-  await page
-    .getByRole("navigation", { name: "Screens" })
-    .getByRole("link", { name: "Users" })
-    .click();
+  await goTo(page, "Access");
   const row = page.getByTestId("user-operator");
   await row.getByRole("button", { name: "Sign out everywhere…" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Sign out everywhere" }).click();
+  await answer(page, "Sign out everywhere");
 
   await expect(operator.getByRole("button", { name: "Sign in" })).toBeVisible({ timeout: 45_000 });
   await expect(operator.getByRole("status")).toHaveText(

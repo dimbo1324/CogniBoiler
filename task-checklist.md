@@ -55,9 +55,16 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 
 ## 6. The console (`feat/tile-console`)
 
-[ ] Horizontal workspaces, tiles that move, resize, dock and focus, map, command palette
-[ ] Every function of the old console in the new one, plus the diagnosis
-[ ] Unit tests, Playwright checks, tablet and projector sizes, reduced motion
++ Horizontal workspaces, tiles that move, resize, dock and focus, map, command palette
++ Every function of the old console in the new one, plus the diagnosis
++ Unit tests of every workspace, the board, the deck and the stores
+- Playwright checks: rewritten, 25 of 32 passed in the last run; not fixed yet: the title "Early
+  diagnosis" is cut at 1024x768, two regions share the name "Early diagnosis", the steps back and
+  forth in `deck.spec.ts`, the refusals in `admin.spec.ts`, checks that expect a unit without a trip
+- `readme/readme.spec.ts` still uses the navigation of the old console
+- Documents (overview, README and its pictures, ROADMAP S17, open-questions) not updated yet
+- `ci` was not run: the owner asked for a quick push without checks (2026-12-28). The branch is
+  not merged into `main`
 
 ## 7. The demo without an installation (`feat/recorded-demo`)
 

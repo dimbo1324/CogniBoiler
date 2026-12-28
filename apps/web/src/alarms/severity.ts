@@ -1,8 +1,8 @@
 // How a severity looks and reads. The contracts carry it as a plain string, so every screen
 // used to compare it to "critical" by hand; this is the one place that knows the word.
 
-import type { IconGlyph, IconTone } from "../components/ui/Icon";
-import { CriticalIcon, WarningIcon } from "../components/ui/icons";
+import type { IconGlyph, Tone } from "@/ui/Icon";
+import { CriticalIcon, WarningIcon } from "@/ui/icons";
 
 export const SEVERITIES = ["warning", "critical"] as const;
 export type Severity = (typeof SEVERITIES)[number];
@@ -20,6 +20,6 @@ export function severityGlyph(severity: string): IconGlyph {
   return isCritical(severity) ? CriticalIcon : WarningIcon;
 }
 
-export function severityTone(severity: string): IconTone {
+export function severityTone(severity: string): Tone {
   return isCritical(severity) ? "crit" : "warn";
 }

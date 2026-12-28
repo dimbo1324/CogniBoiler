@@ -29,13 +29,8 @@ export const queryKeys = {
   },
   audit: (filter: AuditFilter) => ["audit", filter] as const,
   platform: ["platform"] as const,
-  // The range is part of the key: a recorded range never changes, so it is cached until
-  // the operator asks for a different one.
-  history: (
-    measurement: HistoryMeasurement,
-    fields: readonly string[],
-    range: string,
-    anchorMs: number,
-  ) => ["history", measurement, fields.join(","), range, anchorMs] as const,
-  kpi: (range: string, anchorMs: number) => ["kpi", range, anchorMs] as const,
+  findings: ["findings"] as const,
+  history: (measurement: HistoryMeasurement, field: string, range: string) =>
+    ["history", measurement, field, range] as const,
+  kpi: (range: string) => ["kpi", range] as const,
 };

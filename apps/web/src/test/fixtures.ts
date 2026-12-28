@@ -1,7 +1,8 @@
 // Contract-shaped data for the unit tests: a plant state recorded from the running stack at
 // 300 MW, a PLC status and alarms. Builders take overrides so a test states only what it needs.
 
-import type { Alarm, PlantState, PlcStatus, TokenResponse } from "../api/types";
+import type { Alarm, Diagnosis, PlantState, PlcStatus, TokenResponse } from "../api/types";
+import type { LiveSnapshot } from "../live/store";
 
 export function plantState(overrides: Partial<PlantState> = {}): PlantState {
   return {
@@ -128,6 +129,57 @@ export function plcStatus(overrides: Partial<PlcStatus> = {}): PlcStatus {
     warning_count: 0,
     trip_count: 0,
     run_id: 1,
+    ...overrides,
+  };
+}
+
+/** What the live stream has brought so far; nothing unless the test says so. */
+export function live(overrides: Partial<LiveSnapshot> = {}): LiveSnapshot {
+  return {
+    connection: "live",
+    plant: null,
+    plc: null,
+    insight: null,
+    plantReceivedAtMs: null,
+    events: [],
+    lastAlarmChange: null,
+    samplesVersion: 0,
+    ...overrides,
+  };
+}
+
+/** The early diagnosis with burner fouling under suspicion. */
+export function diagnosis(overrides: Partial<Diagnosis> = {}): Diagnosis {
+  return {
+    state: "suspected",
+    label: "burner_fouling",
+    title: "Burner fouling",
+    confidence: 0.94,
+    suspicion: 0.97,
+    advice: "Compare the fuel flow with the last clean run at this load.",
+    reason: "",
+    since_ms: 1_789_700_000_000,
+    timestamp_ms: 1_789_700_060_000,
+    run_id: 1,
+    scenario: "steady_state",
+    simulation_time_s: 600,
+    evidence: [
+      { signal: "furnace_gas", text: "furnace gas is colder than usual", deviation: -4.2 },
+      { signal: "fuel", text: "the unit burns more fuel than a healthy one", deviation: 3.1 },
+    ],
+    candidates: [
+      { label: "burner_fouling", title: "Burner fouling", probability: 0.94 },
+      { label: "sensor_drift:fuel_flow", title: "Fuel flow reading drifts", probability: 0.05 },
+    ],
+    model: {
+      version: "2026-12-28-test",
+      episodes: 164,
+      found: 159,
+      named: 157,
+      median_delay_s: 86,
+      false_alarms: 0,
+      healthy_hours: 81,
+    },
     ...overrides,
   };
 }

@@ -3,7 +3,14 @@
 // useSyncExternalStore.
 
 import type { ConnectionState } from "../api/realtime";
-import type { AlarmChange, DataFrame, PlantState, PlcEvent, PlcStatus } from "../api/types";
+import type {
+  AlarmChange,
+  DataFrame,
+  Insight,
+  PlantState,
+  PlcEvent,
+  PlcStatus,
+} from "../api/types";
 import { TREND_PARAMETERS } from "../trends/parameters";
 import { SampleBuffer, sampleOf } from "../trends/series";
 
@@ -11,6 +18,8 @@ export interface LiveSnapshot {
   connection: ConnectionState;
   plant: PlantState | null;
   plc: PlcStatus | null;
+  /** The early diagnosis; null until the gateway has said anything about it. */
+  insight: Insight | null;
   /** Browser time when the last plant state arrived [ms]. */
   plantReceivedAtMs: number | null;
   /** Newest first. */
@@ -29,6 +38,7 @@ export class LiveStore {
     connection: "connecting",
     plant: null,
     plc: null,
+    insight: null,
     plantReceivedAtMs: null,
     events: [],
     lastAlarmChange: null,
@@ -75,6 +85,9 @@ export class LiveStore {
         return;
       case "alarms":
         this.update({ lastAlarmChange: frame.data });
+        return;
+      case "insights":
+        this.update({ insight: frame.data });
         return;
     }
   }

@@ -1,21 +1,21 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { signIn } from "./support";
+import { goTo, signIn, workspaces } from "./support";
 
-async function screens(page: Page): Promise<string[]> {
-  return page.getByRole("navigation", { name: "Screens" }).getByRole("link").allTextContents();
-}
+const EVERYBODY = ["Overview", "Trends", "Alarms", "Diagnosis"];
 
-test("a viewer watches but sees no control, and a control screen says so", async ({ page }) => {
+test("a viewer watches but has no control, and its address says so", async ({ page }) => {
   await signIn(page, "viewer");
-  expect(await screens(page)).toEqual(["Overview", "Trends", "Alarms", "Platform"]);
-  await page.goto("/control");
+  expect(await workspaces(page)).toEqual([...EVERYBODY, "Platform"]);
+  for (const path of ["/control", "/access"]) {
+    await page.goto(path);
+    await expect(page.getByRole("main").getByRole("status")).toHaveText(
+      "This workspace is not available to the viewer role.",
+    );
+  }
+  await page.goto("/nowhere");
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "This screen is not available to the viewer role.",
-  );
-  await page.goto("/users");
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "This screen is not available to the viewer role.",
+    "There is no workspace at this address.",
   );
 });
 
@@ -23,54 +23,36 @@ test("an operator controls load, mode and valves but not setpoints or the trip r
   page,
 }) => {
   await signIn(page, "operator");
-  expect(await screens(page)).toEqual(["Overview", "Trends", "Alarms", "Control", "Platform"]);
-  await page
-    .getByRole("navigation", { name: "Screens" })
-    .getByRole("link", { name: "Control" })
-    .click();
-  await expect(page.getByRole("region", { name: "Load" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Mode" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Manual valves" })).toBeVisible();
+  expect(await workspaces(page)).toEqual([...EVERYBODY, "Control", "Platform"]);
+  await goTo(page, "Control");
+  for (const name of ["Load", "Mode", "Emergency stop", "Manual valves"]) {
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+  }
   await expect(page.getByRole("region", { name: "Setpoints" })).toHaveCount(0);
-  await page.screenshot({ path: "e2e-results/control-operator.png", fullPage: true });
+  await expect(page.getByRole("button", { name: /Reset E-Stop/u })).toHaveCount(0);
+  await page.screenshot({ path: "e2e-results/control-operator.png" });
 });
 
-test("an engineer also has setpoints and the engineer panel", async ({ page }) => {
+test("an engineer also has setpoints and the plant itself", async ({ page }) => {
   await signIn(page, "engineer");
-  expect(await screens(page)).toEqual([
-    "Overview",
-    "Trends",
-    "Alarms",
-    "Control",
-    "Engineer",
-    "Platform",
-  ]);
-  await page
-    .getByRole("navigation", { name: "Screens" })
-    .getByRole("link", { name: "Control" })
-    .click();
+  expect(await workspaces(page)).toEqual([...EVERYBODY, "Control", "Engineer", "Platform"]);
+  await goTo(page, "Control");
   await expect(page.getByRole("region", { name: "Setpoints" })).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Screens" })
-    .getByRole("link", { name: "Engineer" })
-    .click();
-  await expect(page.getByRole("region", { name: "Faults" })).toBeVisible();
+  await goTo(page, "Engineer");
+  await expect(page.getByRole("region", { name: "Faults", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Scenarios" })).toContainText(
     "Feedwater pump failure drill",
   );
-  await page.screenshot({ path: "e2e-results/engineer.png", fullPage: true });
+  await page.screenshot({ path: "e2e-results/engineer.png" });
 });
 
-test("an admin has the audit log and user administration", async ({ page }) => {
+test("an admin also has the accounts and the audit log", async ({ page }) => {
   await signIn(page, "admin");
-  expect(await screens(page)).toEqual([
-    "Overview",
-    "Trends",
-    "Alarms",
+  expect(await workspaces(page)).toEqual([
+    ...EVERYBODY,
     "Control",
     "Engineer",
-    "Audit",
-    "Users",
+    "Access",
     "Platform",
   ]);
 });

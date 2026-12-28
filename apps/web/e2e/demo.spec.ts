@@ -4,7 +4,7 @@
 
 import { type Browser, expect, type Page, request, test } from "@playwright/test";
 
-import { type DemoRole, demoPassword, signIn } from "./support";
+import { answer, type DemoRole, demoPassword, goTo, signIn } from "./support";
 
 const DEMO_SPEED = 10;
 
@@ -13,14 +13,6 @@ async function personPage(browser: Browser, role: DemoRole): Promise<Page> {
   const page = await context.newPage();
   await signIn(page, role);
   return page;
-}
-
-function screen(page: Page, name: string) {
-  return page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name, exact: true });
-}
-
-async function confirm(page: Page, button: string | RegExp): Promise<void> {
-  await page.getByRole("dialog").getByRole("button", { name: button }).click();
 }
 
 async function outputMw(page: Page): Promise<number> {
@@ -54,17 +46,16 @@ test("the demo scenario: load change, pump failure, trip, acknowledgement, reset
   const operator = await personPage(browser, "operator");
   try {
     // Setup: the unit at 250 MW, simulated ten times faster.
-    await screen(engineer, "Engineer").click();
-    const scenarios = engineer.getByRole("region", { name: "Scenarios" });
-    await scenarios
-      .getByRole("row")
-      .filter({ has: engineer.getByText("Nominal load", { exact: true }) })
+    await goTo(engineer, "Engineer");
+    await engineer
+      .getByTestId("scenario-steady_state")
       .getByRole("button", { name: "Load…" })
       .click();
-    await confirm(engineer, "Load scenario");
-    await expect(engineer.getByRole("region", { name: "Last action" })).toContainText("Accepted.");
-    await engineer.getByLabel("Speed").selectOption(String(DEMO_SPEED));
-    await engineer.getByRole("button", { name: "Set speed" }).click();
+    await answer(engineer, "Load scenario");
+    await expect(engineer.getByRole("list", { name: "Notices" })).toContainText(
+      "Load “Nominal load”",
+    );
+    await engineer.getByRole("button", { name: `${String(DEMO_SPEED)}×`, exact: true }).click();
     await expect(engineer.getByTestId("simulation-state")).toContainText(
       `running at ${String(DEMO_SPEED)}×`,
     );
@@ -73,68 +64,70 @@ test("the demo scenario: load change, pump failure, trip, acknowledgement, reset
     await expect.poll(() => outputMw(operator), { timeout: 30_000 }).toBeGreaterThan(240);
     expect(await outputMw(operator)).toBeLessThan(260);
     await expect(operator.getByRole("banner").getByLabel("PLC mode")).toHaveText("AUTO");
-    await screen(operator, "Alarms").click();
+    await goTo(operator, "Alarms");
     const acknowledgeAll = operator.getByRole("button", { name: /Acknowledge all/u });
     if (await acknowledgeAll.isEnabled()) {
       await acknowledgeAll.click();
     }
 
     // 1:00 — the operator raises the load to 300 MW and the unit follows.
-    await screen(operator, "Control").click();
+    await goTo(operator, "Control");
     await operator.getByLabel("New demand [MW]").fill("300");
     await operator
       .getByRole("region", { name: "Load" })
       .getByRole("button", { name: "Set load…" })
       .click();
-    await confirm(operator, "Set 300.0 MW");
-    await expect(operator.getByRole("region", { name: "Last command" })).toContainText("Accepted.");
-    await screen(operator, "Overview").click();
+    await answer(operator, "Set 300.0 MW");
+    await expect(operator.getByRole("region", { name: "Commands" })).toContainText("Accepted.");
+    await goTo(operator, "Overview");
     await expect.poll(() => outputMw(operator), { timeout: 60_000 }).toBeGreaterThan(290);
-    await operator.screenshot({ path: "e2e-results/demo-1-300mw.png", fullPage: true });
+    await operator.screenshot({ path: "e2e-results/demo-1-300mw.png" });
 
     // 2:00 — the engineer fails the feedwater pump.
-    const faults = engineer.getByRole("region", { name: "Faults" });
-    await faults.getByRole("combobox").first().selectOption("feedwater_pump_failure");
+    const faults = engineer.getByRole("region", { name: "Faults", exact: true });
+    await faults.getByLabel("Fault", { exact: true }).selectOption("feedwater_pump_failure");
     await faults.getByRole("button", { name: "Inject…" }).click();
-    await confirm(engineer, "Inject fault");
+    await answer(engineer, "Inject fault");
     await expect(engineer.getByTestId("fault-feedwater_pump_failure")).toBeVisible();
 
     // 2:20 — the level falls, the interlock trips the unit, a critical alarm flashes.
     await expect(operator.getByRole("banner").getByLabel("PLC mode")).toHaveText("E-STOP", {
       timeout: 120_000,
     });
-    const banner = operator.getByRole("alert").filter({ hasText: "critical" });
-    await expect(banner).toHaveClass(/flashing/u);
-    await operator.screenshot({ path: "e2e-results/demo-2-trip.png", fullPage: true });
+    const strip = operator.getByRole("alert").filter({ hasText: "critical" });
+    await expect(strip).toHaveClass(/flashing/u);
+    await operator.screenshot({ path: "e2e-results/demo-2-trip.png" });
 
     // 3:00 — acknowledge, clear the fault, reset once the cause has cleared.
-    await screen(operator, "Alarms").click();
+    await strip.getByRole("link", { name: "Open alarms" }).click();
     await operator.getByRole("button", { name: /Acknowledge all/u }).click();
-    await expect(operator.getByRole("alert").filter({ hasText: "critical" })).toHaveCount(0);
+    await expect(strip).toHaveCount(0);
 
     await engineer
       .getByTestId("fault-feedwater_pump_failure")
       .getByRole("button", { name: "Clear…" })
       .click();
-    await confirm(engineer, "Clear fault");
+    await answer(engineer, "Clear fault");
     await expect(engineer.getByTestId("fault-feedwater_pump_failure")).toHaveCount(0);
 
-    await screen(engineer, "Control").click();
-    const reset = engineer.getByRole("region", { name: "Emergency stop reset" });
-    await expect(reset).toContainText("The cause has cleared", { timeout: 180_000 });
-    await reset.getByRole("button", { name: "Reset E-Stop…" }).click();
-    await confirm(engineer, "Reset E-Stop");
-    await expect(engineer.getByRole("region", { name: "Last command" })).toContainText("Accepted.");
+    await goTo(engineer, "Control");
+    const stop = engineer.getByRole("region", { name: "Emergency stop" });
+    await expect(stop).toContainText("The cause has cleared", { timeout: 180_000 });
+    await stop.getByRole("button", { name: "Reset E-Stop…" }).click();
+    await answer(engineer, "Reset E-Stop");
+    await expect(
+      engineer.getByRole("region", { name: "Commands" }).getByRole("listitem").first(),
+    ).toContainText("Accepted.");
     await expect(operator.getByRole("banner").getByLabel("PLC mode")).toHaveText("AUTO");
 
     // The unit goes back on load in AUTO.
-    await screen(operator, "Overview").click();
+    await goTo(operator, "Overview");
     await expect.poll(() => outputMw(operator), { timeout: 120_000 }).toBeGreaterThan(50);
-    await operator.screenshot({ path: "e2e-results/demo-3-recovery.png", fullPage: true });
+    await operator.screenshot({ path: "e2e-results/demo-3-recovery.png" });
 
     // 4:10 — the admin reads who changed the load and who reset the trip, and when.
     const admin = await personPage(browser, "admin");
-    await screen(admin, "Audit").click();
+    await goTo(admin, "Access");
     const filters = admin.getByRole("form", { name: "Audit filters" });
     await filters.getByLabel("Path starts with").fill("/api/v1/commands");
     await filters.getByRole("button", { name: "Apply" }).click();
@@ -145,7 +138,7 @@ test("the demo scenario: load change, pump failure, trip, acknowledgement, reset
     await expect(
       log.getByRole("row").filter({ hasText: "/api/v1/commands/load" }).first(),
     ).toContainText("operator");
-    await admin.screenshot({ path: "e2e-results/demo-4-audit.png", fullPage: true });
+    await admin.screenshot({ path: "e2e-results/demo-4-audit.png" });
     await admin.context().close();
   } finally {
     await restoreRealTime(baseURL);

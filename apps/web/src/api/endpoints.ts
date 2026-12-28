@@ -11,6 +11,7 @@ import type {
   CommandAck,
   FaultAck,
   FaultRequest,
+  Finding,
   HistoryMeasurement,
   HistoryResponse,
   Kpi,
@@ -139,6 +140,20 @@ export function fetchHistory(
 
 export function fetchKpi(startMs: number, endMs: number, signal?: AbortSignal): Promise<Kpi> {
   return request("GET", "/api/v1/kpi", { query: { start_ms: startMs, end_ms: endMs }, signal });
+}
+
+// Early diagnosis. The current one comes over the live channel; this is its past.
+
+export function fetchFindings(
+  startMs: number,
+  endMs: number,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<Finding[]> {
+  return request("GET", "/api/v1/insights/findings", {
+    query: { start_ms: startMs, end_ms: endMs, limit },
+    signal,
+  });
 }
 
 // Simulation (engineer)

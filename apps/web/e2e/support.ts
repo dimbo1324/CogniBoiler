@@ -43,6 +43,41 @@ export async function signIn(page: Page, role: DemoRole): Promise<void> {
   await expect(page.getByLabel("Signed in as")).toContainText(role);
 }
 
+/** The workspaces on this user's deck, in their order. */
+export async function workspaces(page: Page): Promise<string[]> {
+  const names = await page
+    .getByRole("navigation", { name: "Workspaces" })
+    .getByRole("button")
+    .allTextContents();
+  // Each button carries the number of its workspace in front of the name.
+  return names.map((name) => name.replace(/^\d+/u, ""));
+}
+
+export async function goTo(page: Page, workspace: string): Promise<void> {
+  const button = page
+    .getByRole("navigation", { name: "Workspaces" })
+    .getByRole("button", { name: workspace, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-current", "page");
+}
+
+/** Answer the question the console asks before a command. */
+export async function answer(page: Page, label: string | RegExp): Promise<void> {
+  await page.getByRole("dialog").getByRole("button", { name: label }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+/** What the browser refused because of the console's Content Security Policy. */
+export function refusedByPolicy(page: Page): string[] {
+  const refused: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Content Security Policy")) {
+      refused.push(message.text());
+    }
+  });
+  return refused;
+}
+
 export async function signOut(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();

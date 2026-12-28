@@ -69,6 +69,13 @@ const cases: Case[] = [
     options: { body: { pressure_pa: 14e6, water_level_m: 4.8, steam_temp_k: 811 } },
   },
   {
+    name: "fetchFindings",
+    call: () => endpoints.fetchFindings(1, 2, 50, signal),
+    method: "GET",
+    path: "/api/v1/insights/findings",
+    options: { query: { start_ms: 1, end_ms: 2, limit: 50 }, signal },
+  },
+  {
     name: "resetEmergencyStop",
     call: () => endpoints.resetEmergencyStop(),
     method: "POST",
