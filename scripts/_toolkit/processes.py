@@ -69,6 +69,19 @@ def require_tool(name: str, purpose: str) -> str:
     return resolved
 
 
+def in_package(argv: list[str], cwd: Path) -> tuple[list[str], Path]:
+    """``pnpm --dir <package> …`` as the same command started inside the package.
+
+    Corepack picks the pnpm version from the ``package.json`` of the working directory,
+    not of ``--dir``. Started from the repository root it runs whatever version it used
+    last, and pnpm then refuses a package that pins another one. Other commands come back
+    unchanged.
+    """
+    if argv[:2] != ["pnpm", "--dir"] or len(argv) < 3:
+        return argv, cwd
+    return ["pnpm", *argv[3:]], cwd / argv[2]
+
+
 @dataclass(frozen=True)
 class CommandResult:
     argv: list[str]
@@ -96,9 +109,10 @@ def run(
     the same shape as "this one failed".
     """
     resolved = find_tool(argv[0])
-    real_argv = [resolved or argv[0], *argv[1:]]
     if echo:
         print(f"$ {' '.join(argv)}", flush=True)
+    argv, cwd = in_package(argv, cwd)
+    real_argv = [resolved or argv[0], *argv[1:]]
     if resolved is None:
         print(f"  not found on PATH: {argv[0]}", file=sys.stderr, flush=True)
         return CommandResult(argv=real_argv, returncode=NOT_FOUND)
@@ -183,6 +197,7 @@ def capture_bytes(
     reports a hung tool in the same shape as a missing or failing one.
     """
     resolved = find_tool(argv[0])
+    argv, cwd = in_package(argv, cwd)
     if resolved is None:
         return NOT_FOUND, b"", b""
     try:

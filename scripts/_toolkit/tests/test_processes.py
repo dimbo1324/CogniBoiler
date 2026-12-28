@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts._toolkit import processes
 
@@ -25,6 +26,37 @@ class FindToolTest(unittest.TestCase):
         # An empty entry was skipped by the loop that consumes this tuple, so it looked
         # like coverage of the bare-name case that it did not provide.
         self.assertTrue(all(suffix for suffix in processes._WINDOWS_SHIM_SUFFIXES))
+
+
+class InPackageTest(unittest.TestCase):
+    def test_pnpm_starts_inside_the_package_it_names(self) -> None:
+        # Corepack reads the pnpm pin from the working directory: from the repository
+        # root it ran another version, and every frontend step of the gate failed.
+        root = Path("/repository")
+        self.assertEqual(
+            processes.in_package(["pnpm", "--dir", "apps/web", "run", "lint"], root),
+            (["pnpm", "run", "lint"], root / "apps/web"),
+        )
+
+    def test_every_other_command_is_left_alone(self) -> None:
+        root = Path("/repository")
+        for argv in (["uv", "--dir", "x"], ["pnpm", "--version"], ["pnpm", "--dir"]):
+            self.assertEqual(processes.in_package(argv, root), (argv, root))
+
+    def test_a_command_runs_where_the_package_is(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.object(processes, "find_tool", return_value="/bin/pnpm"),
+            mock.patch.object(processes.subprocess, "run") as started,
+            contextlib.redirect_stdout(io.StringIO()) as said,
+        ):
+            started.return_value = mock.Mock(returncode=0, stdout=b"", stderr=b"")
+            processes.run(["pnpm", "--dir", "web", "audit"], Path(folder))
+            processes.capture_bytes(["pnpm", "--dir", "web", "audit"], Path(folder))
+        for call in started.call_args_list:
+            self.assertEqual(call.args[0], ["/bin/pnpm", "audit"])
+            self.assertEqual(call.kwargs["cwd"], Path(folder) / "web")
+        self.assertIn("$ pnpm --dir web audit", said.getvalue())
 
 
 class CaptureTest(unittest.TestCase):
