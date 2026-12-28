@@ -4,13 +4,3 @@ strictDepBuilds: true
 allowBuilds:
   "@bufbuild/buf": true
   dprint: true
-
-# openapi-typescript drives the TypeScript compiler from JavaScript, which the native
-# TypeScript 7 no longer offers: it keeps the last version that does, to itself.
-packageExtensions:
-  "openapi-typescript@7":
-    dependencies:
-      typescript: "^6.0.3"
-minimumReleaseAgeExclude:
-  - "@tanstack/query-core@5.109.0"
-  - "@tanstack/react-query@5.109.0"

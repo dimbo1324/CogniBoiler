@@ -1,15 +1,15 @@
 # One image per Python service, each a target of this file:
-#   physics-engine, plc-controller, api-gateway (also runs the migrations), historian,
-#   alert-manager, opcua-server.
+# physics-engine, plc-controller, api-gateway (also runs the migrations), historian,
+# alert-manager, opcua-server.
 # Each environment is built by uv from uv.lock alone, with the workspace packages installed
 # as wheels; the runtime is plain Python with that environment, the protobuf stubs and, for
 # the gateway, the migrations — no uv, no sources, no development tools, not root.
 # The console has its own image: apps/web/Dockerfile.
 
-# Base images are pinned by digest; the uv image is the last uv release built on bookworm,
-# the same Debian as the runtime. Rebuild on a new digest when the image scan asks for it.
-ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.9.30-python3.14-bookworm-slim@sha256:7cf77f594be8042dab6daa9fe326f90962252268b4f120a7f5dccce4d947e6c1
-ARG PYTHON_IMAGE=python:3.14-slim-bookworm@sha256:82bc3c539b8813ada9d68c63b40158fa002f7f33de9bf3312a3dfdc0620dff56
+# Base images are pinned by digest and share one Debian release, so a wheel built or chosen
+# in the first runs in the second. Rebuild on a new digest when the image scan asks for it.
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.14.0-python3.15-trixie-slim@sha256:864fec3566dc96fed76c6cc5aeb3b7d4f508f857b9ab976f418afcc502baafcf
+ARG PYTHON_IMAGE=python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 # The manifests and the lock alone: third-party dependencies are one layer per service that
 # stays cached until uv.lock or a pyproject.toml changes, and uv keeps downloaded wheels in

@@ -5,7 +5,7 @@
 # Base images are pinned by digest; rebuild on a new digest when the image scan asks for it.
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /web
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 # The pnpm version has one home, `packageManager`; Node no longer ships Corepack to read it.
 # hadolint ignore=DL3016
 RUN npm install --global "$(node -p "require('./package.json').packageManager")" \

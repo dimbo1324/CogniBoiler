@@ -73,7 +73,7 @@ services:
   # on each start by start-broker.sh.
   mosquitto:
     <<: *infra-root-start
-    image: eclipse-mosquitto:2.0.22@sha256:199ea8ef2e35ec2b1b37e59cfd1dbae538ed4dfa4a2251a121a52215a6248a21
+    image: eclipse-mosquitto:2.1.4-alpine@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
     profiles: ["infra", "core", "full"]
     entrypoint: ["/bin/sh", "/cogniboiler/start-broker.sh"]
     ports:
@@ -97,11 +97,24 @@ services:
     healthcheck:
       <<: *healthcheck
       # The monitor account's password is in a file start-broker.sh writes, not on argv.
-      test: ["CMD", "env", "XDG_CONFIG_HOME=/run/cogniboiler-health", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-i", "healthcheck", "-W", "3"]
+      test: [
+        "CMD",
+        "env",
+        "XDG_CONFIG_HOME=/run/cogniboiler-health",
+        "mosquitto_sub",
+        "-t",
+        "$$SYS/broker/uptime",
+        "-C",
+        "1",
+        "-i",
+        "healthcheck",
+        "-W",
+        "3",
+      ]
 
   influxdb:
     <<: *infra-root-start
-    image: influxdb:2.7.12@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2
+    image: influxdb:2.10.3@sha256:31744e294887be53884d2f1dc4b933d652c6be0517f3334171ca3be2d945b065
     profiles: ["infra", "core", "observability", "full"]
     ports:
       - "127.0.0.1:8086:8086"
@@ -126,7 +139,7 @@ services:
 
   postgresql:
     <<: *infra-root-start
-    image: postgres:16.15-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     profiles: ["infra", "core", "full"]
     ports:
       - "127.0.0.1:5432:5432"
@@ -134,8 +147,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?run dev-secrets}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run dev-secrets}
       POSTGRES_DB: ${POSTGRES_DB:?run dev-secrets}
+    # A volume per major version: PostgreSQL does not read the files of another one, and the
+    # old volume stays whole to go back to. Data moves with `backup` and `restore`.
     volumes:
-      - postgresql_data:/var/lib/postgresql/data
+      - postgresql_18_data:/var/lib/postgresql
     networks: [postgres]
     pids_limit: 512
     mem_limit: 1g
@@ -145,7 +160,7 @@ services:
 
   grafana:
     <<: *infra
-    image: grafana/grafana:13.2.3@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     profiles: ["observability", "full"]
     ports:
       - "127.0.0.1:3000:3000"
@@ -191,7 +206,11 @@ services:
     networks: [postgres]
     # The only service that connects as the owner of the tables: it migrates the schema and
     # gives the application roles their passwords.
-    command: ["sh", "-c", "python -m alembic -c apps/api-gateway/alembic.ini upgrade head && python -m api_gateway.db_roles"]
+    command: [
+      "sh",
+      "-c",
+      "python -m alembic -c apps/api-gateway/alembic.ini upgrade head && python -m api_gateway.db_roles",
+    ]
     environment:
       LOG_DIR: /app/logs
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?run dev-secrets}:${POSTGRES_PASSWORD:?run dev-secrets}@postgresql:5432/${POSTGRES_DB:?run dev-secrets}
@@ -207,7 +226,13 @@ services:
     build: { context: ., target: physics-engine }
     image: ${COGNIBOILER_REGISTRY:-cogniboiler}/physics-engine:${COGNIBOILER_TAG:-dev}
     networks: [plant]
-    command: ["python", "-m", "physics_engine", "--mqtt-host", "mosquitto", "--grpc-host", "0.0.0.0", "--grpc-port", "50052", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+    command: >-
+      python -m physics_engine
+      --mqtt-host mosquitto
+      --grpc-host 0.0.0.0
+      --grpc-port 50052
+      --metrics-port 9100
+      --metrics-host 0.0.0.0
     environment:
       LOG_DIR: /app/logs
       MQTT_USERNAME: physics-engine
@@ -217,14 +242,28 @@ services:
         condition: service_healthy
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "python", "-c", "import grpc, cogniboiler_pb2 as p, cogniboiler_pb2_grpc as g; assert g.PhysicsServiceStub(grpc.insecure_channel('127.0.0.1:50052')).Health(p.Empty(), timeout=3).status == 'running'"]
+      test: [
+        "CMD",
+        "python",
+        "-c",
+        "import grpc, cogniboiler_pb2 as p, cogniboiler_pb2_grpc as g; assert g.PhysicsServiceStub(grpc.insecure_channel('127.0.0.1:50052')).Health(p.Empty(), timeout=3).status == 'running'",
+      ]
 
   plc-controller:
     <<: *python-service
     build: { context: ., target: plc-controller }
     image: ${COGNIBOILER_REGISTRY:-cogniboiler}/plc-controller:${COGNIBOILER_TAG:-dev}
     networks: [plant, control]
-    command: ["python", "-m", "plc_controller", "--host", "0.0.0.0", "--port", "50051", "--physics-target", "physics-engine:50052", "--mqtt-host", "mosquitto", "--mqtt-port", "1883", "--state-dir", "/app/state", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+    command: >-
+      python -m plc_controller
+      --host 0.0.0.0
+      --port 50051
+      --physics-target physics-engine:50052
+      --mqtt-host mosquitto
+      --mqtt-port 1883
+      --state-dir /app/state
+      --metrics-port 9100
+      --metrics-host 0.0.0.0
     # A trip latched before a restart is latched after it, like a PLC's retentive memory.
     volumes:
       - ./logs:/app/logs
@@ -240,14 +279,29 @@ services:
         condition: service_healthy
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "python", "-c", "import grpc, cogniboiler_pb2 as p, cogniboiler_pb2_grpc as g; g.PLCServiceStub(grpc.insecure_channel('localhost:50051')).Health(p.Empty(), timeout=3)"]
+      test: [
+        "CMD",
+        "python",
+        "-c",
+        "import grpc, cogniboiler_pb2 as p, cogniboiler_pb2_grpc as g; g.PLCServiceStub(grpc.insecure_channel('localhost:50051')).Health(p.Empty(), timeout=3)",
+      ]
 
   historian:
     <<: *python-service
     build: { context: ., target: historian }
     image: ${COGNIBOILER_REGISTRY:-cogniboiler}/historian:${COGNIBOILER_TAG:-dev}
     networks: [services, influx]
-    command: ["python", "-m", "historian", "--mqtt-host", "mosquitto", "--influx-url", "http://influxdb:8086", "--influx-org", "${INFLUXDB_ORG:?run dev-secrets}", "--influx-bucket", "${INFLUXDB_BUCKET:?run dev-secrets}", "--batch-size", "50", "--flush-interval-s", "2.0", "--liveness-file", "/tmp/cogniboiler-liveness", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+    command: >-
+      python -m historian
+      --mqtt-host mosquitto
+      --influx-url http://influxdb:8086
+      --influx-org "${INFLUXDB_ORG:?run dev-secrets}"
+      --influx-bucket "${INFLUXDB_BUCKET:?run dev-secrets}"
+      --batch-size 50
+      --flush-interval-s 2.0
+      --liveness-file /tmp/cogniboiler-liveness
+      --metrics-port 9100
+      --metrics-host 0.0.0.0
     environment:
       LOG_DIR: /app/logs
       MQTT_USERNAME: historian
@@ -267,7 +321,14 @@ services:
     build: { context: ., target: alert-manager }
     image: ${COGNIBOILER_REGISTRY:-cogniboiler}/alert-manager:${COGNIBOILER_TAG:-dev}
     networks: [services, postgres]
-    command: ["python", "-m", "alert_manager", "--mqtt-host", "mosquitto", "--mqtt-port", "1883", "--grpc-port", "50053", "--liveness-file", "/tmp/cogniboiler-liveness", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+    command: >-
+      python -m alert_manager
+      --mqtt-host mosquitto
+      --mqtt-port 1883
+      --grpc-port 50053
+      --liveness-file /tmp/cogniboiler-liveness
+      --metrics-port 9100
+      --metrics-host 0.0.0.0
     environment:
       LOG_DIR: /app/logs
       MQTT_USERNAME: alert-manager
@@ -289,7 +350,16 @@ services:
     hostname: opcua-server
     image: ${COGNIBOILER_REGISTRY:-cogniboiler}/opcua-server:${COGNIBOILER_TAG:-dev}
     networks: [control, services]
-    command: ["python", "-m", "opcua_server", "--mqtt-host", "mosquitto", "--plc-target", "plc-controller:50051", "--alarm-target", "alert-manager:50053", "--gateway-url", "http://api-gateway:8000", "--opc-port", "4840", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+    command: >-
+      python -m opcua_server
+      --opc-host 0.0.0.0
+      --mqtt-host mosquitto
+      --plc-target plc-controller:50051
+      --alarm-target alert-manager:50053
+      --gateway-url http://api-gateway:8000
+      --opc-port 4840
+      --metrics-port 9100
+      --metrics-host 0.0.0.0
     ports:
       - "127.0.0.1:4840:4840"
     environment:
@@ -305,7 +375,12 @@ services:
         condition: service_healthy
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 4840), timeout=3).close()"]
+      test: [
+        "CMD",
+        "python",
+        "-c",
+        "import socket; socket.create_connection(('localhost', 4840), timeout=3).close()",
+      ]
 
   api-gateway:
     <<: *python-service
@@ -315,7 +390,11 @@ services:
     # Reached only through the web service (nginx) and from inside the network: no host
     # port. It trusts X-Forwarded-For only from private addresses, which on this network
     # means nginx or another service of the stack.
-    command: ["python", "-m", "api_gateway", "--host", "0.0.0.0", "--port", "8000", "--forwarded-allow-ips", "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"]
+    command: >-
+      python -m api_gateway
+      --host 0.0.0.0
+      --port 8000
+      --forwarded-allow-ips 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
     environment:
       LOG_DIR: /app/logs
       MQTT_USERNAME: api-gateway
@@ -352,7 +431,12 @@ services:
         condition: service_healthy
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      test: [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)",
+      ]
 
   # The console and the gateway's public routes on one origin: HTTP on 8080 and, with the
   # certificate from .env, HTTPS on 8443. The only way in from the host besides tools.
@@ -380,9 +464,10 @@ services:
   # Service metrics for the Platform dashboard.
   prometheus:
     <<: *infra
-    image: prom/prometheus:v3.8.0@sha256:d936808bdea528155c0154a922cd42fd75716b8bb7ba302641350f9f3eaeba09
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     profiles: ["observability", "full"]
-    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=7d"]
+    command: >-
+      --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
@@ -402,7 +487,7 @@ volumes:
   mosquitto_data:
   influxdb_data:
   influxdb_config:
-  postgresql_data:
+  postgresql_18_data:
   grafana_data:
   prometheus_data:
 
