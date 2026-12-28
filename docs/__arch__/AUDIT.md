@@ -1,7 +1,7 @@
 # CogniBoiler — Security and Code-Quality Audit
 
 | | |
-|---|---|
+| - | - |
 | Audited revision | `main` at `ada0fc4` (2026-09-26T11:02:22-03:00); the audit branch changes no source file |
 | Audit dates | 2026-09-26T22:05-03:00 – 2026-09-27T09:26-03:00 |
 | Scope | All six Python services, the web console, `shared/`, `scripts/`, Docker/Compose, nginx, Mosquitto, Grafana, Prometheus, CI, dependency manifests, architecture documents |
@@ -34,7 +34,7 @@ Sections 3–6 are the digest: read them first. Section 7 holds every finding in
 The audit was run as a team of eleven parallel auditors, each with one area, a written brief, a common finding format and a common set of project rules to measure against (`.ai/project/12-domain-rules.md`, `docs/architecture/invariants.md`). Every auditor was strictly read-only on the repository and could only write its report and throwaway probe scripts outside the repository.
 
 | # | Area | Findings |
-|---|---|---|
+| - | - | - |
 | 7.1 | API gateway — authentication, sessions, RBAC, audit log, migrations | 16 (H 2 · M 4 · L 10 · I 0) |
 | 7.2 | API gateway — operational API, WebSocket, realtime hub, upstream clients | 20 (H 1 · M 9 · L 10 · I 0) |
 | 7.3 | physics-engine | 17 (H 0 · M 6 · L 10 · I 1) |
@@ -89,7 +89,7 @@ The most repeated root cause is **non-finite numbers (NaN, ±inf)**: it appears 
 All eight were re-verified by the lead auditor against the code.
 
 | ID | Title | Where | Why it matters | Effort |
-|---|---|---|---|---|
+| - | - | - | - | - |
 | GW-AUTH-01 | The audit log stores an unsalted SHA-256 of every sign-in body | `apps/api-gateway/src/api_gateway/audit.py:125` | An admin or anyone holding a backup can crack colleagues' passwords offline and act as them, for example to reset an E-Stop | M |
 | GW-AUTH-02 | Concurrent sign-in attempts bypass the throttle | `apps/api-gateway/src/api_gateway/routers/auth.py` (login) | 25 parallel wrong passwords all got a full check against a limit of 5; the same burst is a memory DoS (64 MiB Argon2 each) | M |
 | GW-API-01 | Realtime telemetry and PLC-status sources die permanently and silently on any non-gRPC error | `apps/api-gateway/src/api_gateway/realtime/sources.py:56-87` | One NaN from physics stops live data for every console until the gateway restarts, with no log line | S |
@@ -104,7 +104,7 @@ All eight were re-verified by the lead auditor against the code.
 These are not bugs today; they are the places where a future regression would pass the gate unnoticed. Rated High because each guards an interlock or an authentication decision.
 
 | ID | What is never executed by any test | Where |
-|---|---|---|
+| - | - | - |
 | TST-01 | The PLC trip on a BAD drum-pressure or drum-level instrument; the unknown-quality → BAD mapping | `apps/plc-controller/src/plc_controller/safety.py:467-474` |
 | TST-02 | The interlock arming gates (every interlock test runs fully armed) | `apps/plc-controller/src/plc_controller/safety.py:426-427` |
 | TST-03 | The high-drum-level trip forcing the feedwater valve shut | `apps/plc-controller/src/plc_controller/service.py:609` |
@@ -165,7 +165,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 **Step 1 — High findings (do first).**
 
 | Order | Findings | Branch idea |
-|---|---|---|
+| - | - | - |
 | 1 | PLC-02, ARCH-05, PLC-01, PLC-04, PLC-05 | `fix/plc-fail-safe-inputs-and-trip-resend` |
 | 2 | GW-AUTH-01, GW-AUTH-02, GW-AUTH-03 | `security/gateway-credentials-in-audit-and-throttle` |
 | 3 | GW-API-01, GW-API-03, GW-API-11, SHR-01 | `fix/realtime-sources-never-die-silently` |
@@ -198,6 +198,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 ### 7.1 API gateway — authentication, sessions, RBAC, audit log, migrations
 
 **Area summary.** The auth core is well designed. Access tokens are RS256 with the algorithm list pinned when decoding. The role, the active flag and whether the session is open are read from the database on every request, so revocation takes effect at once. Refresh tokens rotate inside families, keep an absolute expiry, detect reuse, and serialize concurrent refreshes with `FOR UPDATE`. Every one of the 24 mutating routes requires a role (except the three `/auth` bootstrap routes, which cannot) and is audited by the middleware. The weakest points are around the edges of that core:
+
 - the audit table stores an unsalted SHA-256 of every sign-in body, which is an offline-crackable password verifier;
 - the sign-in throttle can be bypassed with concurrent requests;
 - the provisioning script can print a DB role password inside an exception;
@@ -211,6 +212,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 </details>
 
 #### GW-AUTH-01 — The audit log stores an unsalted SHA-256 of every sign-in body, so admins and backups can crack passwords offline
+
 - **Severity:** High
 - **Category:** Security
 - **Confidence:** High
@@ -236,6 +238,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-AUTH-02 — Concurrent sign-in attempts bypass the throttle: all of them pass the check before any failure is counted
+
 - **Severity:** High
 - **Category:** Security
 - **Confidence:** High (confirmed by probe)
@@ -251,6 +254,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-AUTH-03 — `db_roles` can print a role's plaintext password in an exception, and its test would not notice
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High (SQLAlchemy message format confirmed by probe)
@@ -264,6 +268,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-04 — Demo-user seeding gives back a role an admin removed, on every gateway restart, with no audit entry
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High (confirmed by probe)
@@ -277,6 +282,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-05 — Every token issue re-parses the RSA private key from PEM on the event loop (about 55 ms per token, two per sign-in or refresh)
+
 - **Severity:** Medium
 - **Category:** Performance
 - **Confidence:** High (measured: 54.7 ms with a PEM string vs 0.93 ms with a loaded key, RSA-2048, PyJWT 2.14.0)
@@ -290,6 +296,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-06 — The audit write happens after the response: a failure only reaches the error log, and no security event has a metric
+
 - **Severity:** Medium
 - **Category:** Logging
 - **Confidence:** High
@@ -315,6 +322,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-07 — The console's sign-out and a detected refresh-token reuse are audited without an actor
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -328,6 +336,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-08 — The "last active admin" and case-insensitive username checks are check-then-act races
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** Medium
@@ -341,6 +350,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-09 — JWT settings are not pinned or validated at start-up: algorithm, keys, issuer and audience
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -360,6 +370,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-AUTH-10 — The per-client throttle key is weak behind the OPC UA server, and any stack container may set X-Forwarded-For
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** Medium
@@ -376,6 +387,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-11 — Token responses carry no `Cache-Control: no-store`, and the gateway sets no security headers of its own
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -389,6 +401,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-12 — The gateway DB role is broader than the code needs; `scenario_runs` (an attribution trail) can be rewritten
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -405,6 +418,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-13 — Working default credentials and development CORS origins live in code
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -419,6 +433,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-14 — No test enforces "every mutating route declares a role", and several auth branches have no test
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -437,6 +452,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-AUTH-15 — Stale comment on the Argon2 parameters, which are not pinned; `verify_password` swallows every exception silently
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -450,6 +466,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-AUTH-16 — Duplication and dead code in the auth modules
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -483,6 +500,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 </details>
 
 #### GW-API-01 — Realtime telemetry and PLC-status sources die permanently and silently on any non-gRPC error
+
 - **Severity:** High
 - **Category:** Reliability
 - **Confidence:** High (confirmed by probe)
@@ -506,6 +524,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-02 — A telemetry frame can silently evict a queued alarm change or PLC event
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (confirmed by probe)
@@ -526,6 +545,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-03 — A binary WebSocket frame causes an unhandled `KeyError`: unauthenticated ERROR tracebacks, no audit row
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High (confirmed by probe)
@@ -539,6 +559,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-04 — The audit trail can record an applied fault injection or clear as a 503 failure; timeouts are recorded as failures too
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -559,6 +580,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-05 — `python -m api_gateway` on Windows runs a Proactor loop, so the realtime MQTT source cannot work
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -571,6 +593,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-06 — WebSocket transport limits: 16 MiB frames accepted before the 8 KiB check, unauthenticated sockets accepted, no connection cap
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -585,6 +608,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-API-07 — Public `/ready` fans out five probes per call; its Influx ping holds a pool thread that `wait_for` cannot cancel, and that pool also runs login hashing
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** Medium
@@ -615,6 +639,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-API-09 — An unknown alarm state is shown to operators as CLEARED and acknowledged (fails open)
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (code); Low (likelihood today)
@@ -628,6 +653,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-10 — Out-of-range integers from query parameters cause 500 with an ERROR traceback, or a misleading 503
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High (confirmed by probe for `offset` and `from_ms`)
@@ -641,6 +667,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-11 — An MQTT payload containing `NaN`/`Infinity` tears down the whole realtime MQTT session
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High (mechanism confirmed by probe); Low (likelihood, since publishers are ACL-restricted services)
@@ -653,6 +680,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-12 — Duplication: seven `app.state` accessors with `type: ignore` and about 25 copies of the gRPC→Problem `try/except`
+
 - **Severity:** Medium
 - **Category:** Duplication
 - **Confidence:** High
@@ -667,6 +695,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-API-13 — `flux_string` is not a complete Flux escaper, although its docstring says the builder carries the guarantee
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** Medium
@@ -679,6 +708,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-14 — The history response reports the wrong `window_s` for ranges read from the aggregate bucket
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -691,6 +721,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-15 — Every gRPC status becomes "503 unavailable", and there is no metric for upstream failures
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -704,6 +735,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-16 — WebSocket closes are not logged or counted; `dropped_frames` is written but never read
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -717,6 +749,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-17 — The telemetry stream has no deadline and no keepalive: a hung connection stalls telemetry without any outage log
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** Medium
@@ -729,6 +762,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-API-18 — Free-text request values reach the audit detail unsanitized
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -742,6 +776,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** S
 
 #### GW-API-19 — Modularity: mapping code in routers, a duplicate status mapper, `clients.py` mixing gRPC and Flux, an empty module
+
 - **Severity:** Low
 - **Category:** Modularity
 - **Confidence:** High
@@ -756,6 +791,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Effort:** M
 
 #### GW-API-20 — Test gaps in this area
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -785,6 +821,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 </details>
 
 #### PHY-01 — Cancelling a step or scenario load releases the lock while the worker thread still mutates the plant
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (reproduced)
@@ -809,6 +846,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** M
 
 #### PHY-02 — A dead stepping loop freezes the plant but every health signal stays green
+
 - **Severity:** Medium
 - **Category:** Reliability / Logging
 - **Confidence:** High
@@ -831,6 +869,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-03 — `status/physics-engine` stays "online" after a clean shutdown or when the mirror stops
+
 - **Severity:** Medium
 - **Category:** Reliability / Logging
 - **Confidence:** High
@@ -847,6 +886,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-04 — `steam_tables.py` swallows every IAPWS exception and substitutes a different property without a trace
+
 - **Severity:** Medium
 - **Category:** Reliability / Logging
 - **Confidence:** High
@@ -861,6 +901,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** M
 
 #### PHY-05 — Physics-engine gRPC listens on all interfaces without authentication, including when run from the host
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -874,6 +915,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-06 — State-changing RPCs are logged inconsistently and refusals are neither logged nor counted
+
 - **Severity:** Medium
 - **Category:** Logging
 - **Confidence:** High
@@ -893,6 +935,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-07 — No guard against a non-finite state, and runtime configuration values are not range-checked
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High (probed)
@@ -909,6 +952,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-08 — `StreamSystemState` timed mode has no minimum interval and never ends on a failed runtime
+
 - **Severity:** Low
 - **Category:** Security / Reliability
 - **Confidence:** High
@@ -922,6 +966,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-09 — Unexpected exceptions leak as `UNKNOWN` with type and message; `LoadScenario` catches only `ScenarioError`
+
 - **Severity:** Low
 - **Category:** Security / Reliability
 - **Confidence:** Medium
@@ -935,6 +980,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-10 — Fault severity is unchecked for kinds that "do not use it": NaN and inf are accepted and published
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High (probed)
@@ -947,6 +993,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-11 — The offline `solve_ivp` path is dead weight in the runtime model; the RK4 path the runtime uses has no direct unit tests
+
 - **Severity:** Low
 - **Category:** Modularity / Tests
 - **Confidence:** High
@@ -963,6 +1010,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** M
 
 #### PHY-12 — Dead code and dead constants across the model
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High (repository-wide grep, production code only)
@@ -982,6 +1030,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-13 — Duplicated literals, aliases and construction code
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -1005,6 +1054,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-14 — Stale or misleading docstrings and comments
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -1027,6 +1077,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S
 
 #### PHY-15 — Non-SI units on the wire, and one name used for two different quantities
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -1039,6 +1090,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** S (rename) / M (contract)
 
 #### PHY-16 — Test gaps, machine-speed-dependent tests and weak assertions
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -1066,6 +1118,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
 - **Effort:** M
 
 #### PHY-17 — "Immutable" snapshots contain mutable dataclasses; stepping can overlap a resume
+
 - **Severity:** Info
 - **Category:** Reliability
 - **Confidence:** High
@@ -1090,6 +1143,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 </details>
 
 #### PLC-01 — A latched trip command is never re-sent to a reloaded or restarted plant
+
 - **Severity:** High
 - **Category:** Safety
 - **Confidence:** High (probe-confirmed)
@@ -1110,6 +1164,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-02 — Non-finite measurements pass every interlock and drive the fuel valve fully open
+
 - **Severity:** High
 - **Category:** Safety
 - **Confidence:** High for the mechanism (probe-confirmed). Medium for likelihood: it needs the plant to publish NaN or inf with GOOD quality, for example after a numerical blow-up. The physics engine has no finiteness check (`grep isfinite apps/physics-engine/src` finds nothing).
@@ -1131,6 +1186,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### PLC-03 — The E-Stop latch does not survive a PLC restart: the unit comes back in AUTO without a reset
+
 - **Severity:** High
 - **Category:** Safety
 - **Confidence:** High (by reading; not run against Compose)
@@ -1149,6 +1205,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M for (a) or (b)
 
 #### PLC-04 — An operator command that fails to reach the plant still switches the PLC out of AUTO
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (probe-confirmed)
@@ -1168,6 +1225,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-05 — A manual E-Stop can latch while its caller is told it failed
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High for the exception path (probe-confirmed). Medium for the timeout path (from reading).
@@ -1181,6 +1239,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-06 — `PLCService` authenticates no caller; host runs expose it on every interface
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -1194,6 +1253,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S (bind) / M (caller auth)
 
 #### PLC-07 — The scan loop treats every exception as a lost stream: bugs are logged once, at `warning`, without a traceback
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -1211,6 +1271,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-08 — Losing the plant link is invisible: no keepalive, no staleness signal, no metric, no event
+
 - **Severity:** Medium
 - **Category:** Reliability / Logging
 - **Confidence:** Medium
@@ -1231,6 +1292,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S–M
 
 #### PLC-09 — Commands are accepted before the first plant state; the fuel permissive fails open
+
 - **Severity:** Medium
 - **Category:** Safety
 - **Confidence:** High
@@ -1243,6 +1305,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-10 — Anonymous resets and commands are accepted, and `operator_id` is normalised in some paths but not others
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -1256,6 +1319,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-11 — Dead code left over from the old PID and safety modules
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High (grep across `apps/`, `shared/`, `scripts/`)
@@ -1274,6 +1338,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-12 — Duplicated conversions, mappings and constants
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -1297,6 +1362,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-13 — `service.py` is at 684 of ~700 lines and mixes four responsibilities
+
 - **Severity:** Low
 - **Category:** Modularity
 - **Confidence:** High
@@ -1311,6 +1377,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### PLC-14 — Safety branches without a unit test
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High (grep over `apps/plc-controller/tests`: no test mentions `arming`, `steam_temp=`, `sensor_qualities`, `UnitController`, `hold_level`, `constrain`, `trip_overrides` or `"Fuel not permitted"`)
@@ -1331,6 +1398,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### PLC-15 — `StreamCommands` has no input validation, no bound on concurrent streams and no production caller
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High (probe: `asyncio.sleep(nan)` raises `ValueError` on 3.14)
@@ -1349,6 +1417,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-16 — Refusals are not logged, the publisher's losses are not exported, and one counter is mislabelled
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -1367,6 +1436,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-17 — A failed non-trip instrument silently blinds its protection; missing qualities default to GOOD
+
 - **Severity:** Low
 - **Category:** Safety
 - **Confidence:** Medium
@@ -1380,6 +1450,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### PLC-18 — Stale docstrings, a misleading name and unnamed thresholds
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -1413,6 +1484,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 </details>
 
 #### HIST-01 — One malformed JSON payload tears down the whole MQTT session (RecursionError / OverflowError escape the handler)
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (confirmed by probe)
@@ -1443,6 +1515,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### HIST-03 — No graceful shutdown: buffered points are dropped and `InfluxWriter.close()` is never called
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -1456,6 +1529,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### HIST-04 — InfluxDB failures log once per write, not once per outage; storage-policy retries warn every minute
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -1484,6 +1558,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### HIST-06 — No plausibility check on message timestamps; one out-of-range timestamp can poison a whole batch
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** Medium (InfluxDB 2 rejecting the whole request on a line with an unparsable timestamp matches the project's own reasoning in `writer.py:114-117`; confirming needs a write against the stack)
@@ -1497,6 +1572,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### HIST-07 — Ingestion is serialized behind InfluxDB latency, and the aiomqtt incoming queue is unbounded
+
 - **Severity:** Low
 - **Category:** Performance
 - **Confidence:** Medium
@@ -1510,6 +1586,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### HIST-08 — Duplicated plumbing across services: topic constants, JSON-object decoding, protobuf handler pattern, entry-point boilerplate
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -1528,6 +1605,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### HIST-09 — `stats["stored"]` counts attempted points, not stored ones; small writer and entry-point cohesion issues
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -1541,6 +1619,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### HIST-10 — Test gaps and weak tests in the historian suite
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -1561,6 +1640,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-01 — A database outage longer than about 2 s loses alarm activations permanently
+
 - **Severity:** High
 - **Category:** Reliability
 - **Confidence:** High
@@ -1579,6 +1659,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### ALM-02 — `AlarmService` write RPCs trust any caller on the network and a caller-chosen `operator_id`
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -1593,6 +1674,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### ALM-03 — No database timeouts; a hung database blocks the processor lock and the intake while liveness stays green
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** Medium
@@ -1606,6 +1688,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-04 — Payload validation gaps: huge integers escape as OverflowError, deep JSON as RecursionError, timestamps unchecked
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High (probe: `huge int value OTHER OverflowError`, `deep json OTHER RecursionError`, `ts 1e300 ACCEPTED ts=100000000000000005250476025520`, `ts -5 ACCEPTED`)
@@ -1621,6 +1704,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-05 — Shutdown cleanup never runs in containers; committed alarm changes can be lost unpublished
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -1634,6 +1718,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-06 — The queue-backed MQTT publisher is duplicated between alert-manager and plc-controller, and the alert-manager copy has no drop metric
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -1648,6 +1733,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** M
 
 #### ALM-07 — Out-of-range `alarm_id` turns into an unhandled database error (gateway answers "upstream unavailable")
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** Medium (asyncpg refuses an int4 parameter above 2^31-1 with `DataError`; not reproducible on the SQLite test database)
@@ -1661,6 +1747,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-08 — The alarm role may DELETE and UPDATE its audit-like transition history
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -1674,6 +1761,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-09 — Unused in-memory stats, no metric for rejected payloads, and the retry/loop helpers sit outside shared code
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -1687,6 +1775,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-10 — Alert-manager test gaps and timing-based negative assertions
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -1705,6 +1794,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Effort:** S
 
 #### ALM-11 — `processor.py` mixes intake handling, clear-hold scheduling, acknowledgement and queries
+
 - **Severity:** Info
 - **Category:** Modularity
 - **Confidence:** High
@@ -1727,6 +1817,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 </details>
 
 #### OPC-01 — Re-activating a session orphans its gateway session, and each activation starts a fresh gateway login
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High (confirmed with the probe)
@@ -1740,6 +1831,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-02 — A normal disconnect signs out twice and writes a spurious "no open session" audit row
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (confirmed: one session produced `['/auth/login', '/api/v1/commands/load', '/auth/logout', '/auth/logout']`)
@@ -1754,6 +1846,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-03 — An anonymous client can make the service write ERROR tracebacks (NaN or infinite AlarmId)
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (confirmed: anonymous call gets `BadUnexpectedError`, and asyncua logs "Error executing method call … ValueError: cannot convert float NaN to integer")
@@ -1768,6 +1861,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-04 — All OPC UA sign-ins share one gateway throttle bucket and one audit address, and logins are unbounded
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -1782,6 +1876,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** M
 
 #### OPC-05 — Transport and session limits left at asyncua defaults: 100 MiB messages, 1000 connections, 1000 subscriptions
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High (probe printed `TransportLimits(max_recv_buffer=65535, max_send_buffer=65535, max_chunk_count=1601, max_message_size=104857600)`)
@@ -1795,6 +1890,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-06 — The AuthenticationToken is a guessable counter, and a new channel can rebind another user's session
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** Medium (read in asyncua source, not exploited in the probe)
@@ -1808,6 +1904,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-07 — Unexpected HTTP failures escape the error mapping, and a failed login breaks the session until reconnect
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** Medium
@@ -1822,6 +1919,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-08 — An empty or non-bytes MQTT payload is written as an all-zero plant state with Good quality
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High (confirmed: `_handle_message("sensors/boiler", b"")` wrote 16 updates such as `(2100, 0.0, GOOD)`)
@@ -1835,6 +1933,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-09 — Failed address-space writes are silently dropped
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -1847,6 +1946,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-10 — Bugs in the bridge are reported as "MQTT error" and trigger silent reconnect loops
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -1859,6 +1959,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-11 — urllib's default opener follows redirects with the bearer token, honours proxy variables, and reads unbounded bodies
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -1873,6 +1974,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-12 — OpenAlarmCount and the other alarm counts are computed from a list capped at 200
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -1886,6 +1988,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-13 — Node ids of the Simulation, PLC and Alarms folders are magic numbers repeated outside the catalogue
+
 - **Severity:** Low
 - **Category:** Modularity
 - **Confidence:** High
@@ -1898,6 +2001,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-14 — The read-only gRPC channels skip the shared observability interceptors
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -1910,6 +2014,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-15 — Refusals are logged and counted unevenly, and logs carry the typed username, not the verified one
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -1933,6 +2038,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-16 — The legacy RSA-1_5 password encryption is accepted on the None endpoint
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** Medium
@@ -1945,6 +2051,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-17 — Test gaps: read-only coverage, identity lifecycle, clear-password refusal end to end, and one timing-dependent test
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -1963,6 +2070,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** M
 
 #### OPC-18 — Duplicated logic inside the service and across services
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -1978,6 +2086,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** M
 
 #### OPC-19 — The entry point exceeds the size rule and carries behaviour and misleading log text
+
 - **Severity:** Low
 - **Category:** Modularity
 - **Confidence:** High
@@ -1995,6 +2104,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Effort:** S
 
 #### OPC-20 — A certificate and key pair from the environment is not checked at startup
+
 - **Severity:** Info
 - **Category:** Reliability
 - **Confidence:** Medium
@@ -2018,6 +2128,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 </details>
 
 #### WEB-01 — An empty or unparsable number field becomes a valid `0` command (valves, load, fault severity/ramp)
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -2036,6 +2147,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-02 — Any 5xx during a token refresh signs the operator out, because only `network.unreachable` counts as transient
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -2050,6 +2162,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-03 — The live channel can stop for good while the session stays signed in, and the 4401 path reconnects without backoff
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -2064,6 +2177,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### WEB-04 — A failed sign-out looks like success, leaves the refresh cookie valid, and raises an unhandled rejection
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -2077,6 +2191,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-05 — The Control screen, where the plant is actually commanded, has no component test; its test file tests other screens
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -2090,6 +2205,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### WEB-06 — The "confirm, run, show the last result" logic is copied in three screens
+
 - **Severity:** Medium
 - **Category:** Duplication
 - **Confidence:** High
@@ -2104,6 +2220,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### WEB-07 — Cache and session state can outlive a user switch or a sign-out that races a renewal
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** Medium
@@ -2117,6 +2234,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-08 — A 401 that arrives after a finished renewal triggers another refresh
+
 - **Severity:** Low
 - **Category:** Performance
 - **Confidence:** High
@@ -2129,6 +2247,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-09 — The confirmation dialog can be dismissed while a command is on its way, and it does not trap focus
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2142,6 +2261,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-10 — Live frames invalidate too much: every alarm query per alarm frame, and all queries on every reconnect attempt
+
 - **Severity:** Low
 - **Category:** Performance
 - **Confidence:** High
@@ -2156,6 +2276,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-11 — Server protocol frames and close code 4400 are ignored silently; a protocol bug reconnects forever
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -2169,6 +2290,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-12 — Gateway limits and shapes are hand-copied into the console and can drift
+
 - **Severity:** Low
 - **Category:** Modularity
 - **Confidence:** High
@@ -2182,6 +2304,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-13 — Unit conversions done outside `units.ts`, and a repeated null-guard pattern
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -2194,6 +2317,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-14 — Dead code: unused endpoint wrappers, types, a constant and stylesheet rules
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -2206,6 +2330,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-15 — Raw exception text can reach the operator
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2219,6 +2344,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-16 — The horn's AudioContext is never closed; each sign-in creates another
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2232,6 +2358,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-17 — Untested branches in the client layer (HTTP, realtime, session)
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -2242,6 +2369,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### WEB-18 — Small state-display bugs on the screens
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2256,6 +2384,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-19 — The console does not need `style-src 'unsafe-inline'`; the CSP could be tightened
+
 - **Severity:** Info
 - **Category:** Security
 - **Confidence:** Medium
@@ -2268,6 +2397,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### WEB-20 — Playwright failure traces contain the demo passwords, and the readme config uses `localhost`
+
 - **Severity:** Info
 - **Category:** Security
 - **Confidence:** High
@@ -2290,6 +2420,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 </details>
 
 #### PLAT-01 — `stack up` needs the internet after any local run; backups and logs enter the build context
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -2303,6 +2434,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### PLAT-02 — One InfluxDB operator token for the historian, the gateway and Grafana
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -2317,6 +2449,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### PLAT-03 — `/docs` and `/redoc` load a floating-version CDN script, with no SRI, on the console's origin
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** Medium
@@ -2330,6 +2463,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-04 — No runtime hardening on any container
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -2353,6 +2487,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### PLAT-05 — CI publishes a rebuilt image, not the one Trivy scanned; third-party images are never scanned
+
 - **Severity:** Medium
 - **Category:** Supply chain
 - **Confidence:** High
@@ -2366,6 +2501,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### PLAT-06 — Mutable tags across the supply chain: GitHub Actions, Trivy with the Docker socket, base images, and uv itself
+
 - **Severity:** Medium
 - **Category:** Supply chain
 - **Confidence:** High
@@ -2381,6 +2517,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### PLAT-07 — Grafana 10.4.0 is outdated, phones home, and its provisioned datasource is editable
+
 - **Severity:** Medium (deployment) / Low (local)
 - **Category:** Security
 - **Confidence:** Medium
@@ -2394,6 +2531,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-08 — Backups hold the InfluxDB tokens, contrary to their docstring, and secret files get default permissions on POSIX
+
 - **Severity:** Low (local, Windows) / Medium (shared Linux host)
 - **Category:** Security
 - **Confidence:** Medium
@@ -2408,6 +2546,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-09 — `.claude/settings.json` auto-allows a command that prints every secret, and the deny list has easy bypasses
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -2421,6 +2560,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-10 — Mosquitto: ACL broader than the topic contract, unbounded file log, healthcheck password on argv
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -2440,6 +2580,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-11 — nginx: the `/docs` location drops server-level headers; HSTS pinned on `localhost`; default TLS 1.2 ciphers
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High (inheritance) / Medium (HSTS effect)
@@ -2454,6 +2595,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-12 — Unused production dependencies inflate images and attack surface
+
 - **Severity:** Low
 - **Category:** Supply chain
 - **Confidence:** High
@@ -2467,6 +2609,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-13 — No automated check of the Compose exposure rules
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -2479,6 +2622,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-14 — CI hygiene: no job timeouts, setup steps copied three times, double runs, no explicit SBOM or provenance
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2493,6 +2637,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-15 — Duplication and drift in Compose and the Dockerfile
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2508,6 +2653,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-16 — Every secret is a container environment variable, including private keys
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -2520,6 +2666,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** L (proper fix)
 
 #### PLAT-17 — Ignore files: over-broad `lib/`, `.env.*` variants unignored, web build context too wide
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -2533,6 +2680,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-18 — Pre-commit hook spawns the `ruff` executable and has no private-key guard
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -2546,6 +2694,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### PLAT-19 — Dead and stale files in the repository hygiene layer
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -2581,6 +2730,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 </details>
 
 #### SHR-01 — The shared MQTT loop treats every bug as a broker outage, logs no traceback, and breaks "log once" after a successful connect
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High (confirmed with a probe)
@@ -2594,6 +2744,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### SHR-02 — The gateway's HTTP metrics take the method label from the client, so an unauthenticated caller can grow them without bound
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High (confirmed with a probe)
@@ -2607,6 +2758,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SHR-03 — An exception in the `on_failure` hook escapes `MqttSession.run` and ends the session for good
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High (confirmed with a probe)
@@ -2617,6 +2769,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SHR-04 — Logging has no redaction step, and console mode prints control characters as they are
+
 - **Severity:** Low
 - **Category:** Logging
 - **Confidence:** High
@@ -2629,6 +2782,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SHR-05 — The reconnect delay is fixed, with no jitter
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2639,6 +2793,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SHR-06 — The liveness loop can die on `mkdir`, and a file from the future counts as fresh
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** Medium
@@ -2649,6 +2804,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SHR-07 — Four proto enums use a meaningful zero value, so an unset field reads as GOOD, AUTO, OPERATOR or RUNNING
+
 - **Severity:** Low
 - **Category:** Readability
 - **Confidence:** High
@@ -2662,6 +2818,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SHR-08 — The proto contract has gaps in unit naming and field comments
+
 - **Severity:** Info
 - **Category:** Readability
 - **Confidence:** High
@@ -2672,6 +2829,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SHR-09 — Test gaps in the shared packages
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -2682,6 +2840,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-01 — `.env` (JWT private key, TLS keys, every password) is written with default permissions, and a re-run resets a tightened mode
+
 - **Severity:** Medium
 - **Category:** Security
 - **Confidence:** High
@@ -2695,6 +2854,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-02 — The dev-secrets tests never run: the directory is not a package, and the gate's interpreter has no `cryptography`
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High (confirmed by discovery)
@@ -2708,6 +2868,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-03 — `restore` is not atomic: a failing `psql` leaves a half-restored database, and the run carries on
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -2722,6 +2883,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### SCR-04 — `smoke` and `demo` carry two copies of the same HTTP client, login and `.env` loading, and the copies have drifted
+
 - **Severity:** Medium
 - **Category:** Duplication
 - **Confidence:** High
@@ -2740,6 +2902,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### SCR-05 — backup and restore expand the InfluxDB admin token onto the `influx` CLI's argv inside the container, contrary to their docstrings
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** Medium
@@ -2750,6 +2913,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-06 — `stack up` makes `logs/` world-writable (0777, no sticky bit) on POSIX
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -2760,6 +2924,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-07 — The Compose argv builder is copied three times, and backup/restore bypass `_toolkit.processes`
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2770,6 +2935,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-08 — Argument edge cases: `--into` outside the repo crashes, and a `0` flag is silently ignored
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2780,6 +2946,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-09 — `scripts/` is outside `mypy --strict`, and five scripts have no tests
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -2790,6 +2957,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### SCR-10 — The catalog loader does not type-check list and text fields
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2800,6 +2968,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-11 — The `.env` parser differs from Compose and python-dotenv on common hand edits
+
 - **Severity:** Low
 - **Category:** Reliability
 - **Confidence:** High
@@ -2810,6 +2979,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### SCR-12 — `readme-media` deletes a config-supplied path without checking that it stays inside the repository
+
 - **Severity:** Low
 - **Category:** Security
 - **Confidence:** High
@@ -2820,6 +2990,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### DUP-01 — None of the five asyncio services handles SIGTERM, so their graceful-shutdown code never runs in Docker
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -2853,6 +3024,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### DUP-03 — The entry-point boilerplate is repeated across five `__main__.py` files
+
 - **Severity:** Medium
 - **Category:** Duplication
 - **Confidence:** High
@@ -2895,6 +3067,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### DUP-05 — The MQTT client factories and message-consume loops are copied in every service
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2905,6 +3078,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### DUP-06 — The "log once per outage" state machine is written five times
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2922,6 +3096,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### DUP-07 — gRPC channel and server setup is copied, and the OPC UA clients skip the observability interceptors
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2938,6 +3113,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### DUP-08 — Services keep their own copies of shared clock helpers and constants
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2950,6 +3126,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** S
 
 #### DUP-09 — Protobuf enum→name mappings and scalar-field reflection are repeated in gateway, historian and OPC UA
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2965,6 +3142,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **Effort:** M
 
 #### DUP-10 — JSON payload decoding and finite-number checks are re-implemented in four services
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -2994,7 +3172,7 @@ measured line and branch coverage for all eight Python workspace packages and th
 #### Measured coverage
 
 | Package | Tests (pass/fail/skip) | Line % | Branch % | Runtime | Notes |
-|---|---|---|---|---|---|
+| - | - | - | - | - | - |
 | physics-engine (`physics_engine`) | 197 / 0 / 0 | 97.4 | 88.8 | 16.9 s (20 s wall) | Gaps: `steam_tables.py` fallbacks, spray command path, startup classification |
 | plc-controller (`plc_controller`) | 152 / 0 / 0 | 95.8 | 89.5 | 54.7 s (57 s wall) | Lowest service. Safety gaps in `safety.py`, `control.py`, `service.py`; `__main__.py` 0 % |
 | api-gateway (`api_gateway`) | 372 / 0 / 0 | 96.9 | 92.2 | 89.7 s (98 s wall) | Token-rejection branches, simulation 503 paths, WS closes; `__main__.py` 0 %; 1 Starlette deprecation warning |
@@ -3009,11 +3187,13 @@ measured line and branch coverage for all eight Python workspace packages and th
 No run hung and none hit Windows App Control (`os error 4551`); each passed on its first attempt. One process issue: my first attempt put `COVERAGE_FILE=<cov>/physics` next to `physics.log`. Coverage's erase step deletes `<data_file>.*`, which removed the log. I reran every package with the data files in `cov/data/`; the figures above come from that clean rerun.
 
 Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.only` or `.todo` markers.
+
 - Modules with no test file and no test that renders or imports them: `src/main.tsx` (bootstrap), `src/api/queryKeys.ts`, `src/components/TrendChart.tsx` (replaced by a `vi.mock` in `LiveScreens.test.tsx:37`), and `src/api/types.ts` / `src/api/schema.gen.ts` (types only).
 - Tested only through pure helpers: `src/screens/ControlScreen.tsx`. `ControlScreen.test.tsx` imports `LIMITS` and `inRange` and never renders `<ControlScreen>` (see TST-18).
 - Exported functions no test touches: `useAcknowledge` and `useAcknowledgeAll` (`alarms/queries.ts:20,29`) are exercised only indirectly through `AlarmsScreen.test.tsx`; `siUnitOf` and `localInputToMs` (`units.ts`) are never named in a test; `readProblem` (`api/http.ts:125`) is exercised only indirectly. In `request()`, the "renewal returns null" and "second 401 after renewal" branches (`api/http.ts:170-178`) are untested (see TST-24).
 
 #### TST-01 — PLC instrument-quality trip never runs in any test
+
 - **Severity:** High
 - **Category:** Tests
 - **Confidence:** High
@@ -3029,6 +3209,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-02 — Interlock arming gates are never exercised; every interlock test is fully armed
+
 - **Severity:** High
 - **Category:** Tests
 - **Confidence:** High
@@ -3045,6 +3226,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-03 — High drum-level trip response (feedwater forced shut) is never asserted
+
 - **Severity:** High
 - **Category:** Tests
 - **Confidence:** High
@@ -3059,6 +3241,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-04 — Gateway access-token rejection branches untested (expired, malformed subject, missing session, deleted user)
+
 - **Severity:** High
 - **Category:** Tests
 - **Confidence:** High
@@ -3074,6 +3257,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-05 — Refresh-token defence branches untested (unknown jti, blocked account, garbage logout cookie)
+
 - **Severity:** High
 - **Category:** Tests
 - **Confidence:** High
@@ -3083,7 +3267,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
   - a validly signed refresh token whose `jti` is not in the table, or whose `sub` does not match the row (a forged or foreign token);
   - the branch that revokes the whole family when the account was blocked or deleted between refreshes (lines 150-152);
   - `session_id_of` returning `None` for a garbage cookie.
-  A regression in any of these reopens sessions for blocked users or crashes logout.
+    A regression in any of these reopens sessions for blocked users or crashes logout.
 - **Recommendation:**
   1. In `test_auth_flow.py`, add `test_a_refresh_token_unknown_to_the_database_is_401`. Sign a refresh token with `create_refresh_token(1, "viewer", "fam")`, which is never stored. POST `/auth/refresh` with it as the cookie. Assert 401 and `auth.refresh_invalid`.
   2. Add `test_refresh_for_a_blocked_account_closes_the_family`. Arrange: `operator_tokens`, then set `User.is_active = False` directly in the DB (bypassing `update_user`, so `revoke_user_sessions` does not run). Act: refresh. Assert 401 and that every `RefreshToken` row of that family now has `revoked_reason == "blocked"`.
@@ -3091,6 +3275,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-06 — OPC UA refusal of a clear-text password is never executed
+
 - **Severity:** High
 - **Category:** Tests
 - **Confidence:** High
@@ -3103,6 +3288,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-07 — PLC controller hold paths for a bad measurement are untested
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3117,6 +3303,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-08 — Command-level dry-drum fuel permissive is covered by no test
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** Medium
@@ -3129,6 +3316,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-09 — Physics gRPC tests run a real-time plant and sleep 0.2 s (machine-speed dependent)
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3143,6 +3331,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-10 — Negative assertions after short real-time sleeps can pass vacuously
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3157,6 +3346,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M
 
 #### TST-11 — PLC service error, reconnect and run-change paths partially untested
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3175,6 +3365,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M
 
 #### TST-12 — Gateway upstream-failure paths (simulation, status, realtime reconnect) untested
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3188,6 +3379,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-13 — WebSocket slow-client, early-disconnect and internal-error closes untested
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3204,6 +3396,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M
 
 #### TST-14 — History `fields` validation (Flux-injection guard) never exercised
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3216,6 +3409,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-15 — No coverage floor anywhere; the root `--cov` default silently overrides `--cov=<pkg>`
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3229,6 +3423,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-16 — Developer scripts: the destructive-operation guards are untested
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3246,6 +3441,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M
 
 #### TST-17 — Physics spray-valve command never reaches the controls in any test
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3259,6 +3455,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-18 — The console's ControlScreen is never rendered in unit tests
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3269,7 +3466,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
   - an out-of-range value disables send;
   - Cancel sends nothing;
   - the setpoint and reset sections are hidden below engineer.
-  A local change can break them without a failing unit test.
+    A local change can break them without a failing unit test.
 - **Recommendation:**
   1. In `ControlScreen.test.tsx`, add `describe("ControlScreen")` with a render helper that follows `EngineerScreen.test.tsx` (providers plus `src/test/fixtures.ts`).
   2. `it("disables mode, trip and valve buttons while the E-Stop is latched")`: render with `plc.emergency_stop_active = true` and assert each button is `toBeDisabled()`.
@@ -3278,6 +3475,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M
 
 #### TST-19 — Silent `except Exception: pass` fallbacks in the steam tables are untested
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** Medium
@@ -3290,6 +3488,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-20 — Weak assertions on type or not-None only
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -3313,6 +3512,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-21 — Near-identical test helpers duplicated across services
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -3332,6 +3532,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M
 
 #### TST-22 — Many near-identical tests that should be parametrised
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -3349,6 +3550,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-23 — Port probing then release (TOCTOU) in six tests
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -3362,6 +3564,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-24 — Console session-renewal failure branches untested
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -3374,6 +3577,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-25 — Two service entry points at 0 % coverage
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -3387,6 +3591,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-26 — Uncovered model branches in physics (startup classification, fuel-rich combustion)
+
 - **Severity:** Low
 - **Category:** Tests
 - **Confidence:** High
@@ -3399,6 +3604,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### TST-27 — Platform-conditional skips mean two script tests never run in CI
+
 - **Severity:** Info
 - **Category:** Tests
 - **Confidence:** High
@@ -3423,7 +3629,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 #### Invariant verification table
 
 | Invariant | Enforced in code? | Bypass found? | Test pins it? | Notes |
-|---|---|---|---|---|
+| - | - | - | - | - |
 | I1 physics single owner of state | Yes (only physics-engine holds `PlantSimulator`; others hold no plant model) | No code path in services; `ml/preprocessing/generate_dataset.py` runs its own simulator offline (deferred AI, not a service) | No (review only — as the doc honestly says) | Import check clean. |
 | I2 actuators only via PLC | Partly — `PhysicsGatewayClient` exposes no valve method (`apps/api-gateway/src/api_gateway/clients.py:87-176`) | Yes, structurally: gateway holds a full `PhysicsServiceStub` (`clients.py:100`); physics `ApplyControlCommand` accepts any caller (`apps/physics-engine/src/physics_engine/server.py:103-121`) on a flat network | No — no test asserts the gateway/opcua never reference `ApplyControlCommand` | ARCH-01, ARCH-02. "Enforced by" wording ("only holds a PLC command client") is inaccurate. |
 | I3 interlocks cannot be disabled | Yes: no config/env/CLI flag; thresholds are module constants; PID/SAFETY sources refused (`apps/plc-controller/src/plc_controller/service.py:65-67,294-297`); reset refused with blockers (`service.py:364-373`); gateway reset needs engineer | NaN measurement silently passes pressure/temperature trips (ARCH-05); `ParameterLimits` mutable (ARCH-13) | Yes: `test_plc_behaviour.py:109-119` (reserved sources), `:204-209` (reset refused), `test_plant_commands.py:141-175` (engineer accepted, operator 403) | Acceptance and rejection both pinned — good. |
@@ -3437,6 +3643,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 | I11 edge writes via gateway | Yes: OPC UA methods POST to gateway routes with the session token (`apps/opcua-server/src/opcua_server/methods.py:132-190`) | Structurally possible: `PLCStatusClient`/`AlarmReadClient` wrap full command-capable stubs (`apps/opcua-server/src/opcua_server/client.py:17,31`) | Acceptance yes (`test_opcua_end_to_end.py:156-218`); no test that opcua never uses a write RPC | ARCH-01, ARCH-02. |
 
 #### ARCH-01 — Actuator and PLC-write RPCs are unauthenticated and reachable from every container on one flat network
+
 - **Severity:** High
 - **Category:** Security
 - **Confidence:** High
@@ -3451,6 +3658,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M (network segmentation and doc), L (caller authentication)
 
 #### ARCH-02 — No test pins I2 or I11: a new code path to a write RPC would pass the gate
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3465,6 +3673,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-03 — The append-only audit triggers and the restricted grants are never exercised by any test
+
 - **Severity:** Medium
 - **Category:** Tests
 - **Confidence:** High
@@ -3479,6 +3688,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** M
 
 #### ARCH-04 — MQTT JSON contracts have no schema or version, the gateway forwards them to browsers unvalidated, and the console declares them by hand
+
 - **Severity:** Medium
 - **Category:** Reliability
 - **Confidence:** High
@@ -3539,6 +3749,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-08 — MQTT topic names are re-declared in six services and some subscription filters are bare literals
+
 - **Severity:** Low
 - **Category:** Duplication
 - **Confidence:** High
@@ -3552,6 +3763,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-09 — Documentation drift in the invariants registry and the overview
+
 - **Severity:** Low
 - **Category:** Documentation
 - **Confidence:** High
@@ -3566,6 +3778,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-10 — Contract fields outside SI contradict I4 as written
+
 - **Severity:** Low
 - **Category:** Documentation
 - **Confidence:** High
@@ -3578,6 +3791,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-11 — The gateway owns KPI formulas that the boundary table forbids it
+
 - **Severity:** Low
 - **Category:** Modularity
 - **Confidence:** High
@@ -3590,6 +3804,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-12 — Unused runtime dependencies blur service boundaries
+
 - **Severity:** Low
 - **Category:** Modularity
 - **Confidence:** Medium (no import found in `src/`; confirm with a dependency checker)
@@ -3601,6 +3816,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-13 — Interlock thresholds are mutable module objects, not constants
+
 - **Severity:** Low
 - **Category:** Safety
 - **Confidence:** High
@@ -3613,6 +3829,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-14 — I5 has no automated guard
+
 - **Severity:** Info
 - **Category:** Security
 - **Confidence:** High
@@ -3625,6 +3842,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Effort:** S
 
 #### ARCH-15 — `audit_log.user_id` is declared `ON DELETE SET NULL`, which the append-only triggers forbid
+
 - **Severity:** Info
 - **Category:** Reliability
 - **Confidence:** Medium (PostgreSQL implements `SET NULL` as an UPDATE on the referencing row, which fires the BEFORE UPDATE trigger)
@@ -3812,228 +4030,228 @@ Fixed on 2026-09-27 … 2026-10-02 by parallel agents in four waves, each merged
 **Totals:** fixed 188 · partial 26 · owner decision 10 · not done 0 (of 224).
 
 | ID | Status | Commits | Note |
-|---|---|---|---|
+| - | - | - | - |
 | GW-AUTH-01 | partial | `87f6dce` | steps 1 and 3 done (no digest for password requests); keyed HMAC and rotating the demo passwords are owner decisions (Q14, Q16) |
-| GW-AUTH-02 | fixed | `1d21ab5` |  |
+| GW-AUTH-02 | fixed | `1d21ab5` | |
 | GW-AUTH-03 | partial | `be28b48` | the error no longer carries the statement; sending a SCRAM verifier instead of the password was not done |
-| GW-AUTH-04 | fixed | `1e51924` |  |
-| GW-AUTH-05 | fixed | `34a3519` |  |
-| GW-AUTH-06 | fixed | `59eeeec`, `5e36dc5` |  |
-| GW-AUTH-07 | fixed | `dbefb94` |  |
-| GW-AUTH-08 | fixed | `40342a3` |  |
-| GW-AUTH-09 | fixed | `34a3519` |  |
+| GW-AUTH-04 | fixed | `1e51924` | |
+| GW-AUTH-05 | fixed | `34a3519` | |
+| GW-AUTH-06 | fixed | `59eeeec`, `5e36dc5` | |
+| GW-AUTH-07 | fixed | `dbefb94` | |
+| GW-AUTH-08 | fixed | `40342a3` | |
+| GW-AUTH-09 | fixed | `34a3519` | |
 | GW-AUTH-10 | partial | `9433bd8`, `a1cb509` | IPv6 counted per /64, OPC UA forwards its client address; narrowing --forwarded-allow-ips is an owner decision (Q14) |
-| GW-AUTH-11 | fixed | `c7d25e0` |  |
-| GW-AUTH-12 | fixed | `5e6737c` |  |
-| GW-AUTH-13 | fixed | `02a9574`, `0d1ced6` |  |
-| GW-AUTH-14 | fixed | `34a3519`, `5488aa2` |  |
-| GW-AUTH-15 | fixed | `89c9eb4` |  |
-| GW-AUTH-16 | fixed | `1d21ab5`, `1e51924`, `34a3519`, `5488aa2` … |  |
-| GW-API-01 | fixed | `ad72860` |  |
-| GW-API-02 | fixed | `e7ba39f` |  |
-| GW-API-03 | fixed | `ed7b737` |  |
-| GW-API-04 | fixed | `e018402` |  |
-| GW-API-05 | fixed | `68bcb44` |  |
+| GW-AUTH-11 | fixed | `c7d25e0` | |
+| GW-AUTH-12 | fixed | `5e6737c` | |
+| GW-AUTH-13 | fixed | `02a9574`, `0d1ced6` | |
+| GW-AUTH-14 | fixed | `34a3519`, `5488aa2` | |
+| GW-AUTH-15 | fixed | `89c9eb4` | |
+| GW-AUTH-16 | fixed | `1d21ab5`, `1e51924`, `34a3519`, `5488aa2` … | |
+| GW-API-01 | fixed | `ad72860` | |
+| GW-API-02 | fixed | `e7ba39f` | |
+| GW-API-03 | fixed | `ed7b737` | |
+| GW-API-04 | fixed | `e018402` | |
+| GW-API-05 | fixed | `68bcb44` | |
 | GW-API-06 | partial | `68bcb44`, `ed7b737` | uvicorn frame and queue limits and a connection cap; nginx limit_conn is an owner decision (Q14) |
-| GW-API-07 | fixed | `c706d8e` |  |
-| GW-API-08 | owner decision |  | same as PLAT-02 (Q11) |
-| GW-API-09 | fixed | `a8a2ee2` |  |
-| GW-API-10 | fixed | `ec51fbf` |  |
-| GW-API-11 | fixed | `3002855`, `33a5019` |  |
-| GW-API-12 | fixed | `e018402` |  |
-| GW-API-13 | fixed | `ef98cbb` |  |
-| GW-API-14 | fixed | `563ef12` |  |
-| GW-API-15 | fixed | `e018402`, `ec51fbf` |  |
-| GW-API-16 | fixed | `ed7b737` |  |
-| GW-API-17 | fixed | `fdb1f1b` |  |
-| GW-API-18 | fixed | `8120a17` |  |
-| GW-API-19 | fixed | `1eb93c3`, `ade6cfc` |  |
-| GW-API-20 | fixed | `238c460`, `563ef12`, `a8a2ee2`, `ad72860` … |  |
-| PHY-01 | fixed | `d02a401` |  |
+| GW-API-07 | fixed | `c706d8e` | |
+| GW-API-08 | owner decision | | same as PLAT-02 (Q11) |
+| GW-API-09 | fixed | `a8a2ee2` | |
+| GW-API-10 | fixed | `ec51fbf` | |
+| GW-API-11 | fixed | `3002855`, `33a5019` | |
+| GW-API-12 | fixed | `e018402` | |
+| GW-API-13 | fixed | `ef98cbb` | |
+| GW-API-14 | fixed | `563ef12` | |
+| GW-API-15 | fixed | `e018402`, `ec51fbf` | |
+| GW-API-16 | fixed | `ed7b737` | |
+| GW-API-17 | fixed | `fdb1f1b` | |
+| GW-API-18 | fixed | `8120a17` | |
+| GW-API-19 | fixed | `1eb93c3`, `ade6cfc` | |
+| GW-API-20 | fixed | `238c460`, `563ef12`, `a8a2ee2`, `ad72860` … | |
+| PHY-01 | fixed | `d02a401` | |
 | PHY-02 | partial | `220eba8`, `5a44d17`, `88e1f9a` | metrics, refusal when degraded and the healthcheck done; ending the process on a dead loop is an owner decision (Q14) |
-| PHY-03 | fixed | `086a9fd` |  |
-| PHY-04 | fixed | `bde9e01` |  |
+| PHY-03 | fixed | `086a9fd` | |
+| PHY-04 | fixed | `bde9e01` | |
 | PHY-05 | partial | `220eba8`, `d385173`, `ecab511` | binds 127.0.0.1 on a host run; caller authentication is an owner decision (Q10) |
-| PHY-06 | fixed | `ecab511` |  |
+| PHY-06 | fixed | `ecab511` | |
 | PHY-07 | partial | `7adac8a` | finite-state guard and config validation done; an upper bound on step_s is an owner decision (Q14) |
-| PHY-08 | fixed | `ecab511` |  |
-| PHY-09 | fixed | `ecab511` |  |
-| PHY-10 | fixed | `60d3749` |  |
-| PHY-11 | fixed | `e052ef8` |  |
-| PHY-12 | fixed | `2f25735`, `70e08ac` |  |
-| PHY-13 | fixed | `5e19840`, `8120a17`, `bde9e01` |  |
-| PHY-14 | fixed | `70e08ac` |  |
+| PHY-08 | fixed | `ecab511` | |
+| PHY-09 | fixed | `ecab511` | |
+| PHY-10 | fixed | `60d3749` | |
+| PHY-11 | fixed | `e052ef8` | |
+| PHY-12 | fixed | `2f25735`, `70e08ac` | |
+| PHY-13 | fixed | `5e19840`, `8120a17`, `bde9e01` | |
+| PHY-14 | fixed | `70e08ac` | |
 | PHY-15 | partial | `b5123d4` | internal rename done; the contract change is an owner decision (Q12) |
-| PHY-16 | fixed | `7cce9be`, `e052ef8`, `ecab511` |  |
-| PHY-17 | fixed | `5a44d17`, `88e1f9a` |  |
-| PLC-01 | fixed | `7304e61` |  |
-| PLC-02 | fixed | `19006b0` |  |
+| PHY-16 | fixed | `7cce9be`, `e052ef8`, `ecab511` | |
+| PHY-17 | fixed | `5a44d17`, `88e1f9a` | |
+| PLC-01 | fixed | `7304e61` | |
+| PLC-02 | fixed | `19006b0` | |
 | PLC-03 | fixed | stage S16 (2026-12-28) | the latch and its cause live in a file on the PLC volume and come back after a restart; `latch_memory.py` |
-| PLC-04 | fixed | `dd0aae0` |  |
-| PLC-05 | fixed | `dd0aae0` |  |
+| PLC-04 | fixed | `dd0aae0` | |
+| PLC-05 | fixed | `dd0aae0` | |
 | PLC-06 | partial | `77d2e89`, `8a5fe08` | binds 127.0.0.1 on a host run; caller authentication is an owner decision (Q10) |
-| PLC-07 | fixed | `aadd278` |  |
-| PLC-08 | fixed | `093cf49`, `ecab511` |  |
-| PLC-09 | fixed | `6db4781` |  |
-| PLC-10 | fixed | `1a39b67` |  |
-| PLC-11 | fixed | `92061f3` |  |
+| PLC-07 | fixed | `aadd278` | |
+| PLC-08 | fixed | `093cf49`, `ecab511` | |
+| PLC-09 | fixed | `6db4781` | |
+| PLC-10 | fixed | `1a39b67` | |
+| PLC-11 | fixed | `92061f3` | |
 | PLC-12 | partial | `a6f0f0e` | conversions, modes and constants unified; sensor ids in the proto are a contract change (Q12) |
-| PLC-13 | fixed | `e19347b` |  |
-| PLC-14 | fixed | `52e1c09` |  |
+| PLC-13 | fixed | `e19347b` | |
+| PLC-14 | fixed | `52e1c09` | |
 | PLC-15 | partial | `c4836bc` | non-finite interval refused, bounds and a stream cap; removing the RPC is an owner decision (Q12) |
-| PLC-16 | fixed | `ac205ab` |  |
+| PLC-16 | fixed | `ac205ab` | |
 | PLC-17 | partial | `c0c7e71` | policy written down, an unreported trip sensor warns; tripping on a failed non-trip sensor is an owner decision (Q14) |
-| PLC-18 | fixed | `36452a0` |  |
-| HIST-01 | fixed | `3002855`, `bd3c790` |  |
-| HIST-02 | owner decision |  | same as PLAT-02 (Q11) |
-| HIST-03 | fixed | `1a73672`, `858e9b2` |  |
-| HIST-04 | fixed | `aea835f` |  |
-| HIST-05 | fixed | `edd9947` |  |
-| HIST-06 | fixed | `4b8f08e` |  |
-| HIST-07 | fixed | `791e083`, `aea835f` |  |
-| HIST-08 | fixed | `31d7172`, `3b95a42`, `55a7fd2`, `75fb0dd` … |  |
-| HIST-09 | fixed | `db12c28` |  |
-| HIST-10 | fixed | `085ccce`, `4b8f08e`, `791e083`, `80f3a22` … |  |
+| PLC-18 | fixed | `36452a0` | |
+| HIST-01 | fixed | `3002855`, `bd3c790` | |
+| HIST-02 | owner decision | | same as PLAT-02 (Q11) |
+| HIST-03 | fixed | `1a73672`, `858e9b2` | |
+| HIST-04 | fixed | `aea835f` | |
+| HIST-05 | fixed | `edd9947` | |
+| HIST-06 | fixed | `4b8f08e` | |
+| HIST-07 | fixed | `791e083`, `aea835f` | |
+| HIST-08 | fixed | `31d7172`, `3b95a42`, `55a7fd2`, `75fb0dd` … | |
+| HIST-09 | fixed | `db12c28` | |
+| HIST-10 | fixed | `085ccce`, `4b8f08e`, `791e083`, `80f3a22` … | |
 | ALM-01 | partial | `899ccba` | transient-error retry, bounded queue and the unmatched-key counter; raising a lost alarm from the snapshot is an owner decision (Q14) |
 | ALM-02 | partial | `3f223c5` | empty operator refused and the caller logged; caller authentication is an owner decision (Q10) |
-| ALM-03 | fixed | `2d8804a` |  |
-| ALM-04 | fixed | `3002855`, `8c14663` |  |
-| ALM-05 | fixed | `4089de1`, `55a7fd2` |  |
-| ALM-06 | fixed | `51f3ee2`, `55a7fd2` |  |
-| ALM-07 | fixed | `3f223c5`, `ec51fbf` |  |
-| ALM-08 | fixed | `5e6737c` |  |
-| ALM-09 | fixed | `024af05`, `8c14663` |  |
-| ALM-10 | fixed | `085ccce`, `0ee38f2`, `3f223c5`, `4089de1` … |  |
+| ALM-03 | fixed | `2d8804a` | |
+| ALM-04 | fixed | `3002855`, `8c14663` | |
+| ALM-05 | fixed | `4089de1`, `55a7fd2` | |
+| ALM-06 | fixed | `51f3ee2`, `55a7fd2` | |
+| ALM-07 | fixed | `3f223c5`, `ec51fbf` | |
+| ALM-08 | fixed | `5e6737c` | |
+| ALM-09 | fixed | `024af05`, `8c14663` | |
+| ALM-10 | fixed | `085ccce`, `0ee38f2`, `3f223c5`, `4089de1` … | |
 | ALM-11 | partial | `a6c9bfb` | reads split into queries.py; the legacy payload format stays |
-| OPC-01 | fixed | `d71377b` |  |
-| OPC-02 | fixed | `d71377b` |  |
-| OPC-03 | fixed | `2bd5bbd` |  |
-| OPC-04 | fixed | `a1cb509` |  |
-| OPC-05 | fixed | `933cc21` |  |
-| OPC-06 | fixed | `933cc21` |  |
-| OPC-07 | fixed | `7426ae1` |  |
-| OPC-08 | fixed | `8f04f68` |  |
-| OPC-09 | fixed | `3cc4805` |  |
-| OPC-10 | fixed | `8f04f68` |  |
-| OPC-11 | fixed | `7426ae1` |  |
-| OPC-12 | fixed | `f150862` |  |
-| OPC-13 | fixed | `7ec98f7` |  |
-| OPC-14 | fixed | `f150862` |  |
-| OPC-15 | fixed | `a1cb509`, `a3a04a5` |  |
-| OPC-16 | fixed | `933cc21` |  |
-| OPC-17 | fixed | `144c0a8`, `2bd5bbd`, `8f04f68`, `933cc21` … |  |
+| OPC-01 | fixed | `d71377b` | |
+| OPC-02 | fixed | `d71377b` | |
+| OPC-03 | fixed | `2bd5bbd` | |
+| OPC-04 | fixed | `a1cb509` | |
+| OPC-05 | fixed | `933cc21` | |
+| OPC-06 | fixed | `933cc21` | |
+| OPC-07 | fixed | `7426ae1` | |
+| OPC-08 | fixed | `8f04f68` | |
+| OPC-09 | fixed | `3cc4805` | |
+| OPC-10 | fixed | `8f04f68` | |
+| OPC-11 | fixed | `7426ae1` | |
+| OPC-12 | fixed | `f150862` | |
+| OPC-13 | fixed | `7ec98f7` | |
+| OPC-14 | fixed | `f150862` | |
+| OPC-15 | fixed | `a1cb509`, `a3a04a5` | |
+| OPC-16 | fixed | `933cc21` | |
+| OPC-17 | fixed | `144c0a8`, `2bd5bbd`, `8f04f68`, `933cc21` … | |
 | OPC-18 | partial | `10c63e1`, `8f04f68` | two helpers unified; the certificate builder copy in scripts stays (scripts import no package) |
-| OPC-19 | fixed | `10c63e1` |  |
-| OPC-20 | fixed | `144c0a8` |  |
-| WEB-01 | fixed | `37670fe` |  |
-| WEB-02 | fixed | `e42b640` |  |
-| WEB-03 | fixed | `7bd5e75` |  |
-| WEB-04 | fixed | `e42b640` |  |
-| WEB-05 | fixed | `3fbabcf` |  |
-| WEB-06 | fixed | `72a3b9b` |  |
-| WEB-07 | fixed | `e42b640` |  |
-| WEB-08 | fixed | `82c3190` |  |
-| WEB-09 | fixed | `155f865` |  |
-| WEB-10 | fixed | `7bd5e75` |  |
-| WEB-11 | fixed | `7bd5e75` |  |
-| WEB-12 | fixed | `50d90c2` |  |
-| WEB-13 | fixed | `37670fe`, `39cdda0` |  |
-| WEB-14 | fixed | `e235c1b` |  |
-| WEB-15 | fixed | `82c3190` |  |
-| WEB-16 | fixed | `3a4493e` |  |
-| WEB-17 | fixed | `7bd5e75`, `82c3190`, `e42b640` |  |
+| OPC-19 | fixed | `10c63e1` | |
+| OPC-20 | fixed | `144c0a8` | |
+| WEB-01 | fixed | `37670fe` | |
+| WEB-02 | fixed | `e42b640` | |
+| WEB-03 | fixed | `7bd5e75` | |
+| WEB-04 | fixed | `e42b640` | |
+| WEB-05 | fixed | `3fbabcf` | |
+| WEB-06 | fixed | `72a3b9b` | |
+| WEB-07 | fixed | `e42b640` | |
+| WEB-08 | fixed | `82c3190` | |
+| WEB-09 | fixed | `155f865` | |
+| WEB-10 | fixed | `7bd5e75` | |
+| WEB-11 | fixed | `7bd5e75` | |
+| WEB-12 | fixed | `50d90c2` | |
+| WEB-13 | fixed | `37670fe`, `39cdda0` | |
+| WEB-14 | fixed | `e235c1b` | |
+| WEB-15 | fixed | `82c3190` | |
+| WEB-16 | fixed | `3a4493e` | |
+| WEB-17 | fixed | `7bd5e75`, `82c3190`, `e42b640` | |
 | WEB-18 | partial | `e9cc63f` | three display bugs fixed; behaviour while the live channel is down is an owner decision (Q14) |
-| WEB-19 | fixed | `0576789` |  |
-| WEB-20 | fixed | `d5f86d6` |  |
-| PLAT-01 | fixed | `420afa7` |  |
-| PLAT-02 | owner decision |  | a read-only InfluxDB token needs a new way to hand out a secret (Q11) |
-| PLAT-03 | fixed | `0576789` |  |
-| PLAT-04 | fixed | `8f275d1` |  |
-| PLAT-05 | fixed | `6514ca3` |  |
+| WEB-19 | fixed | `0576789` | |
+| WEB-20 | fixed | `d5f86d6` | |
+| PLAT-01 | fixed | `420afa7` | |
+| PLAT-02 | owner decision | | a read-only InfluxDB token needs a new way to hand out a secret (Q11) |
+| PLAT-03 | fixed | `0576789` | |
+| PLAT-04 | fixed | `8f275d1` | |
+| PLAT-05 | fixed | `6514ca3` | |
 | PLAT-06 | partial | `420afa7`, `6514ca3`, `8f275d1` | actions by SHA and images by digest; no Dependabot (it works through pull requests) |
-| PLAT-07 | fixed | `8f275d1` |  |
-| PLAT-08 | fixed | `4f18869`, `b353f52` |  |
-| PLAT-09 | fixed | `310d188` |  |
-| PLAT-10 | fixed | `8f275d1`, `fc4ad0b` |  |
-| PLAT-11 | fixed | `0576789` |  |
-| PLAT-12 | fixed | `3e01695` |  |
-| PLAT-13 | fixed | `68a03fa`, `f8c2059` |  |
-| PLAT-14 | fixed | `6514ca3` |  |
+| PLAT-07 | fixed | `8f275d1` | |
+| PLAT-08 | fixed | `4f18869`, `b353f52` | |
+| PLAT-09 | fixed | `310d188` | |
+| PLAT-10 | fixed | `8f275d1`, `fc4ad0b` | |
+| PLAT-11 | fixed | `0576789` | |
+| PLAT-12 | fixed | `3e01695` | |
+| PLAT-13 | fixed | `68a03fa`, `f8c2059` | |
+| PLAT-14 | fixed | `6514ca3` | |
 | PLAT-15 | partial | `8f275d1` | healthcheck and infra anchors; per-service LOG_DIR and the image CMDs stay |
-| PLAT-16 | owner decision |  | Docker secrets and *_FILE settings (Q15) |
-| PLAT-17 | fixed | `3543b78`, `9667a73` |  |
-| PLAT-18 | fixed | `9667a73` |  |
-| PLAT-19 | fixed | `8f275d1`, `bae6ba6`, `ea1ed3e` |  |
-| SHR-01 | fixed | `a498082` |  |
-| SHR-02 | fixed | `5e36dc5` |  |
-| SHR-03 | fixed | `a498082` |  |
-| SHR-04 | fixed | `0f7051a` |  |
-| SHR-05 | fixed | `a498082` |  |
-| SHR-06 | fixed | `f44cd0e` |  |
-| SHR-07 | owner decision |  | contract change: enum zero values (Q12) |
-| SHR-08 | fixed | `4f25508` |  |
-| SHR-09 | fixed | `0f7051a`, `a498082`, `f44cd0e` |  |
-| SCR-01 | fixed | `4f18869` |  |
-| SCR-02 | fixed | `6dd5eb1` |  |
-| SCR-03 | fixed | `ef1c06a` |  |
-| SCR-04 | fixed | `eb7bb71` |  |
-| SCR-05 | fixed | `7feaa76` |  |
-| SCR-06 | fixed | `b353f52` |  |
-| SCR-07 | fixed | `40f2c1d` |  |
-| SCR-08 | fixed | `df1112c` |  |
-| SCR-09 | fixed | `e3d7957` |  |
-| SCR-10 | fixed | `2ac88ce` |  |
-| SCR-11 | fixed | `26d0ca1` |  |
-| SCR-12 | fixed | `8221662` |  |
-| DUP-01 | fixed | `10c63e1`, `14d72c1`, `55a7fd2`, `7723e71` … |  |
-| DUP-02 | fixed | `14d72c1`, `51f3ee2`, `55a7fd2`, `87895b0` |  |
+| PLAT-16 | owner decision | | Docker secrets and *_FILE settings (Q15) |
+| PLAT-17 | fixed | `3543b78`, `9667a73` | |
+| PLAT-18 | fixed | `9667a73` | |
+| PLAT-19 | fixed | `8f275d1`, `bae6ba6`, `ea1ed3e` | |
+| SHR-01 | fixed | `a498082` | |
+| SHR-02 | fixed | `5e36dc5` | |
+| SHR-03 | fixed | `a498082` | |
+| SHR-04 | fixed | `0f7051a` | |
+| SHR-05 | fixed | `a498082` | |
+| SHR-06 | fixed | `f44cd0e` | |
+| SHR-07 | owner decision | | contract change: enum zero values (Q12) |
+| SHR-08 | fixed | `4f25508` | |
+| SHR-09 | fixed | `0f7051a`, `a498082`, `f44cd0e` | |
+| SCR-01 | fixed | `4f18869` | |
+| SCR-02 | fixed | `6dd5eb1` | |
+| SCR-03 | fixed | `ef1c06a` | |
+| SCR-04 | fixed | `eb7bb71` | |
+| SCR-05 | fixed | `7feaa76` | |
+| SCR-06 | fixed | `b353f52` | |
+| SCR-07 | fixed | `40f2c1d` | |
+| SCR-08 | fixed | `df1112c` | |
+| SCR-09 | fixed | `e3d7957` | |
+| SCR-10 | fixed | `2ac88ce` | |
+| SCR-11 | fixed | `26d0ca1` | |
+| SCR-12 | fixed | `8221662` | |
+| DUP-01 | fixed | `10c63e1`, `14d72c1`, `55a7fd2`, `7723e71` … | |
+| DUP-02 | fixed | `14d72c1`, `51f3ee2`, `55a7fd2`, `87895b0` | |
 | DUP-03 | partial | `10c63e1`, `55a7fd2`, `7723e71`, `858e9b2` … | run_service everywhere; the sys.path insert stays until shared/generated is a package (Q15) |
-| DUP-04 | fixed | `68bcb44` |  |
+| DUP-04 | fixed | `68bcb44` | |
 | DUP-05 | partial | `3b95a42`, `75fb0dd`, `858e9b2`, `c132f3d` | the consume loop and reconnect delay are shared; client factories stay per service |
 | DUP-06 | partial | `14d72c1`, `888a8d4`, `ad72860`, `f150862` | OutageLog used where messages match; four richer outage logs stay |
-| DUP-07 | fixed | `2b523b4`, `31d7172`, `75fb0dd`, `7723e71` … |  |
-| DUP-08 | fixed | `7426ae1`, `858e9b2`, `9ac74b6`, `b66e607` … |  |
+| DUP-07 | fixed | `2b523b4`, `31d7172`, `75fb0dd`, `7723e71` … | |
+| DUP-08 | fixed | `7426ae1`, `858e9b2`, `9ac74b6`, `b66e607` … | |
 | DUP-09 | owner decision | `f150862` | shared enum labels would change the gateway's answer to an unknown value (Q12) |
-| DUP-10 | fixed | `14d72c1`, `3002855`, `55a7fd2`, `7426ae1` … |  |
-| TST-01 | fixed | `52e1c09` |  |
-| TST-02 | fixed | `52e1c09` |  |
-| TST-03 | fixed | `52e1c09` |  |
-| TST-04 | fixed | `34a3519` |  |
-| TST-05 | fixed | `dbefb94` |  |
-| TST-06 | fixed | `933cc21` |  |
-| TST-07 | fixed | `52e1c09` |  |
-| TST-08 | fixed | `52e1c09` |  |
-| TST-09 | fixed | `ecab511` |  |
-| TST-10 | fixed | `085ccce`, `33e4963`, `7cce9be`, `ad72860` |  |
-| TST-11 | fixed | `093cf49`, `52e1c09`, `aadd278` |  |
-| TST-12 | fixed | `238c460`, `ad72860`, `e018402` |  |
-| TST-13 | fixed | `ed7b737` |  |
-| TST-14 | fixed | `ec51fbf` |  |
-| TST-15 | fixed | `919d595` |  |
-| TST-16 | fixed | `549ba42`, `ef1c06a` |  |
-| TST-17 | fixed | `7cce9be`, `ecab511`, `ef1c06a` |  |
-| TST-18 | fixed | `3fbabcf` |  |
-| TST-19 | fixed | `bde9e01` |  |
-| TST-20 | fixed | `296fcf4`, `cb9ead9` |  |
+| DUP-10 | fixed | `14d72c1`, `3002855`, `55a7fd2`, `7426ae1` … | |
+| TST-01 | fixed | `52e1c09` | |
+| TST-02 | fixed | `52e1c09` | |
+| TST-03 | fixed | `52e1c09` | |
+| TST-04 | fixed | `34a3519` | |
+| TST-05 | fixed | `dbefb94` | |
+| TST-06 | fixed | `933cc21` | |
+| TST-07 | fixed | `52e1c09` | |
+| TST-08 | fixed | `52e1c09` | |
+| TST-09 | fixed | `ecab511` | |
+| TST-10 | fixed | `085ccce`, `33e4963`, `7cce9be`, `ad72860` | |
+| TST-11 | fixed | `093cf49`, `52e1c09`, `aadd278` | |
+| TST-12 | fixed | `238c460`, `ad72860`, `e018402` | |
+| TST-13 | fixed | `ed7b737` | |
+| TST-14 | fixed | `ec51fbf` | |
+| TST-15 | fixed | `919d595` | |
+| TST-16 | fixed | `549ba42`, `ef1c06a` | |
+| TST-17 | fixed | `7cce9be`, `ecab511`, `ef1c06a` | |
+| TST-18 | fixed | `3fbabcf` | |
+| TST-19 | fixed | `bde9e01` | |
+| TST-20 | fixed | `296fcf4`, `cb9ead9` | |
 | TST-21 | owner decision | `cb9ead9` | a shared test package needs dev dependencies in every package (Q15) |
-| TST-22 | fixed | `0f4d09e`, `cb9ead9`, `fee83d6` |  |
-| TST-23 | fixed | `085ccce`, `4f60250`, `7cce9be`, `933cc21` |  |
-| TST-24 | fixed | `82c3190` |  |
-| TST-25 | fixed | `68bcb44`, `8a5fe08` |  |
-| TST-26 | fixed | `7cce9be` |  |
-| TST-27 | fixed | `1b8ab1f`, `6dd5eb1` |  |
+| TST-22 | fixed | `0f4d09e`, `cb9ead9`, `fee83d6` | |
+| TST-23 | fixed | `085ccce`, `4f60250`, `7cce9be`, `933cc21` | |
+| TST-24 | fixed | `82c3190` | |
+| TST-25 | fixed | `68bcb44`, `8a5fe08` | |
+| TST-26 | fixed | `7cce9be` | |
+| TST-27 | fixed | `1b8ab1f`, `6dd5eb1` | |
 | ARCH-01 | partial | `68a03fa`, `8f275d1` | seven networks keep other containers off the plant network; caller authentication is an owner decision (Q10) |
-| ARCH-02 | fixed | `238c460`, `439ddaf`, `f150862` |  |
-| ARCH-03 | fixed | `295b617`, `5e6737c` |  |
+| ARCH-02 | fixed | `238c460`, `439ddaf`, `f150862` | |
+| ARCH-03 | fixed | `295b617`, `5e6737c` | |
 | ARCH-04 | partial | `0ae582d`, `119bac6`, `3837235`, `e7debbc` | one typed model per payload, a round-trip test and gateway validation; the historian keeps its lenient parser, and WebSocket frame models in OpenAPI were not added |
-| ARCH-05 | fixed | `19006b0` |  |
-| ARCH-06 | owner decision |  | same as PLAT-02 (Q11) |
-| ARCH-07 | fixed | `f150862` |  |
-| ARCH-08 | fixed | `31d7172`, `3b95a42`, `51f3ee2`, `55a7fd2` … |  |
-| ARCH-09 | partial |  | the overview drift is corrected; the invariants registry text is an owner decision (Q13) |
-| ARCH-10 | owner decision |  | contract change: units outside SI (Q12) |
-| ARCH-11 | owner decision |  | the gateway aggregates KPI ratios over a range; moving it changes ownership (Q14) |
-| ARCH-12 | fixed | `3e01695` |  |
-| ARCH-13 | fixed | `c0c7e71` |  |
-| ARCH-14 | fixed | `9667a73` |  |
-| ARCH-15 | fixed | `af1542f` |  |
+| ARCH-05 | fixed | `19006b0` | |
+| ARCH-06 | owner decision | | same as PLAT-02 (Q11) |
+| ARCH-07 | fixed | `f150862` | |
+| ARCH-08 | fixed | `31d7172`, `3b95a42`, `51f3ee2`, `55a7fd2` … | |
+| ARCH-09 | partial | | the overview drift is corrected; the invariants registry text is an owner decision (Q13) |
+| ARCH-10 | owner decision | | contract change: units outside SI (Q12) |
+| ARCH-11 | owner decision | | the gateway aggregates KPI ratios over a range; moving it changes ownership (Q14) |
+| ARCH-12 | fixed | `3e01695` | |
+| ARCH-13 | fixed | `c0c7e71` | |
+| ARCH-14 | fixed | `9667a73` | |
+| ARCH-15 | fixed | `af1542f` | |

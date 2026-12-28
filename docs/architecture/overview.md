@@ -4,27 +4,27 @@
 > updated whenever the shape of the system changes: a new service, endpoint group, topic,
 > table, screen, or operational job. The plan lives in the internal roadmap.
 
-**Last revised:** 2026-10-01 · **Version:** 0.1.0 · **Python:** 3.14
+**Last revised:** 2026-12-28 · **Version:** 0.1.0 · **Python:** 3.15
 
 ## The shape of the system
 
 ```text
-   web console in a browser (REST, WebSocket)          OPC UA clients (opc.tcp :4840)
-                  │                                              │ methods as the signed-in user
-                  ▼                                              ▼
-        api-gateway (FastAPI, :8000) ◀──────── REST ─────── opcua-server
-   sessions · RBAC · audit · REST · /ws                       │ reads PLC and alarms (gRPC)
-     │ gRPC        │ gRPC          │ gRPC       │ SQL   │ Flux
-     ▼             ▼               ▼            ▼       ▼
- plc-controller ─gRPC─▶ physics-engine   alert-manager ─▶ PostgreSQL   InfluxDB ◀── Grafana (:3000)
-   (:50051)             (:50052)          (:50053)                        ▲
-     │ alerts/*, plc/events │ sensors/*      ▲  │ alarms/changes          │
-     ▼                      ▼                │  ▼                         │
- ┌───────────────────────────── Mosquitto (:1883) ─────────────────────────┤
-     │                      │                                             │
-     └──▶ api-gateway (plc/events, alarms/changes → /ws)                  │
-                            ├──────▶ historian ───────────────────────────┘
-                            └──────▶ opcua-server
+  web console in a browser (REST, WebSocket)          OPC UA clients (opc.tcp :4840)
+                 │                                              │ methods as the signed-in user
+                 ▼                                              ▼
+       api-gateway (FastAPI, :8000) ◀──────── REST ─────── opcua-server
+  sessions · RBAC · audit · REST · /ws                       │ reads PLC and alarms (gRPC)
+    │ gRPC        │ gRPC          │ gRPC       │ SQL   │ Flux
+    ▼             ▼               ▼            ▼       ▼
+plc-controller ─gRPC─▶ physics-engine   alert-manager ─▶ PostgreSQL   InfluxDB ◀── Grafana (:3000)
+  (:50051)             (:50052)          (:50053)                        ▲
+    │ alerts/*, plc/events │ sensors/*      ▲  │ alarms/changes          │
+    ▼                      ▼                │  ▼                         │
+┌───────────────────────────── Mosquitto (:1883) ─────────────────────────┤
+    │                      │                                             │
+    └──▶ api-gateway (plc/events, alarms/changes → /ws)                  │
+                           ├──────▶ historian ───────────────────────────┘
+                           └──────▶ opcua-server
 ```
 
 `physics-engine` owns process state and publishes what the instruments report, plus the
@@ -38,13 +38,13 @@ performs their writes through the gateway, as the signed-in user.
 ## Services
 
 | Service | Package | What it does today |
-|---|---|---|
+| - | - | - |
 | physics-engine | `apps/physics-engine` | Energy-conserving lumped model of a 300 MW gas-fired drum unit: furnace, superheater, evaporator bank, economizer, drum mass and enthalpy balances, attemperator spray, two masses of superheater metal that hold the steam temperature, choked turbine admission throttled at part load (Stodola) with a part-load isentropic efficiency, drum safety valves, turbine, condenser with lag, emissions from the fuel as fired, equipment wear. Saturation tables and steam isobars from IAPWS-IF97. Steady operating points for any load and cooling water temperature. Deterministic `PlantSimulator` (RK4, 1 s steps) behind an async runtime with pause, step, speed and scenario load. Labelled faults; instruments report GOOD/UNCERTAIN/BAD. Unit performance (efficiencies, heat rates, CO2 intensity). `PhysicsService` gRPC; MQTT telemetry |
 | plc-controller | `apps/plc-controller` | `PLCService` gRPC. One scan per published plant state. Coordinated control: turbine master on power with a pressure guard that also holds the load ramp, boiler master on pressure through fuel with load feedforward and a firing limit, three-element drum level, spray steam temperature, ramped setpoints, bumpless takeover; the loops hold with commands up to four steps late. AUTO / MANUAL / ESTOP. Interlocks armed by operating state, a cause-dependent trip response, an E-Stop latch that resets only once its cause is gone and that a restarted PLC takes up again from its `plc_state` volume. Alarm conditions with deadband and PLC events over one persistent MQTT connection; scan counters |
 | api-gateway | `apps/api-gateway` | FastAPI edge. Sessions as refresh-token families with rotation and reuse detection; every request resolves the token to an active user, an open session and the current role. Sign-in throttling, httpOnly refresh cookie, user administration, append-only audit with filters and pages, Problem Details errors, readiness, WebSocket channels, plant snapshot, simulation control, history at automatic resolution, KPIs. gRPC clients to PLC, physics and alarms; MQTT subscriber for the live channels; the Alembic migration chain |
 | historian | `apps/historian` | Records `sensors/*`, `alarms/changes`, `plc/events` and `status/+` into InfluxDB, labels values with the scenario, writes simulation events, its own counters, and applies the storage policy (7-day raw bucket, 90-day one-minute aggregates, downsampling task) |
 | alert-manager | `apps/alert-manager` | Alarm lifecycle (ACTIVE_UNACK → ACTIVE_ACK → CLEARED, CLEARED_UNACK), one open alarm per condition, chatter hold on clears, reconciliation from source snapshots, transition history, `AlarmService` gRPC, changes on `alarms/changes` |
-| opcua-server | `apps/opcua-server` | OPC UA (asyncua 2) address space of 84 read-only variables in ten folders with engineering units and instrument quality as status codes; PLC and alarm folders from `PLCService` and `AlarmService`; methods for load, mode, E-Stop reset, valves and acknowledgement, performed through the gateway as the signed-in user |
+| opcua-server | `apps/opcua-server` | OPC UA (asyncua 3) address space of 84 read-only variables in ten folders with engineering units and instrument quality as status codes; PLC and alarm folders from `PLCService` and `AlarmService`; methods for load, mode, E-Stop reset, valves and acknowledgement, performed through the gateway as the signed-in user |
 | web | `apps/web` | Operator console (React, TypeScript, Vite): sign-in, live SVG mimic, trends with history and KPIs, alarms with acknowledgement and an audible annunciator; control (load, mode, trip, manual valves, setpoints, E-Stop reset) behind confirmations; the engineer panel (simulation, scenarios, faults, run log); audit log, user administration and platform health; light and dark themes. Screens follow the role; the gateway enforces it. Talks only to the gateway — REST and `/ws` on the same origin |
 | ai-predictor | `apps/ai-predictor` | Deferred placeholder; **not** a workspace member |
 
@@ -53,7 +53,7 @@ performs their writes through the gateway, as the signed-in user.
 ### gRPC (`shared/proto/cogniboiler.proto`, stubs committed in `shared/generated/`)
 
 | Service | RPCs |
-|---|---|
+| - | - |
 | `PhysicsService` (:50052) | `Health`, `GetSystemState`, `StreamSystemState`, `ApplyControlCommand`, `GetSimulationStatus`, `PauseSimulation`, `ResumeSimulation`, `SetSimulationSpeed`, `StepSimulation`, `ListScenarios`, `LoadScenario`, `InjectFault`, `ClearFault` |
 | `PLCService` (:50051) | `Health`, `SendCommand`, `GetSetpoints`, `UpdateSetpoints`, `GetControlStatus`, `ResetEmergencyStop`, `StreamCommands`, `SetLoadDemand`, `SetControlMode` |
 | `AlarmService` (:50053) | `Health`, `ListAlarms`, `GetAlarm`, `AcknowledgeAlarm`, `AcknowledgeAll` |
@@ -83,7 +83,7 @@ forwards to `/ws` only `plc/events` and `alarms/changes` that match their model 
 the rest in `gateway_realtime_messages_rejected_total{topic}`.
 
 | Topic | Payload | Publisher → subscribers |
-|---|---|---|
+| - | - | - |
 | `sensors/plant` | protobuf `PlantStatusMsg`: emissions, condenser, health, faults, instrument qualities, simulation status, valves, performance; published first in each step | physics-engine → historian, opcua-server |
 | `sensors/boiler` | protobuf `BoilerStateMsg` (measured) | physics-engine → historian, opcua-server |
 | `sensors/turbine` | protobuf `TurbineStateMsg` (measured) | physics-engine → historian, opcua-server |
@@ -128,7 +128,7 @@ the upstream refuses as invalid 422 `request.invalid`; each is counted in
 `gateway_upstream_failures_total{service,code}`.
 
 | Route | Minimum role |
-|---|---|
+| - | - |
 | `GET /health` (liveness), `GET /ready` (database and upstreams, cached for 1.5 s; 503 without a database) | public |
 | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | public (credentials / token / cookie) |
 | `GET /auth/me`, `POST /auth/password` | any signed-in user |
@@ -232,7 +232,7 @@ directory that cannot be written leaves the service on standard output with a wa
 never stops a service.
 
 | Service | Metrics endpoint | Its own metrics |
-|---|---|---|
+| - | - | - |
 | api-gateway | `:8000/metrics` | `http_requests_total` and `http_request_seconds` by method (unknown methods as `other`) and route template, `gateway_websocket_clients`, `gateway_telemetry_age_seconds`, `gateway_login_failures_total{reason}`, `gateway_refresh_rejections_total{code}`, `gateway_audit_write_failures_total`, `gateway_upstream_failures_total`, `gateway_websocket_closes_total`, `gateway_websocket_dropped_frames_total` |
 | physics-engine | `:9100/metrics` | `physics_steps_total`, `physics_step_seconds`, simulation time, speed, run id, active faults, `physics_simulation_running` (1 only while healthy and not paused), `physics_runtime_failures_total`, `physics_commands_refused_total{rpc}`, `physics_property_fallbacks_total{function}` |
 | plc-controller | `:9100/metrics` | `plc_scan_seconds`, scans, commands received, refused and forwarded, warnings, trips, `plc_mode`, standing alarm conditions, `plc_plant_link_up`, plant stream, forward and scan failures, `plc_publish_dropped_total`, `plc_mqtt_connected` |
@@ -276,7 +276,7 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
 ## Runtime and tooling
 
 - `Dockerfile` has one target per Python service: uv builds each environment from
-  `uv.lock` alone with the workspace packages as wheels, and the runtime is Python 3.14
+  `uv.lock` alone with the workspace packages as wheels, and the runtime is Python 3.15
   with that environment, the protobuf stubs and (for the gateway) the migrations — no uv,
   no sources, no pip, Debian security updates applied, user 10001. `apps/web/Dockerfile`
   builds the console and serves it from an unprivileged nginx 1.30. Images are named
@@ -332,19 +332,24 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   last 30 s, KPIs, the audit log of sign-ins, every query of every Grafana dashboard
   (`--skip-dashboards` without the `observability` profile), and that `audit_log` is
   append-only on the database itself (`--skip-database` leaves that last check out).
-- CI (`.github/workflows/ci.yml`): `gate` runs the quality gate; `audit` audits the locked
-  dependencies (`audit-deps`: pip-audit and pnpm audit); `stack` builds every image, starts
-  the whole stack with throwaway secrets, runs `smoke` and the Playwright console checks
-  through nginx, checks that every service wrote its log file, and scans all seven images
-  with Trivy, failing on a HIGH or CRITICAL finding that has a fix, and checks the
-  Compose exposure rules (`infrastructure/checks/compose_exposure.py`). Reports and the log
-  files are kept as artifacts. Third-party actions are pinned by commit SHA. On `main` and
-  on tags `v*`, after all three, `publish` pushes every image by digest, scans exactly that
-  digest, and only then tags it, to `ghcr.io/<owner>/cogniboiler/<service>`
-  (tags `main`, `sha-…`, and for a release `vX.Y.Z`, `vX.Y` and `latest`); a tag `v*`
-  then gets a GitHub release with generated notes, `docker-compose.yml` and
-  `.env.example`.
-- `apps/web` is the operator console: React 19 + TypeScript (6.0) + Vite 8, React Router,
+- CI runs on the developer's own computer: `ci` clones one commit into `.ci/`, installs both
+  lock files, runs the quality gate beside `security-scan` (gitleaks over the whole history,
+  osv-scanner over both lock files, zizmor, hadolint), holds the Compose model against the
+  exposure rules, builds every image and starts a second stack beside the usual one — another
+  Compose project, other ports, data in memory (`docker-compose.ci.yml`) — for `smoke`, the
+  Playwright console checks through nginx, the scan of all images with Trivy (a HIGH or
+  CRITICAL finding with a fix fails it in one of ours) and `demo`. The verdict lies in the
+  clone's git directory, one file per commit, and the `pre-push` hook lets `main` out only with
+  a green one. The GitHub workflow `ci.yml` runs the same command and is started by hand.
+- The git hooks are committed in `.githooks/` and turned on by `install-hooks`: `pre-commit`
+  refuses private keys, merge markers and huge new files and formats what is staged,
+  `commit-msg` holds the subject to `type: what and why`, `pre-push` never lets `main` be
+  deleted or rewritten and runs the quick gate. Their logic is tested in `scripts/git_hooks`.
+- `release.yml`, started by hand on a tag `v*`, pushes every image by digest, scans exactly that
+  digest, and only then tags it, to `ghcr.io/<owner>/cogniboiler/<service>` (`vX.Y.Z`, `vX.Y`,
+  `sha-…` and `latest`); the tag then gets a GitHub release with generated notes,
+  `docker-compose.yml` and `.env.example`. Third-party actions are pinned by commit SHA.
+- `apps/web` is the operator console: React 19 + TypeScript 7 + Vite 8, React Router,
   TanStack Query, uPlot and Lucide icons. One HTTP module keeps the access token in memory
   and refreshes it through the httpOnly cookie; one WebSocket client authenticates in the
   first frame and renews in-band; one module converts SI units for display, and one names
@@ -361,17 +366,20 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   five-minute demo played by an operator, an engineer and an admin at once, every screen on
   a tablet (768×1024, 1024×768) and a projector (1280×720), and how a session ends when an
   administrator closes it, when the browser loses it and on sign-out.
-- `python dev_tools_scripts_runner.py` is the developer-tools orchestrator: `quality-gate`,
-  `format-code`, `audit-deps`, `sync-agents`, `stack`, `dev-secrets`, `smoke`, `console-e2e`,
+- `python dev_tools_scripts_runner.py` is the developer-tools orchestrator: `quality-gate`, `ci`,
+  `format-code`, `security-scan`, `sync-agents`, `stack`, `dev-secrets`, `smoke`, `console-e2e`,
   `generate-proto`, `generate-openapi`, `doctor`, `install-hooks`, `clean-caches`,
   `demo`, `backup`, `restore`, `readme-media`, `selftest`. `readme-media` takes the README's
   screenshots and GIF from a running stack with a Playwright spec of its own
   (`apps/web/readme/`, which neither `console-e2e` nor CI runs) and writes them, each under
   the 500 KiB large-file limit, into `docs/images/`.
-- The quality gate runs ruff, strict mypy (the developer scripts included), a check that
-  every test module name is unique, every service test suite with a floor of 95 % line
-  coverage, the protobuf, OpenAPI and `AGENTS.md` sync checks, the scripts' own tests, and
-  the frontend checks when `apps/web/node_modules` exists. The service suites need no broker, database or network:
+- The quality gate runs, side by side where nothing depends on each other: the formatting check
+  of every language (ruff, Biome, dprint, buf), ruff, strict mypy (the developer scripts
+  included), a check that every test module name is unique, every service test suite on up to
+  eight workers with a floor of 95 % line coverage, the protobuf contract (stubs match, buf's
+  rules, nothing broken since `main`), the OpenAPI and assistant-configuration sync checks, the
+  scripts' own tests, and the console's lint, types, tests and build when
+  `apps/web/node_modules` exists. The service suites need no broker, database or network:
   gRPC servers run in process on port 0, MQTT and HTTP peers are fakes, storage is SQLite
   or a parsed line protocol, and the PLC tests step the physics runtime in lockstep instead
   of waiting on the wall clock.

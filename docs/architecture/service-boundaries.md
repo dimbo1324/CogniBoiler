@@ -6,7 +6,7 @@ duplicated across services. Invariants I1–I3 in `invariants.md` rest on this t
 ## Ownership
 
 | Service | Owns | Must not own |
-| --- | --- | --- |
+| - | - | - |
 | `physics-engine` | Process state, the integration step, the live runtime and simulation control (pause, speed, scenarios), faults and instrument behaviour, MQTT telemetry, `PhysicsService` | Control policy, operator auth, alarm routing |
 | `plc-controller` | Control intent: load demand, setpoints, AUTO/MANUAL/ESTOP, coordinated control loops, safety interlocks, E-Stop latch and reset permission, validated command forwarding, alarm condition detection, PLC events | Canonical process state, HTTP/auth, alarm lifecycle, telemetry storage |
 | `alert-manager` | Alarm lifecycle: activation, acknowledgement, return to normal, history; the `alarm_events` and `alarm_transitions` data; `AlarmService` | Process state, authentication, control, deciding what is an alarm condition |

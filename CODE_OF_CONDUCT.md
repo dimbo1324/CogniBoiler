@@ -109,8 +109,4 @@ the project in public spaces.
 
 ## Attribution
 
-This Code of Conduct is adapted from the
-[Contributor Covenant, version 3.0](https://www.contributor-covenant.org/version/3/0/),
-stewarded by the [Organization for Ethical Source](https://ethicalsource.dev)
-and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
--
+## This Code of Conduct is adapted from the [Contributor Covenant, version 3.0](https://www.contributor-covenant.org/version/3/0/), stewarded by the [Organization for Ethical Source](https://ethicalsource.dev) and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

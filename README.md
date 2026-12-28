@@ -5,7 +5,7 @@ runs on one machine, is operated from a web console, and trips, alarms and recov
 real thing.**
 
 [![CI](https://github.com/dimbo1324/CogniBoiler/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dimbo1324/CogniBoiler/actions/workflows/ci.yml)
-![Python 3.14](https://img.shields.io/badge/python-3.14-3776ab)
+![Python 3.15](https://img.shields.io/badge/python-3.15-3776ab)
 ![React 19](https://img.shields.io/badge/react-19-149eca)
 ![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)
 
@@ -49,7 +49,7 @@ in the platform needs it ([status](#status-and-scope)).
 ## Run it
 
 **You need** Git, [uv](https://docs.astral.sh/uv/) and Docker with Compose v2. uv installs
-the pinned Python 3.14 by itself; Node.js is only needed to work on the console.
+the pinned Python 3.15 by itself; Node.js is only needed to work on the console.
 
 ```bash
 git clone https://github.com/dimbo1324/CogniBoiler.git && cd CogniBoiler
@@ -63,7 +63,7 @@ On an empty Docker this took 4 min 34 s from `git clone` to a green `smoke`, mos
 first image build; later starts take seconds.
 
 | Open | Where |
-|---|---|
+| - | - |
 | **Operator console** | http://localhost:8080 — or https://localhost:8443 with the self-signed certificate |
 | API and its OpenAPI docs | http://localhost:8080/docs |
 | Grafana | http://localhost:3000 — dashboards Process, Efficiency and emissions, Alarms, Platform |
@@ -90,7 +90,7 @@ prints the audit log and fails if any service wrote an error line. It leaves the
 it found it: nominal load, no fault, real time.
 
 | | What happens | Who does it | Where to look |
-|---|---|---|---|
+| - | - | - | - |
 | 1 | The unit runs at 250 MW in AUTO | — | Overview: the mimic, the PLC panel |
 | 2 | The load demand goes to 300 MW; the unit ramps at 30 MW/min | operator | Control → Load |
 | 3 | The feedwater pump fails | engineer | Engineer → Faults |
@@ -112,7 +112,7 @@ gap](docs/architecture/overview.md#known-gaps)).
 ## Screens
 
 | | |
-|---|---|
+| - | - |
 | ![Overview: the live mimic of the unit, the PLC and the unit panels](docs/images/overview.png) | ![Trends: live values of the unit with recorded history and KPIs](docs/images/trends.png) |
 | **Overview** — the mimic, the PLC mode and targets, standing alarms, the unit | **Trends** — any parameter, live or over 15 min to 24 h, with KPIs for the range |
 | ![Alarms: active alarms with their state, value, limit and acknowledgement](docs/images/alarms.png) | ![Control: load, mode, manual valves, setpoints, every command confirmed first](docs/images/control.png) |
@@ -163,7 +163,7 @@ flowchart TB
 list from alert-manager over gRPC; Grafana reads InfluxDB and Prometheus.*
 
 | Service | Owns | Speaks |
-|---|---|---|
+| - | - | - |
 | `physics-engine` | the plant: the only writer of process state, one step per simulated second | gRPC `PhysicsService`, MQTT telemetry |
 | `plc-controller` | control, interlocks, the E-Stop latch, alarm conditions | gRPC `PLCService`, MQTT alarms and events |
 | `alert-manager` | the alarm lifecycle: raised, acknowledged, cleared, closed | gRPC `AlarmService`, MQTT alarm changes, PostgreSQL |
@@ -186,26 +186,29 @@ contract, an append-only audit log, no secret in the repository — are written 
 ## Inside
 
 | Area | What is used, and for what |
-|---|---|
-| Services | Python 3.14 in one uv workspace; asyncio throughout, strict mypy |
+| - | - |
+| Services | Python 3.15 in one uv workspace; asyncio throughout, strict mypy |
 | Plant model | NumPy, SciPy and IAPWS-97 steam properties |
 | Contracts | Protocol Buffers and gRPC between services; MQTT (Mosquitto, a per-service account and ACL); an OpenAPI schema the console's types are generated from |
 | Gateway | FastAPI, RS256 JWT access tokens with rotated refresh tokens, Argon2id passwords, SQLAlchemy and Alembic |
-| Storage | PostgreSQL 16 (users, sessions, audit, alarms), InfluxDB 2 (time series) |
+| Storage | PostgreSQL 18 (users, sessions, audit, alarms), InfluxDB 2 (time series) |
 | Industrial edge | OPC UA with asyncua: `Basic256Sha256` signed and encrypted, or anonymous read |
-| Console | React 19, TypeScript, Vite, TanStack Query, uPlot trends, Lucide icons |
+| Console | React 19, TypeScript 7, Vite 8, TanStack Query, uPlot trends, Lucide icons |
 | Observability | JSON logs with a correlation id across gRPC, Prometheus metrics, Grafana dashboards |
-| Delivery | Docker Compose profiles, one image per service, GitHub Actions, images on GHCR |
+| Delivery | Docker Compose profiles, one image per service, images on GHCR; CI is one command on the developer's own computer |
 
 ## Quality and security
 
-- **One quality gate** — `python dev_tools_scripts_runner.py quality-gate`, the same one CI
-  runs: ruff, strict mypy, about 1 080 service tests (no broker, database or network
-  needed), about 210 console tests, the contract checks (protobuf stubs, OpenAPI and the
-  console's types, the agents' rules), the scripts' own tests and the console build.
-- **CI starts the whole stack** on every push, runs `smoke` and 22 Playwright checks of
-  the console — the demo among them, played by three users at once — and scans every image
-  with Trivy; a separate job audits the locked dependencies.
+- **One quality gate** — `python dev_tools_scripts_runner.py quality-gate`, about two minutes:
+  ruff, strict mypy, about 2 100 service tests (no broker, database or network needed) with a
+  floor of 95 % line coverage, about 290 console tests, the contract checks (protobuf stubs,
+  compatibility with `main`, OpenAPI and the console's types, the agents' rules), the scripts'
+  own tests and the console build.
+- **CI is one command, `ci`,** on the developer's own computer: a clean clone of one commit, the
+  gate, a search for secrets and vulnerable dependencies, then every image and a second stack
+  beside the usual one for `smoke`, the Playwright checks of the console — the demo among them,
+  played by three users at once — and a scan of every image. A git hook lets `main` out only
+  with a green run.
 - **Security that is part of the design:** every mutating request needs a role and writes
   an audit row the database will not let anyone update or delete; each service has its own
   broker account and database role; refresh tokens rotate and a replayed one closes the
@@ -239,8 +242,10 @@ assistants and CI:
 
 ```bash
 python dev_tools_scripts_runner.py list             # the catalogue, with what each script does
-python dev_tools_scripts_runner.py quality-gate     # everything CI checks; --quick before a push
-python dev_tools_scripts_runner.py format-code      # ruff and Prettier
+python dev_tools_scripts_runner.py install-hooks    # once per clone: format on commit, guard main
+python dev_tools_scripts_runner.py quality-gate     # lint, types, tests, contracts; --quick for a few seconds
+python dev_tools_scripts_runner.py ci               # one commit in a clean clone, with a stack of its own
+python dev_tools_scripts_runner.py format-code      # every file, each kind with its own tool
 python dev_tools_scripts_runner.py console-e2e      # Playwright against the running stack
 python dev_tools_scripts_runner.py readme-media     # this page's screenshots and GIF, from the stack
 python dev_tools_scripts_runner.py doctor           # what this machine has and lacks
