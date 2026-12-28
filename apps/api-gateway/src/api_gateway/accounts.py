@@ -107,7 +107,7 @@ async def _user_row_or_404(db: AsyncSession, user_id: int) -> User:
     return user
 
 
-def active_admins_statement() -> Select[tuple[int]]:
+def active_admins_statement() -> Select[int]:
     """
     The active administrators, locked until the transaction ends.
 

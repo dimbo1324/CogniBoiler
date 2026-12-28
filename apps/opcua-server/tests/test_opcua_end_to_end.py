@@ -246,15 +246,13 @@ class TestReading:
             pressure = node(client, NODEID_PRESSURE)
             before = await pressure.read_value()
             with pytest.raises(ua.UaStatusCodeError) as refused:
-                await pressure.write_value(ua.Variant(1.0, ua.VariantType.Double))
+                await pressure.write_value(1.0, ua.VariantType.Double)
             with pytest.raises(ua.UaStatusCodeError):
-                await node(client, NODEID_ROOT).add_variable(
-                    ua.NodeId(99_999, NS_IDX), "Injected", 1.0
-                )
+                await node(client, NODEID_ROOT).add_variable(NS_IDX, "Injected", 1.0)
             with pytest.raises(ua.UaStatusCodeError) as not_deleted:
                 await client.delete_nodes([pressure])
             after = await pressure.read_value()
-        assert refused.value.code == StatusCodes.BadUserAccessDenied
+        assert refused.value.code == StatusCodes.BadNotWritable
         assert not_deleted.value.code == StatusCodes.BadUserAccessDenied
         assert after == before
 
@@ -269,7 +267,7 @@ class TestMethods:
             with pytest.raises(ua.UaStatusCodeError) as refused:
                 await node(client, NODEID_PLC_FOLDER).call_method(
                     ua.NodeId(NODEID_METHOD_SET_LOAD_DEMAND, NS_IDX),
-                    ua.Variant(180e6, ua.VariantType.Double),
+                    180e6,
                 )
         assert refused.value.code == StatusCodes.BadUserAccessDenied
         assert script.calls == []
@@ -285,12 +283,12 @@ class TestMethods:
         async with client:
             outputs = await node(client, NODEID_PLC_FOLDER).call_method(
                 ua.NodeId(NODEID_METHOD_SET_LOAD_DEMAND, NS_IDX),
-                ua.Variant(180e6, ua.VariantType.Double),
+                180e6,
             )
             ack = await node(client, NODEID_ALARMS_FOLDER).call_method(
                 ua.NodeId(NODEID_METHOD_ACKNOWLEDGE_ALARM, NS_IDX),
-                ua.Variant(7, ua.VariantType.Int64),
-                ua.Variant("seen", ua.VariantType.String),
+                7,
+                "seen",
             )
         assert outputs == [True, ""]
         assert ack == [True, ""]
@@ -340,7 +338,7 @@ class TestMethods:
         async with client:
             outputs = await node(client, NODEID_PLC_FOLDER).call_method(
                 ua.NodeId(NODEID_METHOD_SET_LOAD_DEMAND, NS_IDX),
-                ua.Variant(1e6, ua.VariantType.Double),
+                1e6,
             )
         assert outputs == [False, "E-Stop active"]
 
@@ -406,12 +404,12 @@ class TestLimits:
         async with client:
             accepted = await node(client, NODEID_ALARMS_FOLDER).call_method(
                 ua.NodeId(NODEID_METHOD_ACKNOWLEDGE_ALL_ALARMS, NS_IDX),
-                ua.Variant("x" * 1000, ua.VariantType.String),
+                "x" * 1000,
             )
             with pytest.raises(ua.UaStatusCodeError) as refused:
                 await node(client, NODEID_ALARMS_FOLDER).call_method(
                     ua.NodeId(NODEID_METHOD_ACKNOWLEDGE_ALL_ALARMS, NS_IDX),
-                    ua.Variant("x" * MAX_REQUEST_BYTES, ua.VariantType.String),
+                    "x" * MAX_REQUEST_BYTES,
                 )
         assert accepted == [True, ""]
         assert refused.value.code == StatusCodes.BadRequestTooLarge
@@ -448,10 +446,10 @@ class TestInstalledIdentity:
         )
         try:
             with pytest.raises(ServiceError) as refused:
-                session.activate_session(params, None)
+                await session.activate_session(params, None)
             assert refused.value.code == StatusCodes.BadIdentityTokenRejected
             assert not session.is_activated()
-            session.activate_session(params, b"client certificate")
+            await session.activate_session(params, b"client certificate")
             assert session.is_activated()
         finally:
             await session.close_session()

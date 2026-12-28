@@ -283,11 +283,6 @@ class GatewaySession:
         self._closed = False
 
     @property
-    def username(self) -> str | None:
-        """The name the gateway verified at sign-in; None before or without it."""
-        return self._tokens.username if self._tokens is not None else None
-
-    @property
     def client_address(self) -> str | None:
         """The OPC UA peer this session speaks for, as the gateway should record it."""
         return self._client_address

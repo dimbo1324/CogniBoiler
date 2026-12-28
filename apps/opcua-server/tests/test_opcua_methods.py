@@ -54,7 +54,7 @@ async def as_operator(
 ) -> AsyncIterator[GatewayClient]:
     url, _ = gateway
     client = GatewayClient(url)
-    user = GatewayUserManager(client).get_user(None, "operator1", PASSWORD)
+    user = await GatewayUserManager(client).get_user(None, "operator1", PASSWORD)
     token = CURRENT_USER.set(user)
     try:
         yield client
@@ -75,17 +75,17 @@ def code(result: Any) -> int:
 
 
 class TestIdentity:
-    def test_an_anonymous_session_is_a_plain_user(self) -> None:
-        user = GatewayUserManager(GatewayClient("http://x")).get_user(None)
+    async def test_an_anonymous_session_is_a_plain_user(self) -> None:
+        user = await GatewayUserManager(GatewayClient("http://x")).get_user(None)
         assert user is not None
         assert (user.name, user.role) == (None, UserRole.User)
 
     @pytest.mark.parametrize(("username", "password"), [("", "pw"), ("operator1", "")])
-    def test_a_blank_username_or_password_is_refused(
+    async def test_a_blank_username_or_password_is_refused(
         self, username: str, password: str
     ) -> None:
         manager = GatewayUserManager(GatewayClient("http://x"))
-        assert manager.get_user(None, username, password) is None
+        assert await manager.get_user(None, username, password) is None
 
 
 class TestMethods:
@@ -108,13 +108,17 @@ class TestMethods:
         ("call", "path", "body"),
         [
             (
-                lambda h: h.set_control_mode(None, ua.Variant(" MANUAL ")),
+                lambda h: h.set_control_mode(
+                    None, ua.Variant(" MANUAL ", ua.VariantType.String)
+                ),
                 "/api/v1/commands/mode",
                 {"mode": "manual"},
             ),
             (lambda h: h.reset_emergency_stop(None), "/api/v1/commands/reset", {}),
             (
-                lambda h: h.apply_valve_command(None, 0.1, 0.2, ua.Variant(0.3)),
+                lambda h: h.apply_valve_command(
+                    None, 0.1, 0.2, ua.Variant(0.3, ua.VariantType.Double)
+                ),
                 "/api/v1/commands/valve",
                 {"fuel_valve": 0.1, "feedwater_valve": 0.2, "steam_valve": 0.3},
             ),
@@ -177,7 +181,9 @@ class TestMethods:
     ) -> None:
         handlers = MethodHandlers(GatewayClient("http://127.0.0.1:1"))
         with caplog.at_level(logging.DEBUG):
-            result = await handlers.acknowledge_alarm(None, ua.Variant(alarm_id), "x")
+            result = await handlers.acknowledge_alarm(
+                None, ua.Variant(alarm_id, ua.VariantType.Double), "x"
+            )
         assert code(result) == StatusCodes.BadInvalidArgument
         assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
@@ -283,15 +289,10 @@ class TestMethods:
     async def test_a_wrong_password_is_denied(
         self, gateway: tuple[str, GatewayScript]
     ) -> None:
-        url, _ = gateway
-        client = GatewayClient(url)
-        user = GatewayUserManager(client).get_user(None, "operator1", "wrong-password")
-        token = CURRENT_USER.set(user)
-        try:
-            result = await MethodHandlers(client).reset_emergency_stop(None)
-        finally:
-            CURRENT_USER.reset(token)
-        assert code(result) == StatusCodes.BadUserAccessDenied
+        url, script = gateway
+        manager = GatewayUserManager(GatewayClient(url))
+        assert await manager.get_user(None, "operator1", "wrong-password") is None
+        assert [call.path for call in script.calls] == ["/auth/login"]
 
     async def test_an_anonymous_session_cannot_call_methods(self) -> None:
         result = await MethodHandlers(GatewayClient("http://x")).reset_emergency_stop(
@@ -380,11 +381,11 @@ class TestMethodLogsAndCounts:
         url, script = gateway
         script.canonical_username = "operator1"
         client = GatewayClient(url)
-        user = GatewayUserManager(client).get_user(None, "OPERATOR1 ", PASSWORD)
+        caplog.set_level(logging.INFO, logger="opcua_server")
+        user = await GatewayUserManager(client).get_user(None, "OPERATOR1 ", PASSWORD)
         token = CURRENT_USER.set(user)
         try:
-            with caplog.at_level(logging.INFO, logger="opcua_server"):
-                await MethodHandlers(client).reset_emergency_stop(None)
+            await MethodHandlers(client).reset_emergency_stop(None)
         finally:
             CURRENT_USER.reset(token)
             assert isinstance(user, GatewayUser) and user.session is not None
@@ -396,14 +397,9 @@ class TestMethodLogsAndCounts:
         self, gateway: tuple[str, GatewayScript], caplog: pytest.LogCaptureFixture
     ) -> None:
         url, _ = gateway
-        client = GatewayClient(url)
-        user = GatewayUserManager(client).get_user(None, "x" * 500, "wrong")
-        token = CURRENT_USER.set(user)
-        try:
-            with caplog.at_level(logging.INFO, logger="opcua_server"):
-                await MethodHandlers(client).reset_emergency_stop(None)
-        finally:
-            CURRENT_USER.reset(token)
+        manager = GatewayUserManager(GatewayClient(url))
+        with caplog.at_level(logging.INFO, logger="opcua_server"):
+            assert await manager.get_user(None, "x" * 500, "wrong") is None
         assert "(unverified)" in caplog.text
         assert "x" * 100 not in caplog.text
         assert "wrong" not in caplog.text

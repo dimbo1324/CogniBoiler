@@ -2,7 +2,7 @@
 name = "alert-manager"
 version = "0.1.0"
 description = "Industrial alarm management and audit logging"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "cogniboiler-observability",
     "cogniboiler-runtime",

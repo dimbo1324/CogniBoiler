@@ -1,11 +1,9 @@
 """
 OPC UA users: who opened a session and who calls a method.
 
-asyncua checks credentials synchronously while it activates a session, so an HTTP call
-to the gateway there would block the server's event loop. Instead a username session is
-activated at once and its sign-in starts in the background; methods wait for it and are
-refused with BadUserAccessDenied if it failed. Browsing and reading need no sign-in: the
-same plant data is published on MQTT (authentication of MQTT is hardening work, S11).
+A username session is activated only after the gateway has signed its user in; a wrong
+password, or a gateway that does not answer, refuses the activation with
+BadUserAccessDenied. Browsing and reading need no sign-in: an anonymous session does.
 
 asyncua does not tell a method callback which session called it. The server's session
 factory is replaced with a subclass whose `call` puts the session's user into a context
@@ -19,16 +17,16 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
-import secrets
 from contextvars import ContextVar
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import dataclass, field
+from typing import Any, TypeIs
 
 from asyncua import ua
 from asyncua.common.utils import ServiceError
 from asyncua.crypto.permission_rules import User, UserRole
 from asyncua.server.internal_session import InternalSession, SessionState
 from asyncua.server.server import Server
+from asyncua.server.server_diagnostics import SessionCloseReason
 from asyncua.server.user_managers import UserManager
 
 from opcua_server.gateway import GatewayClient, GatewaySession
@@ -37,9 +35,24 @@ from opcua_server.ua_types import StatusCodes
 logger = logging.getLogger(__name__)
 
 CURRENT_USER: ContextVar[User | None] = ContextVar("opcua_user", default=None)
-# asyncua hands the user manager no session, so the activating session's peer travels
-# to get_user in a context variable, set only while activate_session runs.
-_ACTIVATING_PEER: ContextVar[str | None] = ContextVar("opcua_peer", default=None)
+
+
+@dataclass
+class _Activation:
+    """One run of activate_session, as the user manager sees it.
+
+    asyncua hands the user manager no session, so the peer travels to `get_user` here, and
+    the user it signed in travels back: if asyncua then refuses the activation for another
+    reason, that sign-in must not stay open at the gateway.
+    """
+
+    peer: str | None = None
+    signed_in: User | None = None
+
+
+_ACTIVATION: ContextVar[_Activation | None] = ContextVar(
+    "opcua_activation", default=None
+)
 
 
 def peer_address(name: object) -> str | None:
@@ -52,18 +65,22 @@ def peer_address(name: object) -> str | None:
         return None
 
 
-@dataclass(eq=False)
+@dataclass
 class GatewayUser(User):
-    """A username session whose identity the gateway verifies."""
+    """A username session whose identity the gateway verified.
 
-    session: GatewaySession | None = None
+    Two sign-ins of one person are the same user: that is what asyncua asks when a client
+    moves its session to a new SecureChannel.
+    """
+
+    session: GatewaySession | None = field(default=None, compare=False)
 
 
 class GatewayUserManager(UserManager):
     def __init__(self, gateway: GatewayClient) -> None:
         self._gateway = gateway
 
-    def get_user(
+    async def get_user(
         self,
         iserver: Any,
         username: str | None = None,
@@ -74,16 +91,19 @@ class GatewayUserManager(UserManager):
             return User(role=UserRole.User, name=None)
         if not username or not password:
             return None
-        client_address = _ACTIVATING_PEER.get()
+        activation = _ACTIVATION.get() or _Activation()
+        client_address = activation.peer
         login = asyncio.get_running_loop().create_task(
             self._gateway.login(username, password, client_address=client_address),
             name="opcua-login",
         )
-        return GatewayUser(
-            role=UserRole.User,
-            name=username,
-            session=GatewaySession(self._gateway, login, client_address),
-        )
+        session = GatewaySession(self._gateway, login, client_address)
+        tokens = await session.tokens()
+        if tokens is None:
+            return None
+        user = GatewayUser(role=UserRole.User, name=tokens.username, session=session)
+        activation.signed_in = user
+        return user
 
 
 def sends_password_in_clear(token: object, peer_certificate: bytes | None) -> bool:
@@ -99,7 +119,6 @@ def sends_password_in_clear(token: object, peer_certificate: bytes | None) -> bo
     )
 
 
-AUTH_TOKEN_BYTES = 32
 ACCEPTED_PASSWORD_ENCRYPTION = frozenset(
     {
         "http://www.w3.org/2001/04/xmlenc#rsa-oaep",
@@ -108,7 +127,9 @@ ACCEPTED_PASSWORD_ENCRYPTION = frozenset(
 )
 
 
-def uses_refused_password_encryption(token: object) -> bool:
+def uses_refused_password_encryption(
+    token: object,
+) -> TypeIs[ua.UserNameIdentityToken]:
     """
     A username token encrypted with anything but RSA-OAEP. asyncua would also decrypt
     PKCS#1 v1.5 (rsa-1_5), whose padding errors are the shape of a Bleichenbacher
@@ -132,24 +153,16 @@ class _UserAwareSession(InternalSession):
         external: bool = False,
     ) -> None:
         super().__init__(internal_server, aspace, submgr, name, user, external)
-        # asyncua numbers AuthenticationTokens 1000, 1001, ... and lets any new
-        # SecureChannel re-activate a live session by its token; OPC UA Part 4 wants a
-        # secret. The session is registered under the counter first, so it moves.
-        if external:
-            internal_server.unregister_external_session(self)
-        self.auth_token = ua.NodeId(
-            ua.ByteString(secrets.token_bytes(AUTH_TOKEN_BYTES)),
-            ua.Int16(0),
-            ua.NodeIdType.ByteString,
-        )
-        if external:
-            internal_server.register_external_session(self)
         self._channel_certificate: bytes | None = None
 
-    def activate_session(
-        self, params: ua.ActivateSessionParameters, peer_certificate: bytes | None
+    async def activate_session(
+        self,
+        parameters: ua.ActivateSessionParameters,
+        peer_certificate: bytes | None,
+        require_same_user: bool = False,
+        security_mode: ua.MessageSecurityMode = ua.MessageSecurityMode.None_,
     ) -> ua.ActivateSessionResult:
-        token = params.UserIdentityToken
+        token = parameters.UserIdentityToken
         if sends_password_in_clear(token, peer_certificate):
             logger.warning(
                 "OPC UA sign-in refused: a password sent in clear on an open channel"
@@ -170,11 +183,17 @@ class _UserAwareSession(InternalSession):
             raise ServiceError(StatusCodes.BadSecurityChecksFailed)
         first_activation = not self.is_activated()
         previous = self.user
-        peer = _ACTIVATING_PEER.set(peer_address(self.name))
+        activation = _Activation(peer_address(self.name))
+        running = _ACTIVATION.set(activation)
         try:
-            result = super().activate_session(params, peer_certificate)
+            result = await super().activate_session(
+                parameters, peer_certificate, require_same_user, security_mode
+            )
+        except Exception:
+            _schedule_sign_out(activation.signed_in)
+            raise
         finally:
-            _ACTIVATING_PEER.reset(peer)
+            _ACTIVATION.reset(running)
         # OPC UA lets a client activate a live session again, as another user or the
         # same one; asyncua then simply replaces the user, and the gateway session of
         # the one replaced would stay open until its refresh token expired.
@@ -191,11 +210,15 @@ class _UserAwareSession(InternalSession):
         finally:
             CURRENT_USER.reset(token)
 
-    async def close_session(self, delete_subs: bool = True) -> None:
+    async def close_session(
+        self,
+        delete_subs: bool = True,
+        reason: SessionCloseReason = SessionCloseReason.NORMAL,
+    ) -> None:
         # asyncua closes a session again when its transport goes away after a
         # CloseSession; only the first close ends the user's gateway session.
         was_open = self.state is not SessionState.Closed
-        await super().close_session(delete_subs)
+        await super().close_session(delete_subs, reason)
         if was_open:
             _schedule_sign_out(self.user)
 

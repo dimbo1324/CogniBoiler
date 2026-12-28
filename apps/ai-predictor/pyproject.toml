@@ -2,7 +2,7 @@
 name = "ai-predictor"
 version = "0.1.0"
 description = "AI/ML inference service: anomaly detection, efficiency advisor, predictive maintenance"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 # Deferred (owner decision 2026-09-14): not a workspace member, so nothing here is locked
 # or audited. Its dependencies are chosen, pinned and locked when the AI stage reopens.
 dependencies = []

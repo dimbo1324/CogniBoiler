@@ -51,8 +51,21 @@ class FakeGateway:
 class FakeSubscriptions:
     subscriptions: dict[int, Any] = {}
 
-    async def delete_subscriptions(self, ids: list[int]) -> list[Any]:
+    async def delete_subscriptions(self, ids: list[int], *_: Any) -> list[Any]:
         return []
+
+    def set_user_identity(self, session_id: ua.NodeId, identity: Any) -> None:
+        return None
+
+
+class FakeDiagnostics:
+    def on_session_created(self, session: InternalSession) -> None:
+        return None
+
+    def on_session_closed(
+        self, session: InternalSession, reason: Any, activated: bool
+    ) -> None:
+        return None
 
 
 class FakeInternalServer:
@@ -64,6 +77,7 @@ class FakeInternalServer:
         self.user_manager: Any = None
         self.aspace = None
         self.subscription_service = FakeSubscriptions()
+        self.diagnostics = FakeDiagnostics()
         self.sessions: dict[ua.NodeId, InternalSession] = {}
 
     def set_user_manager(self, user_manager: Any) -> None:
@@ -144,15 +158,68 @@ class TestClientAddress:
         self, harness: Harness, peer: Any, forwarded: str | None
     ) -> None:
         session = harness.session(peer)
-        session.activate_session(username_token(), CERTIFICATE)
+        await session.activate_session(username_token(), CERTIFICATE)
         await signed_in(session)
         assert harness.gateway.logins == [("operator1", forwarded)]
 
 
-class TestAuthenticationToken:
-    async def test_tokens_are_random_secrets_registered_in_place_of_the_counter(
+class TestVerification:
+    async def test_a_wrong_password_refuses_the_activation(
         self, harness: Harness
     ) -> None:
+        session = harness.session()
+        with pytest.raises(ServiceError) as refused:
+            await session.activate_session(username_token(password=b"no"), CERTIFICATE)
+        assert refused.value.code == StatusCodes.BadUserAccessDenied
+        assert not session.is_activated()
+        await drain_sign_outs(5.0)
+        assert harness.gateway.logouts == []
+
+    async def test_a_gateway_that_does_not_answer_refuses_the_activation(
+        self, harness: Harness, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        async def unreachable(*_: Any, **__: Any) -> None:
+            raise ConnectionError("gateway down")
+
+        harness.gateway.login = unreachable  # type: ignore[assignment, method-assign]
+        session = harness.session()
+        with pytest.raises(ServiceError) as refused:
+            await session.activate_session(username_token(), CERTIFICATE)
+        assert refused.value.code == StatusCodes.BadUserAccessDenied
+        assert "OPC UA sign-in failed" in caplog.text
+
+    async def test_a_session_moves_to_a_new_channel_with_its_user(
+        self, harness: Harness
+    ) -> None:
+        session = harness.session()
+        await session.activate_session(username_token(), CERTIFICATE)
+        first = await signed_in(session)
+        await session.activate_session(
+            username_token(), CERTIFICATE, require_same_user=True
+        )
+        assert await signed_in(session) is not first
+        await drain_sign_outs(5.0)
+        assert harness.gateway.logouts == ["r1"]
+
+    async def test_a_session_does_not_move_to_another_user(
+        self, harness: Harness
+    ) -> None:
+        session = harness.session()
+        await session.activate_session(username_token(), CERTIFICATE)
+        kept = await signed_in(session)
+        other = username_token()
+        other.UserIdentityToken.UserName = "engineer1"
+        with pytest.raises(ServiceError) as refused:
+            await session.activate_session(other, CERTIFICATE, require_same_user=True)
+        assert refused.value.code == StatusCodes.BadIdentityTokenRejected
+        await drain_sign_outs(5.0)
+        # The sign-in made for the refused activation does not stay open.
+        assert harness.gateway.logouts == ["r2"]
+        assert await kept.tokens() is not None
+
+
+class TestAuthenticationToken:
+    async def test_tokens_are_random_secrets(self, harness: Harness) -> None:
         first, second = harness.session(), harness.session()
         for session in (first, second):
             assert session.auth_token.NodeIdType == ua.NodeIdType.ByteString
@@ -165,8 +232,8 @@ class TestAuthenticationToken:
         self, harness: Harness
     ) -> None:
         session = harness.session()
-        session.activate_session(anonymous_token(), CERTIFICATE)
-        session.activate_session(anonymous_token(), CERTIFICATE)
+        await session.activate_session(anonymous_token(), CERTIFICATE)
+        await session.activate_session(anonymous_token(), CERTIFICATE)
         assert session.is_activated()
 
     @pytest.mark.parametrize(
@@ -177,9 +244,9 @@ class TestAuthenticationToken:
         self, harness: Harness, first: bytes | None, then: bytes | None
     ) -> None:
         session = harness.session()
-        session.activate_session(anonymous_token(), first)
+        await session.activate_session(anonymous_token(), first)
         with pytest.raises(ServiceError) as refused:
-            session.activate_session(anonymous_token(), then)
+            await session.activate_session(anonymous_token(), then)
         assert refused.value.code == StatusCodes.BadSecurityChecksFailed
 
 
@@ -195,7 +262,7 @@ class TestPasswordEncryption:
         self, harness: Harness, algorithm: str
     ) -> None:
         session = harness.session()
-        session.activate_session(username_token(encryption=algorithm), None)
+        await session.activate_session(username_token(encryption=algorithm), None)
         await signed_in(session)
 
     @pytest.mark.parametrize(
@@ -207,7 +274,9 @@ class TestPasswordEncryption:
     ) -> None:
         session = harness.session()
         with pytest.raises(ServiceError) as refused:
-            session.activate_session(username_token(encryption=algorithm), CERTIFICATE)
+            await session.activate_session(
+                username_token(encryption=algorithm), CERTIFICATE
+            )
         assert refused.value.code == StatusCodes.BadIdentityTokenRejected
         assert harness.gateway.logins == []
 
@@ -217,7 +286,7 @@ class TestSignOut:
         self, harness: Harness
     ) -> None:
         session = harness.session()
-        session.activate_session(username_token(), CERTIFICATE)
+        await session.activate_session(username_token(), CERTIFICATE)
         await signed_in(session)
         await session.close_session()
         await session.close_session()
@@ -228,9 +297,9 @@ class TestSignOut:
         self, harness: Harness
     ) -> None:
         session = harness.session()
-        session.activate_session(username_token(), CERTIFICATE)
+        await session.activate_session(username_token(), CERTIFICATE)
         first = await signed_in(session)
-        session.activate_session(username_token(), CERTIFICATE)
+        await session.activate_session(username_token(), CERTIFICATE)
         await signed_in(session)
         await drain_sign_outs(5.0)
         assert harness.gateway.logouts == ["r1"]
@@ -243,9 +312,9 @@ class TestSignOut:
         self, harness: Harness
     ) -> None:
         session = harness.session()
-        session.activate_session(username_token(), CERTIFICATE)
+        await session.activate_session(username_token(), CERTIFICATE)
         await signed_in(session)
-        session.activate_session(anonymous_token(), CERTIFICATE)
+        await session.activate_session(anonymous_token(), CERTIFICATE)
         await drain_sign_outs(5.0)
         assert harness.gateway.logouts == ["r1"]
         assert not isinstance(session.user, GatewayUser)
@@ -254,10 +323,10 @@ class TestSignOut:
         self, harness: Harness
     ) -> None:
         session = harness.session()
-        session.activate_session(username_token(), CERTIFICATE)
+        await session.activate_session(username_token(), CERTIFICATE)
         kept = await signed_in(session)
         with pytest.raises(ServiceError) as refused:
-            session.activate_session(username_token(password=b""), CERTIFICATE)
+            await session.activate_session(username_token(password=b""), CERTIFICATE)
         assert refused.value.code == StatusCodes.BadUserAccessDenied
         await drain_sign_outs(5.0)
         assert harness.gateway.logouts == []
@@ -277,7 +346,7 @@ class TestSignOut:
 
         harness.gateway.logout = slow_logout  # type: ignore[method-assign]
         session = harness.session()
-        session.activate_session(username_token(), CERTIFICATE)
+        await session.activate_session(username_token(), CERTIFICATE)
         await signed_in(session)
         await session.close_session()
         asyncio.get_running_loop().call_soon(release.set)

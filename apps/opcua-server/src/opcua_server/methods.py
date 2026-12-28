@@ -31,7 +31,6 @@ from opcua_server.gateway import (
     GatewayClient,
     GatewayReply,
     GatewayUnavailableError,
-    unverified_name,
 )
 from opcua_server.identity import CURRENT_USER, GatewayUser
 from opcua_server.metrics import METHOD_CALLS
@@ -129,12 +128,6 @@ def _invalid(action: str) -> MethodResult:
     return _status(StatusCodes.BadInvalidArgument)
 
 
-def _who(user: GatewayUser) -> str:
-    """The name the gateway verified, or the typed one marked as unverified."""
-    verified = user.session.username if user.session is not None else None
-    return verified or unverified_name(user.name or "")
-
-
 class MethodHandlers:
     def __init__(self, gateway: GatewayClient) -> None:
         self._gateway = gateway
@@ -164,9 +157,9 @@ class MethodHandlers:
         try:
             reply = await self._call(user, path, payload)
         except GatewayUnavailableError as exc:
-            logger.warning("OPC UA %s by %s failed: %s", action, _who(user), exc)
+            logger.warning("OPC UA %s by %s failed: %s", action, user.name, exc)
             return _status(StatusCodes.BadCommunicationError)
-        who = _who(user)
+        who = user.name
         if reply is None or reply.status in (401, 403):
             status = "no session" if reply is None else f"HTTP {reply.status}"
             logger.warning(

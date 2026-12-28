@@ -165,13 +165,13 @@ class CogniBoilerOPCServer:
         self._apply_limits()
 
         self._ns = await self._server.register_namespace(NAMESPACE_URI)
-        root = await self._server.nodes.objects.add_folder(
-            node_id(NODEID_ROOT, self._ns), "CogniBoiler"
+        root = await self._server.nodes.objects.add_folder_with_id(
+            node_id(NODEID_ROOT, self._ns), ua.QualifiedName("CogniBoiler", self._ns)
         )
         folders: dict[Folder, Node] = {}
         for folder, folder_id in FOLDER_NODE_IDS.items():
-            folders[folder] = await root.add_folder(
-                node_id(folder_id, self._ns), folder.value
+            folders[folder] = await root.add_folder_with_id(
+                node_id(folder_id, self._ns), ua.QualifiedName(folder.value, self._ns)
             )
         for descriptor in ALL_VARIABLES:
             self._nodes[descriptor.node_id] = await self._create_variable(
@@ -229,11 +229,12 @@ class CogniBoilerOPCServer:
     ) -> Node:
         """A read-only variable with display name, description and engineering units."""
         variant_type = _VARIANT_TYPES[descriptor.kind]
-        node = await parent.add_variable(
+        node = await parent.add_variable_with_id(
             node_id(descriptor.node_id, self._ns),
             ua.QualifiedName(descriptor.browse_name, self._ns),
-            _coerce(descriptor.kind, descriptor.initial_value),
-            variant_type,
+            ua.Variant(
+                _coerce(descriptor.kind, descriptor.initial_value), variant_type
+            ),
         )
         await node.write_attribute(
             AttributeIds.DisplayName, _localized(descriptor.display_name)
@@ -243,7 +244,7 @@ class CogniBoilerOPCServer:
         )
         units = engineering_units(descriptor.unit)
         if units is not None:
-            await node.add_property(
+            await node.add_property_with_id(
                 node_id(descriptor.node_id + EU_PROPERTY_OFFSET, self._ns),
                 ua.QualifiedName("EngineeringUnits", 0),
                 ua.Variant(units, ua.VariantType.ExtensionObject),
@@ -313,7 +314,7 @@ class CogniBoilerOPCServer:
             ),
         ]
         for parent, method_id, name, callback, inputs in definitions:
-            await parent.add_method(
+            await parent.add_method_with_id(
                 node_id(method_id, self._ns),
                 ua.QualifiedName(name, self._ns),
                 callback,
