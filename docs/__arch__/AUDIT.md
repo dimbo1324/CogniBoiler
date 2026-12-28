@@ -1,5 +1,10 @@
 # CogniBoiler — Security and Code-Quality Audit
 
+> **A record of its day.** The findings, paths and line numbers below belong to the revision named in
+> the table and are not kept up to date. Of 224 findings 188 were fixed and 26 in part by 2026-10-02;
+> what is left waits for the owner in [open-questions.md](open-questions.md), Q10 to Q16. Since then
+> `apps/ai-predictor` gave way to `apps/insight`, and the console, the stack and CI were renewed.
+
 | | |
 | - | - |
 | Audited revision | `main` at `ada0fc4` (2026-09-26T11:02:22-03:00); the audit branch changes no source file |
@@ -246,7 +251,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **About the file:** `routers/auth.py` holds the sign-in, refresh, sign-out and password-change endpoints; `throttle.py` is the in-memory sliding-window failure counter.
 - **Problem:** `retry_after_s()` only *reads* the counters, and the failure is recorded after an `await` on Argon2 in a worker thread. A burst of N parallel requests for one account therefore all see zero failures and all get a full password check. The probe sent 25 concurrent wrong passwords for `admin1` against the defaults (5 per account, 20 per client, 15-minute window): **25 × 401 and no 429**. Only the next sequential attempt got 429. The attacker gets as many guesses per window as they can send in one burst, not 5.
 
-  Each attempt also allocates Argon2's 64 MiB (`m=65536`) in the default thread pool (up to min(32, CPU+4) threads). The same burst is therefore also a memory and CPU denial of service against the gateway, which also serves telemetry. (This is a separate problem from Д16, the per-worker counters, which is accepted.)
+  Each attempt also allocates Argon2's 64 MiB (`m=65536`) in the default thread pool (up to min(32, CPU+4) threads). The same burst is therefore also a memory and CPU denial of service against the gateway, which also serves telemetry. (This is a separate problem from D16, the per-worker counters, which is accepted.)
 - **Recommendation:**
   1. In `throttle.py`, make the check and the charge one step. Add `LoginThrottle.begin_attempt(username, client) -> int`: it returns the wait if the key is locked, and otherwise appends a provisional failure at once. `record_success()` then clears the account key (it already does), and a failure keeps the provisional entry. Replace the `retry_after_s` + `record_failure` pair in `login()` and `change_password()` with it.
   2. Add a module-level `asyncio.Semaphore` (for example 4, configurable as `login_max_concurrent_hashes`) in `accounts.py` around `verify_password_async` and `hash_password_async`, so concurrent Argon2 work, and its memory, is bounded.
@@ -515,7 +520,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
   except grpc.RpcError as exc:
       outage.failed(exc)
   ```
-  Any other exception ends the task. That includes `ValueError` from `encode(..., allow_nan=False)` when a value is NaN or infinite, a pydantic `ValidationError` from `plant_state()` when a new `SensorQuality` value misses the `QualityName` Literal, and `ValueError` from `pb2.ControlMode.Name()` on an unknown mode in `plc_status_from_proto`. The task is stored in `sources` and not awaited until shutdown, and shutdown uses `gather(..., return_exceptions=True)`, so the exception is never logged. The probe fed one NaN pressure: the task finished with `ValueError('Out of range float values are not JSON compliant: nan')` and wrote no log record. After that, every console gets no telemetry until the gateway restarts. A diverging physics step (the Д17 class of instability) is enough to trigger this. The only sign is `gateway_telemetry_age_seconds` slowly growing.
+  Any other exception ends the task. That includes `ValueError` from `encode(..., allow_nan=False)` when a value is NaN or infinite, a pydantic `ValidationError` from `plant_state()` when a new `SensorQuality` value misses the `QualityName` Literal, and `ValueError` from `pb2.ControlMode.Name()` on an unknown mode in `plc_status_from_proto`. The task is stored in `sources` and not awaited until shutdown, and shutdown uses `gather(..., return_exceptions=True)`, so the exception is never logged. The probe fed one NaN pressure: the task finished with `ValueError('Out of range float values are not JSON compliant: nan')` and wrote no log record. After that, every console gets no telemetry until the gateway restarts. A diverging physics step (the D17 class of instability) is enough to trigger this. The only sign is `gateway_telemetry_age_seconds` slowly growing.
 - **Recommendation:**
   1. In `run_telemetry` and `run_plc_status`, handle a per-message conversion or encoding failure separately. Wrap `plant_state(...)` / `plc_status_from_proto(...)` and `hub.publish(...)` in `try/except (ValueError, pydantic.ValidationError)`, log once per outage through `_OutageLog` (a `warning` naming the source), skip that message and continue. Leave the `RpcError` branch as it is.
   2. Add a last-resort `except Exception` in each loop that logs with `exc_info` at `error` level (this is a platform failure), sleeps `RECONNECT_DELAY_S` and continues. `CancelledError` is not an `Exception`, so shutdown still works.
@@ -838,7 +843,7 @@ every module in `apps/physics-engine/src/physics_engine/` (`__main__.py`, `runti
   - any client disconnect;
   - `stop()` cancelling `_run_loop` mid-step at shutdown.
 
-  The likely result is a torn state: a step integrates with half-applied scenario controls, or a scenario load is overwritten by a step. The physics engine is the single owner of process state, so nothing downstream can correct it. It can interact with Д17: the documented restart path reloads a scenario on a hot plant.
+  The likely result is a torn state: a step integrates with half-applied scenario controls, or a scenario load is overwritten by a step. The physics engine is the single owner of process state, so nothing downstream can correct it. It can interact with D17: the documented restart path reloads a scenario on a hot plant.
 - **Recommendation:**
   1. Add a private helper `PhysicsRuntime._run_locked(fn, *args)` that starts the worker with `fut = asyncio.ensure_future(asyncio.to_thread(fn, *args))` and awaits `asyncio.shield(fut)`. On `CancelledError`, it waits for `fut` to finish (still inside the lock), publishes the result if appropriate, then re-raises. Use it at lines 245, 252 and 301.
   2. Alternatively, keep a `threading.Lock` inside `PlantSimulator` around `step`, `load_scenario`, `apply_command` and the fault methods, so no two threads can ever touch the plant at once.
@@ -1665,7 +1670,7 @@ every module in `apps/plc-controller/src/plc_controller/` (`__init__.py`, `__mai
 - **Confidence:** High
 - **Location:** `apps/alert-manager/src/alert_manager/grpc_server.py:178-185` (`add_insecure_port("[::]:…")`, no auth interceptor), `apps/alert-manager/src/alert_manager/grpc_server.py:142-175` (`AcknowledgeAlarm` / `AcknowledgeAll`), `apps/alert-manager/src/alert_manager/processor.py:148` and `:165` (`operator_id.strip()[:128] or "unknown"`), `docs/architecture/invariants.md:127-141` (I11, "enforced by" `opcua-server` not holding a command client)
 - **About the file:** The gRPC bridge from the gateway to the alarm processor.
-- **Problem:** Any container on the Compose network can call `AcknowledgeAll(operator_id="admin")` and silence every open alarm, with no RBAC check and no gateway audit row. That includes `opcua-server`, which is published on host port 4840 with anonymous read (Д14). The transition row then attributes the action to a user who did not do it. I11 is enforced only by the convention that `opcua-server` does not call these RPCs. `04-architecture-boundaries.md` says such a boundary is "not enforced". An empty `operator_id` is recorded as `"unknown"` instead of refused. `PLCService` has the same shape (another area).
+- **Problem:** Any container on the Compose network can call `AcknowledgeAll(operator_id="admin")` and silence every open alarm, with no RBAC check and no gateway audit row. That includes `opcua-server`, which is published on host port 4840 with anonymous read (D14). The transition row then attributes the action to a user who did not do it. I11 is enforced only by the convention that `opcua-server` does not call these RPCs. `04-architecture-boundaries.md` says such a boundary is "not enforced". An empty `operator_id` is recorded as `"unknown"` instead of refused. `PLCService` has the same shape (another area).
 - **Recommendation:**
   1. Refuse an empty `operator_id` in both acknowledge RPCs with `INVALID_ARGUMENT`, and log `context.peer()` with each acknowledgement.
   2. Add a server interceptor in `cogniboiler_observability` or `cogniboiler_runtime` that requires a shared secret in metadata (for example `x-cogniboiler-caller-token`, from `.env` via `dev-secrets`) on write methods. Only the gateway gets that secret, not `opcua-server`. Update the gateway client in the same task. mTLS would be heavier and is an owner decision.
@@ -1867,7 +1872,7 @@ every module in `apps/opcua-server/src/opcua_server/` (`__init__.py`, `__main__.
 - **Confidence:** High
 - **Location:** `apps/opcua-server/src/opcua_server/identity.py:61-63`, `apps/opcua-server/src/opcua_server/gateway.py:60-91`; gateway throttle `apps/api-gateway/src/api_gateway/auth/throttle.py:95-110` and `apps/api-gateway/src/api_gateway/config.py:58-60` (20 failures per client address per 900 s)
 - **About the file:** `gateway.py` is the urllib-based HTTP client that signs OPC UA users in at the gateway and forwards their method calls.
-- **Problem:** Every OPC UA ActivateSession with a username starts a gateway login immediately, even when the session will only read. Nothing limits how many run at once, and each takes a thread from the default executor for up to `REQUEST_TIMEOUT_S` = 10 s. The requests carry no `X-Forwarded-For`, so the gateway sees every OPC UA user as the opcua-server container address. After 20 wrong passwords from any OPC UA client within 15 minutes, the per-client bucket refuses every OPC UA sign-in, including valid ones. The gateway's audit `client_ip` for every OPC UA action is also the container, not the OPC UA peer. This is a new angle on accepted Д16, which is about throttle state living in memory, not about the key. A flood of activations also fills the small default thread pool, so legitimate method calls queue behind it.
+- **Problem:** Every OPC UA ActivateSession with a username starts a gateway login immediately, even when the session will only read. Nothing limits how many run at once, and each takes a thread from the default executor for up to `REQUEST_TIMEOUT_S` = 10 s. The requests carry no `X-Forwarded-For`, so the gateway sees every OPC UA user as the opcua-server container address. After 20 wrong passwords from any OPC UA client within 15 minutes, the per-client bucket refuses every OPC UA sign-in, including valid ones. The gateway's audit `client_ip` for every OPC UA action is also the container, not the OPC UA peer. This is a new angle on accepted D16, which is about throttle state living in memory, not about the key. A flood of activations also fills the small default thread pool, so legitimate method calls queue behind it.
 - **Recommendation:**
   1. Pass the OPC UA peer address to the gateway. `_UserAwareSession` has `self.name` (asyncua's peer name). Give `GatewayClient.login` an optional `client_address` argument that is sent as `X-Forwarded-For`. The gateway already trusts that header from private addresses.
   2. Give `GatewayClient` its own bounded `concurrent.futures.ThreadPoolExecutor` (for example 8 workers) and run `loop.run_in_executor(self._executor, ...)` instead of `asyncio.to_thread`, so login floods cannot starve other `to_thread` users. Add a module-level `asyncio.Semaphore` (for example 4) around `login`.
@@ -2702,7 +2707,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 - **About the file:** Various repository-level files.
 - **Problem:**
   - `apps/infrastructure/` holds two empty files that nothing references (grep finds no match). They look like a second Alembic chain.
-  - `SECURITY.md` says "report to: [твой email]": no contact, and Russian in an external document, which breaks the language policy. Anyone following the policy cannot report a vulnerability.
+  - `SECURITY.md` says "report to: [your email]" (in Russian): no contact, and Russian in an external document, which breaks the language policy. Anyone following the policy cannot report a vulnerability.
   - `CONTRIBUTING.md` still says PRs go into `develop` and `main` is PR-protected, which contradicts the 2026-09-15 no-PR decision. `CHANGELOG.md` holds only "Initial project structure". The PR template tells contributors to run `pytest`, `ruff check .` and `mypy .` instead of `quality-gate`.
   - `overview.md:23` still shows Mosquitto `:9001` (the WebSocket listener, removed 2026-09-18).
   - `DOCKER_INFLUXDB_INIT_RETENTION: 90d` (`docker-compose.yml:75`) contradicts the documented 7-day raw bucket. The historian overrides it (`apps/historian/src/historian/storage.py:43`), but anyone reading Compose is misled.
@@ -3161,7 +3166,7 @@ every file under `apps/web/src/` read in full (`App.tsx`, `main.tsx`, `api/http.
 
 ### 7.10 Test coverage and test quality
 
-**Area summary.** Python service line coverage is 97.4 % (7 737 of 7 944 statements, six services) and branch coverage is 91.2 %. That matches the ROADMAP Д11 claim of 97.6 % to within 0.2 points. All 1 085 Python tests, the 134 script tests and the 212 console tests pass, with no skip or xfail markers in the service suites. The remaining gaps are few but concentrated where they matter most. The PLC's instrument-quality trip, its arming gates, its high-level trip response on the feedwater valve and its bad-measurement controller holds never run in any test. The gateway's expired and malformed access-token branches and the OPC UA clear-text-password refusal are also untested. No coverage floor is enforced anywhere: the gate runs `pytest --no-cov`. Test quality is generally high: stepped rather than timed, fakes rather than brokers. A handful of real-time sleeps and port-probe races remain, and near-identical helpers are duplicated across five services.
+**Area summary.** Python service line coverage is 97.4 % (7 737 of 7 944 statements, six services) and branch coverage is 91.2 %. That matches the ROADMAP D11 claim of 97.6 % to within 0.2 points. All 1 085 Python tests, the 134 script tests and the 212 console tests pass, with no skip or xfail markers in the service suites. The remaining gaps are few but concentrated where they matter most. The PLC's instrument-quality trip, its arming gates, its high-level trip response on the feedwater valve and its bad-measurement controller holds never run in any test. The gateway's expired and malformed access-token branches and the OPC UA clear-text-password refusal are also untested. No coverage floor is enforced anywhere: the gate runs `pytest --no-cov`. Test quality is generally high: stepped rather than timed, fakes rather than brokers. A handful of real-time sleeps and port-probe races remain, and near-identical helpers are duplicated across five services.
 
 <details><summary>Scope reviewed by the area auditor</summary>
 
@@ -3182,7 +3187,7 @@ measured line and branch coverage for all eight Python workspace packages and th
 | shared/observability (`cogniboiler_observability`) | 24 / 0 / 0 | 99.5 | 97.4 | 1.2 s (3 s wall) | |
 | shared/runtime (`cogniboiler_runtime`) | 27 / 0 / 0 | 98.4 | 90.9 | 0.6 s (2 s wall) | |
 | developer scripts (`scripts`, production code only) | 134 / 0 / 0 (unittest, Windows) | 53.6 | 43.3 | 4.0 s (10 s wall) | 62.6 % if the test files are counted. Most `__main__.py` 12–48 %; `confirm()` untested |
-| **Six services combined** | 1 034 / 0 / 0 | **97.4** | **91.2** | | ROADMAP Д11: 97.6 % |
+| **Six services combined** | 1 034 / 0 / 0 | **97.4** | **91.2** | | ROADMAP D11: 97.6 % |
 
 No run hung and none hit Windows App Control (`os error 4551`); each passed on its first attempt. One process issue: my first attempt put `COVERAGE_FILE=<cov>/physics` next to `physics.log`. Coverage's erase step deletes `<data_file>.*`, which removed the log. I reran every package with the data files in `cov/data/`; the figures above come from that clean rerun.
 
@@ -3415,11 +3420,11 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Confidence:** High
 - **Location:** `scripts/quality_gate/config/*.json` (step "service test suites (pytest)", argv `... pytest -q --no-cov`); `pyproject.toml` `[tool.pytest.ini_options] addopts = "--cov --cov-report=term-missing"`; `.venv/Lib/site-packages/pytest_cov/plugin.py:184` (`return None if True in cov_source`)
 - **About the file:** The quality gate is the one verification path CI runs. The root pytest options apply to every local pytest call.
-- **Problem:** Coverage is measured by nobody. The gate disables it, and CI runs the gate. The 97.6 % in ROADMAP Д11 is a one-time snapshot (97.4 % today), and a drop would go unnoticed. The bare `--cov` in `addopts` also makes any `--cov=physics_engine` on the command line equivalent to measuring everything (pytest-cov merges them into `source=None`). Anyone reproducing per-package numbers gets wrong figures unless they pass `-o addopts=`.
+- **Problem:** Coverage is measured by nobody. The gate disables it, and CI runs the gate. The 97.6 % in ROADMAP D11 is a one-time snapshot (97.4 % today), and a drop would go unnoticed. The bare `--cov` in `addopts` also makes any `--cov=physics_engine` on the command line equivalent to measuring everything (pytest-cov merges them into `source=None`). Anyone reproducing per-package numbers gets wrong figures unless they pass `-o addopts=`.
 - **Recommendation:**
   1. Add a gate step, or a separate CI job so the quick gate stays fast, that runs `pytest -q -p no:cacheprovider -o addopts= --cov=physics_engine --cov=plc_controller ... --cov-branch --cov-fail-under=95`. Also add `[tool.coverage.report] fail_under` plus per-package floors: at least 95 % line for `plc_controller` and `api_gateway`, at least 97 % for the rest.
   2. Replace the bare `--cov` in `addopts` with explicit sources, or remove it from `addopts` and put coverage options only in the new step. That keeps `--cov=<pkg>` meaningful.
-  3. Record the chosen floor in `docs/__arch__/ROADMAP.md` next to Д11 so the claim is checked rather than remembered.
+  3. Record the chosen floor in `docs/__arch__/ROADMAP.md` next to D11 so the claim is checked rather than remembered.
 - **Effort:** S
 
 #### TST-16 — Developer scripts: the destructive-operation guards are untested
@@ -3638,7 +3643,7 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 | I6 additive contracts | `generate-proto --check` / `generate-openapi --check` in gate | MQTT/WebSocket JSON has no schema or check (ARCH-04) | Only proto/OpenAPI | |
 | I7 AI optional | Yes: `ai-predictor` not in `[tool.uv.workspace].members` (`pyproject.toml:18-30`) | No importer found | Implicitly (gate runs without it) | |
 | I8 one machine, no internet | Compose + provisioning from repo | Base images pinned only to moving minor tags (`docker-compose.yml:36,64,88`), not digests | CI `stack` job | Not reported separately (supply-chain audit area). |
-| I9 tests need no infra | Yes (in-process gRPC on port 0, lockstep harness) | — | Gate | Text of I9 is stale: Д2 closed 2026-09-19 (ARCH-09). |
+| I9 tests need no infra | Yes (in-process gRPC on port 0, lockstep harness) | — | Gate | Text of I9 is stale: D2 closed 2026-09-19 (ARCH-09). |
 | I10 audit append-only | Yes: triggers (`migrations/versions/0003_sessions_and_append_only_audit.py:33-53`), role limited to SELECT/INSERT (`0004_application_roles.py:70-72`), gateway connects as `cogniboiler_gateway` (`docker-compose.yml:272`) | No application UPDATE/DELETE of `audit_log` found | **No** — suites use `Base.metadata.create_all` (`apps/api-gateway/tests/conftest.py:63`), so triggers and grants are never exercised | ARCH-03. FK `ON DELETE SET NULL` latent contradiction (ARCH-15). |
 | I11 edge writes via gateway | Yes: OPC UA methods POST to gateway routes with the session token (`apps/opcua-server/src/opcua_server/methods.py:132-190`) | Structurally possible: `PLCStatusClient`/`AlarmReadClient` wrap full command-capable stubs (`apps/opcua-server/src/opcua_server/client.py:17,31`) | Acceptance yes (`test_opcua_end_to_end.py:156-218`); no test that opcua never uses a write RPC | ARCH-01, ARCH-02. |
 
@@ -3769,9 +3774,9 @@ Console: 23 test files and 212 tests pass (Vitest 5.0.0, 11.2 s). No `.skip`, `.
 - **Confidence:** High
 - **Location:** `docs/architecture/invariants.md:108-111` vs `docs/__arch__/ROADMAP.md:661` and `docs/architecture/overview.md:317-319`; `docs/architecture/overview.md:23` vs `infrastructure/docker/mosquitto/mosquitto.conf:4-7` and `overview.md:76-77`; `docs/architecture/invariants.md:27-28` (see ARCH-01); `apps/api-gateway/migrations/versions/0003_sessions_and_append_only_audit.py:13-15`
 - **About the file:** the registry of binding invariants and the "what exists today" overview.
-- **Problem:** (a) I9 says the remaining PLC integration tests still run on the wall clock (debt Д2), but Д2 was closed 2026-09-19 and every PLC plant test uses the lockstep harness; the overview already says so. (b) The overview diagram shows Mosquitto on `:9001` (a WebSocket port) while the same document and the broker config state there is no WebSocket listener — a reader could believe the browser can reach MQTT. (c) I2's "Enforced by" overstates the enforcement. (d) Migration 0003's docstring still says the application connects as the table owner; this was fixed by 0004 — an applied migration must not be edited, so only note it.
+- **Problem:** (a) I9 says the remaining PLC integration tests still run on the wall clock (debt D2), but D2 was closed 2026-09-19 and every PLC plant test uses the lockstep harness; the overview already says so. (b) The overview diagram shows Mosquitto on `:9001` (a WebSocket port) while the same document and the broker config state there is no WebSocket listener — a reader could believe the browser can reach MQTT. (c) I2's "Enforced by" overstates the enforcement. (d) Migration 0003's docstring still says the application connects as the table owner; this was fixed by 0004 — an applied migration must not be edited, so only note it.
 - **Recommendation:**
-  1. Propose to the owner an update of I9's "Enforced by" sentence (registry changes need owner approval) to drop the Д2 remark.
+  1. Propose to the owner an update of I9's "Enforced by" sentence (registry changes need owner approval) to drop the D2 remark.
   2. Remove `, :9001` from the diagram in `overview.md:23`.
   3. Fix I2 wording together with ARCH-01/02.
   4. Leave 0003 unchanged; the 0004 docstring already records the correction.
@@ -3859,7 +3864,7 @@ These items were accepted earlier by owner decisions. The auditors re-checked th
 
 **API gateway — authentication, sessions, RBAC, audit log, migrations**
 
-- **Д16 (throttle counters kept in process memory):** still accurate. The new angle is GW-AUTH-02: even inside one worker the counter is not atomic across the Argon2 await. That is a separate, unaccepted defect.
+- **D16 (throttle counters kept in process memory):** still accurate. The new angle is GW-AUTH-02: even inside one worker the counter is not atomic across the Argon2 await. That is a separate, unaccepted defect.
 - **Refresh token in the response body (decision Q1):** unchanged. It raises the value of GW-AUTH-11 (`no-store`), because the body carries a 7-day credential.
 - **Demo users seeded from `.env`:** accepted. GW-AUTH-04 is a defect in how seeding treats *existing* accounts, not in the seeding itself.
 - **X-Forwarded-For only from private addresses (2026-09-18):** the implementation matches the decision. nginx overwrites the header, uvicorn trusts only the three private ranges, and repeated headers cannot be smuggled past nginx. The residual risks are in GW-AUTH-10.
@@ -3867,17 +3872,17 @@ These items were accepted earlier by owner decisions. The auditors re-checked th
 
 **API gateway — operational API, WebSocket, realtime hub, upstream clients**
 
-- Д16 (login throttle per process): not affected by this area. Note, however, that WebSocket `auth` renewal frames and the 30 s revalidation query the database with no rate limit per connection. They carry tokens, not passwords, so this is not a throttle bypass, only extra DB load (see GW-API-06).
+- D16 (login throttle per process): not affected by this area. Note, however, that WebSocket `auth` renewal frames and the 30 s revalidation query the database with no rate limit per connection. They carry tokens, not passwords, so this is not a throttle bypass, only extra DB load (see GW-API-06).
 - Q1 (refresh token also in the body): no new angle here. `/ws` takes the access token only in the first frame, and the refresh cookie is scoped to `/auth`, so a cross-site page cannot authenticate a socket (see positives).
 
 **physics-engine — plant model, runtime, PhysicsService, MQTT telemetry**
 
-- **Д17 (superheater without metal heat capacity, restart instability):** not reported again. PHY-01 interacts with it: the documented recovery path reloads a scenario on a hot plant, and a `LoadScenario` cancelled at the gateway's 30 s deadline would race the run loop on exactly that transition.
+- **D17 (superheater without metal heat capacity, restart instability):** not reported again. PHY-01 interacts with it: the documented recovery path reloads a scenario on a hot plant, and a `LoadScenario` cancelled at the gateway's 30 s deadline would race the run loop on exactly that transition.
 - The unauthenticated `PhysicsService` is treated as defence in depth (PHY-05). The Compose setup does not publish port 50052, so this is not critical, but the host-run default of binding every interface is a new angle.
 
 **plc-controller — interlocks, E-Stop latch, commands, PLCService**
 
-- **Д17 (restart instability):** not re-reported. PLC-01 is a separate defect. It concerns the *latched* trip command being lost on a reload, not how a restart behaves. The demo guidance "reset before reloading a scenario" (`14-command-reference.md`) happens to avoid it, but a reload while latched is still reachable through the engineer route.
+- **D17 (restart instability):** not re-reported. PLC-01 is a separate defect. It concerns the *latched* trip command being lost on a reload, not how a restart behaves. The demo guidance "reset before reloading a scenario" (`14-command-reference.md`) happens to avoid it, but a reload while latched is still reachable through the engineer route.
 - **A debt note in the assistant rules is stale** (`.claude/agents/cogniboiler-physics-control.md:33` and its mirror `.codex/agents/physics-control.toml:32`): there is no `xfail(strict=True)` left in `apps/plc-controller/tests/test_plc_server.py`. `test_auto_control_holds_nominal_state_for_ten_minutes_simulated` (`test_plc_server.py:288-304`) is now a plain test, with a ±20 bar tolerance that reaches the 160 bar warning band. PID and safety code no longer live in `physics_engine` (no `physics_engine` import in `apps/plc-controller/src`).
 
 **historian and alert-manager**
@@ -3887,13 +3892,13 @@ These items were accepted earlier by owner decisions. The auditors re-checked th
   - the drops are logged once per batch, not once per outage (HIST-04);
   - `stats["stored"]` counts dropped batches as stored (HIST-09);
   - a slow InfluxDB, as opposed to one that is down, is different: ingestion stalls and aiomqtt's unbounded queue grows (HIST-07).
-- **Д14, anonymous OPC UA read:** raises the impact of ALM-02, because `opcua-server` is the host-exposed container that can reach the unauthenticated `AlarmService` write RPCs.
+- **D14, anonymous OPC UA read:** raises the impact of ALM-02, because `opcua-server` is the host-exposed container that can reach the unauthenticated `AlarmService` write RPCs.
 
 **opcua-server**
 
-- **Д14 (no client certificate trust list):** The acceptance still holds, because certificates protect the channel and users are authenticated at the gateway. New angles: session tokens are guessable and can be rebound across channels (OPC-06), and RSA-1_5 password decryption is accepted (OPC-16). Both can be fixed without a trust list.
+- **D14 (no client certificate trust list):** The acceptance still holds, because certificates protect the channel and users are authenticated at the gateway. New angles: session tokens are guessable and can be rebound across channels (OPC-06), and RSA-1_5 password decryption is accepted (OPC-16). Both can be fixed without a trust list.
 - **`None` endpoint with anonymous read and encrypted-only passwords:** Verified. asyncua advertises the Basic256Sha256 token policy on the `None` endpoint, and `_UserAwareSession.activate_session` refuses unencrypted passwords. Sign-only is not offered. Anonymous tokens get `UserRole.User` (needed because `SimpleRoleRuleset` gives `Anonymous` no services). asyncua still refuses AddNodes, DeleteNodes, AddReferences, DeleteReferences and non-Value writes for non-Admin users, and every project variable lacks `CurrentWrite`. No writable path around the gateway was found. A `UserNameIdentityToken` with a null `UserName` is treated as anonymous (`apps/opcua-server/src/opcua_server/identity.py:57-58`). It stays read-only, so this is harmless.
-- **Д16 (throttle in gateway memory):** New angle in OPC-04: every OPC UA user shares one per-client bucket.
+- **D16 (throttle in gateway memory):** New angle in OPC-04: every OPC UA user shares one per-client bucket.
 - **Contract units:** `kg/MWh`, `h` and `%` in the Emissions and Health folders come from non-SI proto field names (`co2_intensity_kg_per_mwh`, `turbine_hours`, `overall_health_pct`) that physics-engine owns. The OPC UA server labels them faithfully. I record this as an observation for the proto owner, not as an opcua-server defect.
 
 **Web console (apps/web)**
@@ -4004,7 +4009,7 @@ These items were accepted earlier by owner decisions. The auditors re-checked th
 
 **Test coverage and test quality**
 
-- The PLC and physics integration tests run in lockstep: one plant step, then exactly that PLC scan (`apps/plc-controller/tests/plc_harness.py:29-40`, `test_plc_server.py:289-300`). Every wait carries a deadline assertion, so these long control tests are deterministic, not timed (debt Д2 is genuinely closed).
+- The PLC and physics integration tests run in lockstep: one plant step, then exactly that PLC scan (`apps/plc-controller/tests/plc_harness.py:29-40`, `test_plc_server.py:289-300`). Every wait carries a deadline assertion, so these long control tests are deterministic, not timed (debt D2 is genuinely closed).
 - No unit test needs a broker, a database or the internet. MQTT is replaced by `FakeBroker` or `Broker` classes. PostgreSQL is replaced by SQLite (`apps/alert-manager/tests/conftest.py` explains why it uses a file rather than `:memory:`). gRPC runs in process on port 0, and InfluxDB sits behind fakes.
 - The gateway suite signs tokens with an ephemeral RSA pair generated per run (`apps/api-gateway/tests/conftest.py:43-49`), so no developer `.env` secret reaches the tests. RBAC (`auth/rbac.py`), the audit middleware (`audit.py`, 0 missed lines) and the login throttle are fully covered.
 - Security-relevant escaping is tested with hostile input: Flux string escaping (`test_history_query.py:77`) and database role provisioning (`test_db_roles.py:133`).

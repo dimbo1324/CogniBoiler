@@ -4,7 +4,7 @@
 > updated whenever the shape of the system changes: a new service, endpoint group, topic,
 > table, screen, or operational job. The plan lives in the internal roadmap.
 
-**Last revised:** 2026-12-28 · **Version:** 0.1.0 · **Python:** 3.15
+**Last revised:** 2026-12-28T18:00-03:00 · **Version:** 0.1.0 · **Python:** 3.15
 
 ## The shape of the system
 
@@ -48,7 +48,7 @@ for industrial clients and performs their writes through the gateway, as the sig
 | alert-manager | `apps/alert-manager` | Alarm lifecycle (ACTIVE_UNACK → ACTIVE_ACK → CLEARED, CLEARED_UNACK), one open alarm per condition, chatter hold on clears, reconciliation from source snapshots, transition history, `AlarmService` gRPC, changes on `alarms/changes` |
 | opcua-server | `apps/opcua-server` | OPC UA (asyncua 3) address space of 84 read-only variables in ten folders with engineering units and instrument quality as status codes; PLC and alarm folders from `PLCService` and `AlarmService`; methods for load, mode, E-Stop reset, valves and acknowledgement, performed through the gateway as the signed-in user |
 | web | `apps/web` | Operator console (React, TypeScript, Vite): sign-in, live SVG mimic, trends with history and KPIs, alarms with acknowledgement and an audible annunciator; control (load, mode, trip, manual valves, setpoints, E-Stop reset) behind confirmations; the engineer panel (simulation, scenarios, faults, run log); audit log, user administration and platform health; light and dark themes. Screens follow the role; the gateway enforces it. Talks only to the gateway — REST and `/ws` on the same origin |
-| insight | `apps/insight` | Early fault diagnosis (`diagnosis.md`): every ten seconds of plant time the last minute of `sensors/plant` becomes fourteen comparisons of readings, held against a healthy baseline for the operating point; a small transparent model names one of sixteen faults with its reasons. Stands by during starts, blind with a failed instrument. Reads one topic, publishes one, has no client for the PLC or the plant; optional |
+| insight | `apps/insight` | Early fault diagnosis (`diagnosis.md`): every ten seconds of plant time the last minute of `sensors/plant` becomes thirteen comparisons of readings, held against a healthy baseline for the operating point; a small transparent model names one of sixteen faults with its reasons. Stands by during starts, blind with a failed instrument. Reads one topic, publishes one, has no client for the PLC or the plant; optional |
 
 ## Contracts
 
@@ -367,16 +367,15 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   five-minute demo played by an operator, an engineer and an admin at once, every screen on
   a tablet (768×1024, 1024×768) and a projector (1280×720), and how a session ends when an
   administrator closes it, when the browser loses it and on sign-out.
-- `python dev_tools_scripts_runner.py` is the developer-tools orchestrator: `quality-gate`, `ci`,
-  `format-code`, `security-scan`, `sync-agents`, `stack`, `dev-secrets`, `smoke`, `console-e2e`,
-  `generate-proto`, `generate-openapi`, `doctor`, `install-hooks`, `clean-caches`,
-  `demo`, `backup`, `restore`, `readme-media`, `selftest`. `readme-media` takes the README's
+- `python dev_tools_scripts_runner.py` is the developer-tools orchestrator; its `list` prints the
+  catalog of the jobs described here and a few smaller ones. `readme-media` takes the README's
   screenshots and GIF from a running stack with a Playwright spec of its own
   (`apps/web/readme/`, which neither `console-e2e` nor CI runs) and writes them, each under
   the 500 KiB large-file limit, into `docs/images/`.
 - The quality gate runs, side by side where nothing depends on each other: the formatting check
   of every language (ruff, Biome, dprint, buf), ruff, strict mypy (the developer scripts
-  included), a check that every test module name is unique, every service test suite on up to
+  included), unique names of test modules, English as the only language of the repository, every
+  service test suite on up to
   eight workers with a floor of 95 % line coverage, the protobuf contract (stubs match, buf's
   rules, nothing broken since `main`), the OpenAPI and assistant-configuration sync checks, the
   scripts' own tests, and the console's lint, types, tests and build when

@@ -1,11 +1,11 @@
-# Решения владельца и открытые вопросы
+# Decisions of the owner and open questions
 
-> Журнал решений, ограничивающих будущее проекта. Решение, принятое в чате и не записанное
-> здесь, считается несуществующим: следующая сессия о нём не узнает.
+> The log of decisions that constrain the future of the project. A decision taken in a conversation
+> and not written here does not exist: the next session will not know of it.
 >
-> Формат записи: дата, решение, причина, последствия. Новые записи — сверху раздела.
+> The form of an entry: date, decision, reason, consequences. New entries go on top of their section.
 
-## Принятые решения
+## Decisions
 
 ### 2026-12-28 — One language: English
 
@@ -16,9 +16,10 @@ in the owner's language.
 
 **Reason.** Direct instruction of the owner, 2026-12-28.
 
-**Consequences.** A task of its own (`docs/english-only`) right after S15; from now on new entries
-are English even where the file is not translated yet. The language policy of the project map
-changes with it.
+**Consequences.** The script catalog has lost its Russian half and the switch between languages. The
+gate has a check, `language`, that fails on a letter of another alphabet. The language policy of the
+project map says the same. The status lines of finished stages in `ROADMAP.md` were condensed on the
+way; their full text is in the history up to commit `8c985df`.
 
 ### 2026-12-28 — How the early diagnosis is built (S15)
 
@@ -34,597 +35,302 @@ changes with it.
   squares, a softmax. Boosted trees on the same numbers were no better in any way that matters.
 - **It would rather be late than wrong**: its caution is set so that no healthy episode of the
   tuning set raises a finding, with a margin on top.
-- **No gRPC `InsightService`.** VISION §11 reserved the name; one MQTT topic, one REST group and one
-  WebSocket channel are enough, and a service without a gRPC client cannot call the PLC.
+- **No gRPC `InsightService`.** The vision had reserved the name; one MQTT topic, one REST group and
+  one WebSocket channel are enough, and a service without a gRPC client cannot call the PLC.
 - **It never sees the answers.** Fault labels, true performance and wear travel in the same message
   and are not read; a test changes them all and expects the same observation.
 
 **Reason.** The owner wants AI back, "a simple one" (2026-12-28); the way is the assistant's choice.
 
-### 2026-12-28 — Финал проекта: пять шагов, ИИ возвращается, консоль по образцу
-
-**Решение.** Заказчик проекта закрылся, и владелец доводит CogniBoiler до логического конца как
-портфолио. План утверждён:
-
-1. Починить найденное при обзоре 2026-12-28: раскачку контуров и повторный пуск (Д17), потерю
-   защёлки E-Stop при рестарте ПЛК (закрывает Q9), пустые панели Grafana, устаревшие
-   зависимости. После этого — версия 1.0.0.
-2. Вернуть ИИ, но простой: небольшой сервис ранней диагностики неисправностей. Он только
-   советует; к исполнительным механизмам по-прежнему ведёт один ПЛК (I2, I7). Этап S15 открыт.
-3. Консоль переделать по механике репозитория-образца владельца: рабочие столы сменяются по
-   горизонтали, содержимое стола разложено плитками, страница не прокручивается. Полное
-   копирование не допускается: своя палитра, своё оформление, свой код.
-4. Из того же образца перенести оформление кода, конфигурации ИИ-агентов и подходящую
-   инфраструктуру. Весь стек поднять до последних версий.
-5. CI выполнять на локальном компьютере: лимиты GitHub исчерпаны.
-
-История проекта, рассказ о работе с ИИ-агентами и решение, что можно говорить о реальном
-объекте, — в самом конце. Сейчас главное — бизнес-логика и оформление.
-
-**Причина.** Прямое указание владельца 2026-12-28.
-
-**Последствия.** Локальный CI — это скрипт, а не раннер GitHub на компьютере владельца: репозиторий
-публичный, и чужой pull request мог бы выполнить на таком раннере свой код. Правило консоли
-«минимум без украшений» на этап S17 не действует: задача прямо об оформлении. Решения 2026-09-14
-«ИИ отложен» и «Стек консоли» заменены этим.
-
-### 2026-12-28 — Как устроены стек, проверки и настройки ассистентов на этапе S18
-
-**Решение.** Принято при выполнении поручения «перенести из образца, обновить стек, CI локально»:
-
-- **Локальный CI** — команда `ci`: чистый клон одного коммита, gate, проверка безопасности, свой
-  стек Compose рядом с обычным, проверки в браузере. Вердикт лежит в `.git/cogniboiler-ci/`, хук
-  `pre-push` не выпускает `main` без зелёного. Workflow GitHub запускаются только руками.
-- **PostgreSQL 18** хранит данные в новом томе `postgresql_18_data`: файлы другой версии он не
-  читает. Старый том `postgresql_data` не удаляется и остаётся запасным.
-- **Mosquitto 2.1, InfluxDB 2.10** — последние версии своих линий. На InfluxDB 3 не переходим:
-  там нет Flux, на котором написаны история, агрегаты и панели Grafana.
-- **ESLint, Prettier и фреймворк pre-commit** заменены на Biome, dprint, buf и свои хуки: меньше
-  зависимостей и один вид настроек с образцом. Из 102 известных уязвимостей в lock-файле Python
-  большинство приходилось на pre-commit.
-- **Пакеты моложе суток не ставятся**: pnpm 12 сам откладывает их, и «последняя версия» здесь
-  значит «последняя, которой больше суток».
-- Из образца не взяты: свой раннер GitHub (репозиторий публичный), opengrep с его правилами под
-  Go и Kotlin, отдельный пакет заданий владельца.
-
-**Причина.** Прямое поручение владельца 2026-12-28; выбор способа — ассистента.
-
-### 2026-09-27 — Исправления по аудиту: весь план, волнами, до Д17
-
-**Решение.** Владелец поручил исправить проект по аудиту `docs/__arch__/AUDIT.md` (224 находки)
-целиком, без новых функций и новой бизнес-логики, силами нескольких агентов. Работа идёт
-волнами по зонам файлов: у каждого агента своя рабочая копия (git worktree) и своя ветка
-`fix/audit-…`, файлы зон не пересекаются; общие файлы (`docker-compose.yml`, документы
-состояния, `task-checklist.md`, этот журнал) меняет только ведущий. Ведущий перебазирует
-ветку агента на интеграционную `chore/audit-remediation`, прогоняет полный gate и вливает её
-fast-forward. После каждой волны при зелёном полном gate интеграционная ветка вливается в
-локальный `main` fast-forward; `main` не публикуется без слова владельца. Находки, помеченные
-в аудите как решение владельца (PLC-03 — защёлка E-Stop после рестарта ПЛК, ARCH-01 —
-аутентификация вызывающих во внутреннем gRPC, изменения контракта SHR-07, PHY-15, ARCH-10,
-изменения реестра инвариантов, GW-API-07 — публичный `/ready`, PHY-02 п. 4, PLC-17), делаются
-только в безопасной части: привязка к 127.0.0.1, сегментация сети Compose, тест, фиксирующий
-нынешнее поведение, запись в документах. Сами решения — позже.
-
-**Причина.** Прямое указание владельца 2026-09-27 («весь план», «пока пропустить»,
-«влить в main локально»). Коммит аудита `557bdcd` в `main` владелец оставил как есть.
-
-**Последствия.** Д17 (решение 2026-09-26) начинается после исправлений по аудиту: он правит
-те же файлы ПЛК и физики. Коммит `557bdcd` сделан прямо в `main` в обход правила веток и
-кладёт английский файл в папку русских внутренних документов — владелец решил не
-переписывать историю.
-
-### 2026-09-26 — Д17 чинится до 1.0
-
-**Решение.** Владелец ответил на Q8: пароперегреватель и повторный пуск чинить до версии 1.0,
-отдельной задачей перед шагом 7 (сверка VISION §10, тег `v1.0.0`). Обход «пуск после сброса
-на ≤ 3×» после исправления убирается из `demo` и из записи README.
-
-**Причина.** Прямое указание владельца 2026-09-26 («чинить до 1.0»). Демо-сценарий VISION §7
-проходит через этот пуск, а критерий 1.0 требует, чтобы сценарий проходил без ошибок.
-
-**Последствия.** Шаг 7 начинается только после закрытия Д17. Исследование в начале задачи
-добавило к трём проявлениям Д17 четвёртое: если команды ПЛК доходят до установки на шаг
-позже, блок отключается и на ровной нагрузке 250 МВт — внутренние контуры расхода и
-температуры настроены без запаса по запаздыванию. Это входит в ту же задачу.
-
-### 2026-09-20 — Резервное копирование и восстановление входят в 1.0
-
-**Решение.** Владелец поручил сделать `backup` и `restore` вместе с шагами 3 и 4, то есть до
-версии 1.0. Это закрывает расхождение: VISION §5.11 называет их среди задач оркестратора, а в
-составе S13 в ROADMAP их не было. Детали выбраны агентом: копия — папка `backups/<метка UTC>/`
-с дампом PostgreSQL и резервной копией InfluxDB; обе команды выполняются внутри своих
-контейнеров, поэтому пароль и токен не попадают в командную строку; восстановление
-спрашивает подтверждение и останавливает сервисы, держащие соединения.
-
-**Причина.** Прямое указание владельца 2026-09-20 («приступай к 3, 4, 5»).
-
-**Последствия.** `backups/` не отслеживается git. Восстановление InfluxDB идёт как `--full`,
-поэтому копия привязана к тому `.env`, с которым её снимали: после `dev-secrets` старую копию
-восстановить не получится. Это записано в справочнике команд.
-
-### 2026-09-19 — Срабатывание защиты пишется как warning, error — только для сбоев
+### 2026-12-28 — The end of the project: five steps, AI comes back, a console after a sample
 
-**Решение.** Аварийный останов по блокировке или вручную и фиксация E-Stop — штатная работа
-защиты, их строки в логе ПЛК имеют уровень `warning`. Уровень `error` остаётся для сбоев самой
-платформы: потеря сообщений, незаписанный аудит, упавший цикл, необработанное исключение.
-Предложено агентом, принято владельцем 2026-09-19 вместе с поручением проверить готовность
-к 1.0.
+**Decision.** The customer of the project has closed it, and the owner brings CogniBoiler to its
+logical end as a portfolio piece. The approved plan:
 
-**Причина.** Критерий VISION §10 требует «сценарий demo без единой ошибки в логах», а сам
-сценарий доводит блок до аварийного останова. Без этого решения критерий был бы невыполним.
+1. Fix what the review of 2026-12-28 found: the swinging loops and the restart (D17), the E-Stop
+   latch lost with a restart of the PLC (closes Q9), empty Grafana panels, outdated dependencies.
+   Version 1.0.0 follows.
+2. Bring AI back, a simple one: a small service of early fault diagnosis. It only advises; the PLC
+   alone still leads to the actuators (I2, I7). Stage S15 is open.
+3. Rebuild the console on the mechanics of the owner's sample repository: workspaces change
+   sideways, a workspace is laid out in tiles, the page does not scroll. No full copy: a palette, a
+   look and code of its own.
+4. Take over from the same sample the code style, the configuration of the AI agents and the
+   infrastructure that fits. Raise the whole stack to its newest versions.
+5. Run CI on the developer's computer: the limits of GitHub are used up.
 
-**Последствия.** Скрипт `demo` и проверки готовности считают любую строку `error` в
-`logs/*.log` дефектом. Новый код пишет `error` только о сбоях; событие процесса, даже
-опасное, — `warning`.
-
-### 2026-09-19 — Тесты по максимуму, логи в папке проекта, уборка в конце
-
-**Решение.** Владелец велел написать тесты по максимуму (это снимает решения 2026-09-15 и
-2026-09-16 «без новых тестов»: долг Д11 и заодно Д2 закрыты), сделать логирование с хранением
-логов в папке проекта, работать без вопросов, а в конце почистить Docker и проект от всего,
-что не отслеживает git, удалить все ветки, кроме `main`, и выключить ПК. Детали выбраны
-агентом: логи — в `logs/` репозитория (в `.gitignore`), файл на сервис, JSON с ротацией по
-размеру 10 МиБ × 5 через `LOG_DIR`; без `LOG_DIR` (тесты, запуск с хоста по умолчанию) —
-только stdout. Публикации `main` в этот раз владелец не просил: слияния локальные.
-
-**Причина.** Прямое указание владельца 2026-09-19.
-
-**Последствия.** Новый код снова пишется с тестами по Definition of Done. Удаление веток
-касается и `origin`; `main` на GitHub отстаёт от локального до следующей публикации по
-команде владельца. Очистка проекта удаляет `.env` и `.venv`: перед работой нужны
-`dev-secrets` (и `stack down --volumes`, если остались тома со старыми паролями — Docker
-чистится здесь же) и `uv sync --all-packages`.
-
-### 2026-09-18 — Поставка: образ на сервис, GHCR, сканирование образов перед публикацией
-
-**Решение.** У каждого Python-сервиса своя цель `Dockerfile`, у консоли — `apps/web/Dockerfile`;
-образы называются `ghcr.io/<владелец>/cogniboiler/<сервис>`. CI публикует их при пуше в
-`main` (теги `main`, `sha-…`) и при теге `v*` (`vX.Y.Z`, `vX.Y`, `latest`) только после
-зелёных `gate`, `audit` и `stack`; тег `v*` получает релиз GitHub с `docker-compose.yml` и
-`.env.example`. Исправимая уязвимость HIGH или CRITICAL, найденная Trivy в любом образе,
-валит `stack`, а с ним и публикацию. В рантайме — обновления безопасности ОС и нет pip;
-nginx консоли — стабильная ветка 1.30 (ветка 1.29 больше не пересобирается).
-
-**Причина.** Указание владельца 2026-09-18 взять S12; детали выбраны агентом при реализации,
-владелец может пересмотреть.
-
-**Последствия.** Новая уязвимость в базовом образе может остановить публикацию до
-пересборки — намеренно. Пакеты ОС в образе зависят от даты сборки (обновления безопасности
-берутся свежие); зависимости Python по-прежнему только из `uv.lock`. Публикацию запускает только пуш в `main` или тег; в этой задаче агент
-не делал ни того, ни другого, поэтому в GHCR пока ничего нет. Видимость пакетов — вопрос Q7.
+The story of the project, the work with AI agents and what may be said about the real site come at the
+very end. For now the business logic and the look matter most.
 
-### 2026-09-18 — Консоль, наблюдаемость, укрепление и поставка: S6, S7, S9, S11, S12
-
-**Решение.** Владелец велел реализовать S6 и S7 (консоль: вход, мнемосхема, тренды,
-тревоги, панели управления и инженера, аудит, пользователи, Playwright), S9 (JSON-логи с
-correlation id, `/metrics`, Prometheus), S11 (пароли MQTT, nginx/TLS, роль БД без прав на
-изменение аудита — Д13, политика безопасности OPC UA — Д14, аудит зависимостей) и S12
-(профили Compose, e2e в CI, публикация образов, релиз по тегу). Этапы идут по порядку
-ROADMAP, каждый в своей ветке и сливается в `main` после зелёного gate. Указания «без тестов»
-в этот раз нет, поэтому тесты пишутся по Definition of Done. Публикации `main` владелец не
-просил: слияния локальные, в `origin` уходят только ветки задач для прогона CI.
-
-**Причина.** Прямое указание владельца 2026-09-18.
-
-**Последствия.** Долг Д12 закрывается в S6 (контракт OpenAPI нужен консоли для типов),
-Д13 и Д14 — в S11. Демо-пароли в браузер вводит только Playwright, читая их из `.env`;
-агент их не видит и не вводит.
-
-### 2026-09-18 — Укрепление: шлюз только через nginx, OPC UA с открытой конечной точкой
-
-**Решение.** Порт шлюза 8000 больше не публикуется на хост: браузер и инструменты (смоук,
-Playwright, прокси Vite) ходят через nginx на 8080/8443, а сервисы — по сети Compose. Шлюз
-доверяет `X-Forwarded-For` только от частных адресов, то есть от nginx и сервисов стека.
-OPC UA сохраняет конечную точку `None` для анонимного чтения (UaExpert и короткий скрипт
-работают без сертификата клиента), но пароль на ней принимается только зашифрованным ключом
-сервера; сертификаты клиентов принимаются без списка доверия, потому что пользователей
-аутентифицирует шлюз по паролю. MQTT-листенер WebSocket убран: браузер не говорит на MQTT.
-
-**Причина.** Указание владельца 2026-09-18 взять S11 (nginx/TLS, Д13, Д14); варианты выбраны
-агентом при реализации, владелец может пересмотреть.
+**Reason.** Direct instruction of the owner, 2026-12-28.
 
-**Последствия.** Ломающее изменение для тех, кто обращался к `localhost:8000`: теперь
-`localhost:8080`. Хост-запуск шлюза — через `GATEWAY_URL` для Vite. Список доверия
-сертификатов OPC UA — возможное развитие.
-
-### 2026-09-18 — Q3: графики консоли на uPlot
+**Consequences.** The local CI is a script and not a runner of GitHub on the owner's computer: the
+repository is public, and somebody's pull request could run its code on such a runner. The rule "a
+minimal console without decoration" does not bind stage S17, whose task is the look. The decisions of
+2026-09-14 "AI is put off" and "The stack of the console" are replaced by this one.
 
-**Решение.** Принят кандидат Q3: uPlot. Один график на параметр с общим курсором, живой
-поток дописывается к истории. Вместе с ним по VISION §5.7 — React Router и TanStack Query.
+### 2026-12-28 — The stack, the checks and the assistants' settings of S18
 
-**Причина.** Вопрос нужно было закрыть до S6; принят агентом при реализации, владелец может
-пересмотреть. uPlot рисует на canvas десятки тысяч точек без задержек и весит ~50 КБ.
+**Decision.** Taken while carrying out "take over from the sample, renew the stack, CI locally":
 
-**Последствия.** Модуль uPlot читает `matchMedia` при загрузке, поэтому тестовая среда jsdom
-получила заглушку в `apps/web/src/test/setup.ts`.
+- **The local CI** is the command `ci`: a clean clone of one commit, the gate, the security scan, a
+  Compose stack beside the usual one, checks in a browser. Its verdict lies in
+  `.git/cogniboiler-ci/`, and the hook `pre-push` does not let `main` out without a green one. The
+  workflows of GitHub are started by hand.
+- **PostgreSQL 18** keeps its data in a new volume, `postgresql_18_data`: it cannot read the files of
+  another version. The old volume `postgresql_data` is not deleted and stays as a spare.
+- **Mosquitto 2.1 and InfluxDB 2.10** are the newest of their lines. There is no move to InfluxDB 3: it
+  has no Flux, in which history, aggregates and dashboards are written.
+- **ESLint, Prettier and the pre-commit framework** gave way to Biome, dprint, buf and hooks of our
+  own. Most of the 102 known vulnerabilities in the Python lock file came with pre-commit.
+- **Packages younger than a day are not installed**: pnpm 12 holds them back by itself, so "newest"
+  here means "newest that is more than a day old".
+- Not taken from the sample: a runner of GitHub on this computer, opengrep with its rules for Go and
+  Kotlin, the owner's separate package of assignments.
 
-### 2026-09-18 — Два новых инварианта и правка Д15
+**Reason.** Direct instruction of the owner, 2026-12-28; the way is the assistant's choice.
 
-**Решение.** Владелец согласился на оба кандидата, предложенных в отчёте 2026-09-18:
-в `docs/architecture/invariants.md` добавлены I10 «журнал аудита только дополняется» и
-I11 «любая запись с протокольной границы идёт через шлюз». Формулировка «Enforced by» в I9
-приведена к факту (тест удержания номинала теперь пошаговый). Одновременно владелец велел
-взять долг Д15: согласовать выбросы с топливом, которое сжигает модель, и убрать рост КПД
-нетто на частичной нагрузке.
+### 2026-09-27 — The audit is carried out whole, in waves, before D17
 
-**Причина.** Прямое указание владельца 2026-09-18 («на все вопросы мой ответ ДА, делай оба»).
+**Decision.** The project is corrected by the audit `docs/__arch__/AUDIT.md` (224 findings) without new
+functions, by several agents in waves, each in a git worktree and a branch of its own; shared files are
+changed by the lead alone, and every wave is merged after a full green gate. Findings marked as a
+decision of the owner are done only in their safe part.
 
-**Последствия.** Реестр инвариантов пополнился двумя записями; изменение реестра —
-по-прежнему только решением владельца. Работа по Д15 меняет параметры установки, поэтому её
-физическое обоснование записано в теле коммита, а рабочая точка и замкнутый контур
-перепроверены. Итог Д15: топливо и выбросы согласованы (CO2 547 кг/МВт·ч вместо 642; NOx
-остался прежним — 45 ppmv в номинале, завышенное значение в первом отчёте было ошибкой
-измерения), турбина дросселирует на частичной нагрузке, удельный расход блока
-имеет минимум около 275 МВт и растёт к 180 МВт; тепловая калибровка не сдвинулась, потому что
-изменены только те пары величин, произведения которых входят в балансы. Скользящее давление
-(вопрос Q5) осталось возможным развитием: именно оно убрало бы дросселирование.
+**Reason.** Direct instruction of the owner, 2026-09-27.
 
-### 2026-09-16 — Оставшаяся бизнес-логика: S5, S8, S10 без новых тестов
+**Consequences.** Done 2026-10-02; what is left for the owner is Q10 to Q16. The audit itself had been
+committed straight to `main` (`557bdcd`), past the branch rule; the owner chose not to rewrite history.
 
-**Решение.** По указанию владельца «продолжи реализацию оставшейся бизнес логики» реализованы
-серверные этапы, чьи зависимости выполнены: S5 (шлюз 1.0), S8 (историк и Grafana), S10
-(OPC UA 1.0) — в том же режиме, что S2–S4: без новых тестов. S8 и S10 выполнены раньше S6–S7:
-по таблице зависимостей им нужны только S2 и S4, а S6–S7 — консоль, не бизнес-логика.
-Существующие тесты адаптированы к изменённому поведению (фикстуры входят через настоящую
-сессию, счётчики каталога OPC UA, модели `refresh_tokens`), ни один не удалён и не ослаблен.
+### 2026-09-26 — D17 is fixed before 1.0
 
-**Причина.** Прямое указание владельца 2026-09-16.
+**Decision.** The superheater and the restart after a trip are fixed before version 1.0; the way
+around ("no faster than 3x after a reset") then leaves `demo` and the recording of the README.
 
-**Последствия.** Долг Д11 расширен на S5, S8, S10; контракт OpenAPI в gate не сделан (Д12).
-S6, S7, S9, S11–S13 открыты; следующий по порядку этап — S6. Поведение проверено вне
-репозитория: сценарии аутентификации и аудита на SQLite, WebSocket против uvicorn, точки
-историка на сообщениях физики, клиент asyncua против OPC UA-сервера, миграция 0003 вверх и вниз.
+**Reason.** Direct instruction of the owner, 2026-09-26. The demo of VISION §7 goes through this
+restart.
 
-### 2026-09-16 — Q1: refresh-токен в httpOnly cookie и в теле ответа
+**Consequences.** Closed in S16. The study at its start found a fourth sign: commands that reach the
+plant one step late tripped the unit even at a steady load.
 
-**Решение.** Принят кандидат Q1 с дополнением. Каждый ответ, выдающий refresh-токен, ставит
-cookie `cogniboiler_refresh` (httpOnly, SameSite=Strict, Secure, Path=/auth); `/auth/refresh`
-и `/auth/logout` берут токен из тела, а если его нет — из cookie. В теле ответа токен
-остаётся для небраузерных клиентов (смоук, OPC UA-сервер). Консоль хранит access-токен в
-памяти, полагается на cookie и не сохраняет поле тела.
+### 2026-09-20 — Backup and restore belong to 1.0
 
-**Причина.** Вопрос нужно было закрыть до S5; принят агентом при реализации, владелец может
-пересмотреть. Браузер получает защиту httpOnly без поломки существующих клиентов.
+**Decision.** `backup` and `restore` are made before version 1.0. A copy is a folder
+`backups/<UTC stamp>/` with a dump of PostgreSQL and a backup of InfluxDB; both commands run inside
+their containers, so no password or token reaches a command line; a restore asks first and stops the
+services that hold connections.
 
-**Последствия.** Консоль (S6) обращается к `/auth` того же origin (прокси Vite, nginx в S11).
-Для нескольких вкладок: повтор токена в течение 5 с только отклоняется, семейство не
-отзывается.
+**Reason.** Direct instruction of the owner, 2026-09-20.
 
-### 2026-09-16 — OPC UA пишет через шлюз от имени пользователя
+**Consequences.** `backups/` is not tracked. InfluxDB is restored with `--full`, so a copy belongs to
+the `.env` it was taken with.
 
-**Решение.** OPC UA-сервер читает PLCService и AlarmService напрямую (наблюдение), а методы
-(нагрузка, режим, сброс E-Stop, клапаны, квитирование) выполняет через REST шлюза с токеном
-пользователя OPC UA-сессии; вход проверяет шлюз. Анонимная сессия только просматривает и читает.
-Прежние методы без аутентификации, вызывавшие PLCService от имени `opcua-method`, удалены.
+### 2026-09-19 — A trip is a warning; error is for failures only
 
-**Причина.** Единая точка проверки ролей и аудита: запись из OPC UA не может стать вторым
-путём к исполнительным механизмам в обход RBAC и журнала. Чтение открыто так же, как
-телеметрия в MQTT (аутентификация MQTT — S11).
+**Decision.** A trip by an interlock or by hand and the latching of the E-Stop are the normal work of
+the protection, and the PLC logs them as `warning`. `error` is for failures of the platform: lost
+messages, an unwritten audit record, a dead loop, an unhandled exception.
 
-**Последствия.** Для записи OPC UA нужен работающий шлюз. Учётные данные без политики
-безопасности идут открытым текстом (Д14). asyncua проверяет пользователя синхронно, поэтому
-вход идёт фоновой задачей, а фабрика сессий сервера заменена подклассом, передающим
-пользователя в методы через contextvar — обход ограничения библиотеки, описан в
-`apps/opcua-server/src/opcua_server/identity.py`; пересмотреть, если asyncua начнёт
-передавать сессию в методы.
+**Reason.** VISION §10 asks for a demo without one error in the logs, and the demo ends in a trip.
+Proposed by the agent, accepted by the owner.
 
-### 2026-09-16 — asyncua 2.0.1
+**Consequences.** `demo` and the readiness checks treat every `error` line in `logs/*.log` as a defect.
 
-**Решение.** Зависимость opcua-server поднята с asyncua 1.1.8 до 2.0.1.
+### 2026-09-19 — As many tests as possible, logs in the project folder
 
-**Причина.** 1.1.8 собирает сериализаторы из аннотаций полей dataclass, которые Python 3.14
-вычисляет лениво: клиент не открывает защищённый канал (TypeError в
-`create_type_serializer`), сервер использует тот же сериализатор. 2.0.1 работает на 3.14 и
-типизирован; из использованного API изменилось только `DataValue(StatusCode=...)`.
+**Decision.** Tests are written to the full (this lifts the decisions "no new tests" of 2026-09-15 and
+2026-09-16; D11 and D2 are closed). Logs are kept in `logs/` of the repository: one JSON file per
+service, rotated at 10 MiB, five files, switched on by `LOG_DIR`.
 
-**Последствия.** Код OPC UA-сервера проходит строгий mypy против типов asyncua; удалена
-транзитивная зависимость aiofiles.
+**Reason.** Direct instruction of the owner, 2026-09-19.
 
-### 2026-09-16 — Тест удержания номинала в AUTO — пошаговый
+**Consequences.** New code comes with tests by the Definition of Done.
 
-**Решение.** `test_auto_control_holds_nominal_state_for_ten_minutes_simulated` больше не гонит
-модель на скорости 250× в надежде, что ПЛК успеет: он ставит модель на паузу и по тому же пути
-gRPC делает шаг и ждёт скана ПЛК этого шага, 600 с модельного времени, с прежними допусками.
-ПЛК считает сканы цикла (`stats["scans"]`, `last_scanned_step`).
+### 2026-09-18 — Delivery: an image per service, GHCR, a scan before publishing
 
-**Причина.** Тест падал 3 из 3 на исходном `main` на этой машине: поток состояний отдаёт
-последний снимок, медленная машина пропускала шаги, ПЛК сканировал с интервалом 2 с,
-перегревал пар и отключал блок. Результат зависел от скорости машины — это дефект теста (Д2).
+**Decision.** Every Python service has its own target in `Dockerfile`, the console `apps/web/Dockerfile`;
+images are named `ghcr.io/<owner>/cogniboiler/<service>`. A vulnerability that is HIGH or CRITICAL and
+has a fix stops the publication. The images take the security updates of their system and hold no pip.
 
-**Последствия.** Gate зелёный без ослабления проверки; остальные интеграционные тесты ПЛК
-по-прежнему идут по реальному времени (Д2).
+**Reason.** The owner's instruction to do S12; details by the agent.
 
-### 2026-09-15 — Бизнес-логика S2–S4 без новых тестов
+**Consequences.** A new vulnerability in a base image can stop a publication until the image is
+rebuilt; that is on purpose. Since S18 the checks run locally and publishing is started by hand.
 
-**Решение.** Этапы S2–S4 реализуются без новых тестов: владелец велел «переходи к
-реализации бизнес логики S2, S3, S4. без тестов и прочего». Существующие тесты адаптированы
-или перенесены вместе с кодом; тесты удалённых компонентов удалены вместе с ними.
+### 2026-09-18 — The gateway only through nginx; OPC UA keeps an open endpoint
 
-**Причина.** Прямое указание владельца 2026-09-15.
+**Decision.** Port 8000 of the gateway is not published: browsers and tools go through nginx on 8080 and
+8443, services through the Compose network. The gateway trusts `X-Forwarded-For` from private addresses
+only. OPC UA keeps the endpoint `None` for anonymous reading, but takes a password there only encrypted
+with the server's key; client certificates are accepted without a trust list, because the gateway
+authenticates users by password. MQTT has no WebSocket listener.
 
-**Последствия.** Пункт Definition of Done о тестах и правило `12-domain-rules.md` «изменение
-параметров установки, настроек ПИД и порогов блокировок покрывается тестом» для S2–S4 не
-выполнены — это долг Д11 в `ROADMAP.md` §3. Поведение проверено вне репозитория: стенд
-замкнутого контура (реальный ПЛК против детерминированной модели), прогон жизненного цикла
-тревог на SQLite, сценарий демо на поднятом стеке. Пункты «Готово, когда» S2–S4, которые
-требуют тестов, закрываются вместе с долгом Д11.
+**Reason.** The owner's instruction to do S11 (nginx and TLS, D13, D14); the variants are the agent's.
 
-### 2026-09-15 — Q2: схема тревог в единой цепочке Alembic
+### 2026-09-18 — Two new invariants, and D15
 
-**Решение.** Принят кандидат Q2: цепочка миграций остаётся в `api-gateway`, её применяет
-сервис `migrate`; alert-manager владеет таблицами тревог и данными, но схему не создаёт и без
-таблиц не стартует. Плоская таблица `alarm_events`, созданная раньше через `create_all`,
-удаляется ревизией 0002 (только данные разработки).
+**Decision.** `docs/architecture/invariants.md` gains I10 (the audit log only grows) and I11 (every write
+from a protocol edge goes through the gateway). Emissions are made to match the fuel the model burns,
+and net efficiency no longer rises at part load.
 
-**Причина.** Вопрос нужно было закрыть до S4; кандидат принят агентом при реализации S4,
-владелец может пересмотреть.
+**Reason.** Direct instruction of the owner, 2026-09-18.
 
-**Последствия.** Шлюз не импортирует `alert_manager` и работает с тревогами только через
+**Consequences.** The registry of invariants changes only by a decision of the owner. The calibration of
+the unit did not move: only pairs of values changed whose products enter the balances. Sliding pressure
+(Q5) remains a possible development.
+
+### 2026-09-16 — Q1: the refresh token in an httpOnly cookie, and in the body
+
+**Decision.** Every answer that issues a refresh token sets the cookie `cogniboiler_refresh` (httpOnly,
+SameSite=Strict, Secure, Path=/auth). `/auth/refresh` and `/auth/logout` take the token from the body or,
+without it, from the cookie. The body keeps it for clients that are not browsers. The console holds the
+access token in memory and never stores the field of the body.
+
+**Reason.** The question had to be closed before S5; by the agent, open to review by the owner.
+
+**Consequences.** With several tabs, a token repeated within 5 s is only refused; the family is not
+revoked.
+
+### 2026-09-16 — OPC UA writes through the gateway as the user
+
+**Decision.** The OPC UA server reads `PLCService` and `AlarmService` directly and runs its methods
+through the REST API of the gateway with the token of the session's user. An anonymous session only
+browses and reads.
+
+**Reason.** One place that checks roles and writes the audit log: OPC UA must not become a second way to
+the actuators.
+
+**Consequences.** Writing over OPC UA needs a running gateway.
+
+### 2026-09-16 — Holding the nominal state in AUTO is tested step by step
+
+**Decision.** The test pauses the model, makes one step over gRPC and waits for the PLC's scan of that
+step, for 600 s of plant time and with the old tolerances.
+
+**Reason.** At 250x a slow computer skipped steps and the result depended on its speed (D2).
+
+### 2026-09-15 — Q2: the alarm schema in the one Alembic chain
+
+**Decision.** The chain stays in `api-gateway` and is applied by the service `migrate`. alert-manager
+owns the alarm data, creates no schema and does not start without its tables.
+
+**Consequences.** The gateway does not import `alert_manager` and works with alarms only through
 `AlarmService`.
 
-### 2026-09-15 — Q5: управление нагрузкой при постоянном давлении
+### 2026-09-15 — Q5: the load is controlled at constant pressure
 
-**Решение.** Реализован кандидат Q5: мастер мощности двигает клапан турбины, давление в
-барабане держит топливо с упреждением от уставки нагрузки, давление постоянное (140 бар).
+**Decision.** The turbine master moves the turbine valve; the fuel holds the drum pressure with
+feedforward from the load target; the pressure is constant (140 bar).
 
-**Причина.** Требовалось для S3; кандидат принят агентом при реализации.
+**Consequences.** Sliding pressure is a possible development after 1.0.
 
-**Последствия.** Скользящее давление — возможное развитие после 1.0.
+### 2026-09-15 — No pull requests: pushes and merges
 
-### 2026-09-15 — Без pull request: пуши и слияния
+**Decision.** A task is done in a branch of its own; after a green gate it is merged into `main` locally
+with `git merge --ff-only`, and `main` is pushed to `origin`. An agent pushes only when the owner asked
+for it in the current task.
 
-**Решение.** Pull request не используются. Задача делается в своей ветке, после зелёного gate
-ветка сливается в `main` локально (`git merge --ff-only`), и `main` пушится в `origin`. Агент
-пушит только по команде владельца в текущей задаче.
+**Reason.** Direct instruction of the owner, 2026-09-15.
 
-**Причина.** Прямое указание владельца 2026-09-15: «хочу делать просто пуши и мерджи».
+**Consequences.** Force pushes to `main` stay closed on GitHub. The order of publishing is in
+`.ai/project/11-commands.md`.
 
-**Последствия.** Правило GitHub (ruleset 13547803), требующее pull request для `main`, снимает
-владелец: менять защиту репозитория агенту нельзя. Запрет force push и non-fast-forward для
-`main` стоит оставить. Вопрос Q6 закрыт. Порядок публикации — в `.ai/project/11-commands.md`.
+### 2026-09-14 — Rules for AI agents as a part of the repository
 
-### 2026-09-14 — Инфраструктура правил для ИИ-агентов по образцу codepack
+**Decision.** `.ai/` with universal and project modules, `CLAUDE.md`, a generated `AGENTS.md`, workspaces
+for the assistants, `task-checklist.md`, internal documents in `docs/__arch__/` and an orchestrator of
+scripts.
 
-**Решение.** В репозитории заводятся `.ai/` (универсальные и проектные модули),
-`CLAUDE.md`, генерируемый `AGENTS.md`, `.claude/` и `.codex/` с зеркальными агентами и
-навыками, `task-checklist.md`, внутренние документы в `docs/__arch__/` и оркестратор
-скриптов.
+**Reason.** The evolution of the project must be visible to AI agents as well as to people.
 
-**Причина.** Эволюцию проекта должны видеть не только люди-разработчики, но и ИИ-агенты.
+### 2026-09-14 — Unfinished work merged, remote branches removed
 
-**Последствия.** Ритуал ориентации в начале каждой задачи; документы состояния — часть
-Definition of Done; `AGENTS.md` проверяется gate.
+**Decision.** `origin/helper` was merged into `main` as one commit without `certs/dev-jwt-*.pem`; the
+condenser, emissions and wear models came over from `feature/phase-2-3-logic`; every remote branch but
+`main` was deleted.
 
-### 2026-09-14 — Слияние незавершённой работы и удаление удалённых веток
+**Consequences.** A bundle of all of them is in `.git/backup/remote-branches-2026-09-14.bundle`. The keys
+once committed to `helper` count as compromised and are used nowhere.
 
-**Решение.** `origin/helper` влит в `main` одним squash-коммитом без `certs/dev-jwt-*.pem`;
-из `feature/phase-2-3-logic` перенесены самостоятельные модели (конденсатор, выбросы,
-износ); все удалённые ветки, кроме `main`, удалены.
+### Decisions that later ones replaced
 
-**Причина.** В ветках была невлитая работа (~9,5 тыс. строк), терять её нельзя; ключи в
-истории `main` недопустимы.
+| Date | Decision | Replaced by |
+| - | - | - |
+| 2026-09-18 | S6, S7, S9, S11 and S12 are built in this order, with tests | done |
+| 2026-09-18 | Q3: the console draws its charts with uPlot | still true; S17 keeps it |
+| 2026-09-16 | S5, S8 and S10 without new tests | 2026-09-19 |
+| 2026-09-16 | asyncua 2.0.1, because 1.1.8 does not run on Python 3.14 | S18: asyncua 3 |
+| 2026-09-15 | S2 to S4 without new tests | 2026-09-19 |
+| 2026-09-14 | AI is put off; `ai-predictor` leaves the workspace | 2026-12-28 |
+| 2026-09-14 | Python 3.14 everywhere | S18: Python 3.15 |
+| 2026-09-14 | The work of that day goes straight into `main` | the branch rule |
+| 2026-09-14 | The known AUTO defect is marked `xfail(strict=True)` | fixed in S2 and S3 |
+| 2026-09-14 | The console on React, TypeScript 6 and Vite | S18: TypeScript 7, Biome |
 
-**Последствия.** Полный бэкап всех веток — `.git/backup/remote-branches-2026-09-14.bundle`
-(восстановление: `git fetch <bundle> 'refs/remotes/origin/*:refs/remotes/backup/*'`).
-Переписанные в `feature/phase-2-3-logic` `scenarios.py` и `system.py` не перенесены: они
-конфликтуют с runtime из `helper`. Закоммиченные ранее в ветку `helper` dev-ключи считаются
-скомпрометированными и нигде не используются.
+## Open questions
 
-### 2026-09-14 — ИИ отложен
+Q1, Q2, Q3, Q5, Q6, Q7, Q8 and Q9 are closed by the decisions above; Q7 (are the packages in GHCR
+public?) by a fact: they are, since the first publication of 2026-09-19.
 
-**Решение.** ИИ-модели и сервис `ai-predictor` не разрабатываются до отдельного решения;
-`apps/ai-predictor` выведен из uv workspace (torch и mlflow не ставятся); каталоги
-`apps/ai-predictor` и `ml/` сохраняются как заготовки.
+### Q4 — Kubernetes in version 1.0
 
-**Причина.** Сначала довести до завершённого вида всё остальное: фронтенд, бэкенд, БД,
-сборку, управление.
+The candidate holds: 1.0 is Compose, Helm on kind is the optional stage S14.
 
-**Последствия.** Инвариант «ИИ необязателен» (`docs/architecture/invariants.md`); точки
-расширения описаны в `VISION.txt` §11; этап S15 в `ROADMAP.md`.
+### Q10 — Callers inside the platform are not authenticated (ARCH-01, PLC-06, PHY-05, ALM-02)
 
-### 2026-09-14 — Python 3.14
+`PhysicsService`, `PLCService` and `AlarmService` do not check who calls them, and take `operator_id` on
+the caller's word. What separates them is the Compose networks (only the PLC, the gateway, the broker and
+Prometheus share `plant` with the physics) and the loopback binding of host runs. Candidates: a server
+interceptor with a secret per service in the metadata, or mutual TLS. Both change the secrets and the way
+to start.
 
-**Решение.** Весь workspace, образы и CI — на Python 3.14 (`requires-python >= 3.14`,
-`.python-version`).
+### Q11 — A read-only InfluxDB token (PLAT-02, GW-API-08, HIST-02, ARCH-06)
 
-**Причина.** Прямое указание владельца.
+The gateway, Grafana and the historian use one token with full rights, although the first two only read.
+InfluxDB makes the value of a token itself, so it needs a way to be handed out. The scheme proposed: a
+one-shot service creates a read-only authorization for the two buckets and writes it to a named volume;
+Grafana reads it with `$__file{}`, the gateway through a setting `INFLUX_TOKEN_FILE`; `backup`, `restore`
+and `dev-secrets` change with it.
 
-**Последствия.** `asyncio-mqtt` заменён на `aiomqtt`; точки входа на Windows используют
-`loop_factory=asyncio.SelectorEventLoop` вместо устаревшей политики event loop.
+### Q12 — Changes of contracts that were not made
 
-### 2026-09-14 — Работа этой задачи прямо в `main`, публикация по команде
+Each one touches `cogniboiler.proto` or the MQTT messages, and so every consumer at once: fields outside
+SI (hours, percent, kg/MWh: PHY-15, ARCH-10); four enums whose zero has a meaning, so that a field nobody
+set reads as GOOD, AUTO, OPERATOR or RUNNING (SHR-07); shared labels of enums (DUP-09); a
+`schema_version` in the JSON messages, and an end to alarm conditions without a `key` (ARCH-04, ALM-11);
+the removal of `PLCService.StreamCommands`, which nobody uses (PLC-15).
 
-**Решение.** Задача 2026-09-14 выполняется непосредственно в `main` промежуточными
-коммитами; `git push` — только по явной команде владельца.
+### Q13 — Corrections in the registry of invariants
 
-**Причина.** Прямое указание владельца для этой задачи.
+`docs/architecture/invariants.md` changes only by a decision of the owner. With the documentation
+brought up to date on 2026-12-28 the "Enforced by" passages name what holds each invariant today; no
+invariant itself was touched. Left for the owner: say in I3 that the write RPCs trust the network
+(Q10), and decide whether `scenario_runs` belongs to the tables nobody may rewrite.
 
-**Последствия.** Это исключение из `.ai/universal/01-workflow.md` («never develop on
-main») только для этой задачи. Политика для следующих задач — открытый вопрос Q6.
+### Q14 — Behaviour left as it is
 
-### 2026-09-14 — Известный дефект AUTO помечен `xfail(strict=True)`
+Each point would be new behaviour and not a correction: should a stopped physics loop end the process so
+that Compose restarts it (PHY-02); an upper bound of the model step (PHY-07); should a failed instrument
+outside the protection trip the unit (PLC-17); should commands be blocked while the live channel is away
+(WEB-18); should `/ready` stay public (GW-API-07); `limit_conn` for `/ws` in nginx (GW-API-06);
+`--forwarded-allow-ips` for nginx alone (GW-AUTH-10); should a lost alarm be raised from a snapshot
+(ALM-01); a keyed digest of the body in the audit log instead of an empty field (GW-AUTH-01). The gateway
+computes ratios of means over a range, although the table of boundaries forbids it KPI formulas
+(ARCH-11): the candidate is to name this aggregation as its duty.
 
-**Решение.** Тест `test_auto_control_holds_nominal_state_for_ten_minutes_simulated` помечен
-`xfail(strict=True)` до этапов S2–S3.
-
-**Причина.** Причина падения — бизнес-логика: номинальное состояние не равновесно при
-номинальных клапанах, ПИД медленный, результат зависит от скорости CPU. Исправление —
-отдельная работа по физике и управлению.
-
-**Последствия.** Gate зелёный; как только дефект исправят, строгий `xfail` сам сделает gate
-красным и потребует снять метку. Дефекты Д1, Д2 в `ROADMAP.md` §3.
-
-### 2026-09-14 — Стек консоли: React + TypeScript + Vite (по умолчанию)
-
-**Решение.** Каркас `apps/web` создаётся на React + TypeScript (strict) + Vite + pnpm;
-тесты — Vitest.
-
-**Причина.** Принято агентом по умолчанию как самый распространённый стек для портфолио;
-владелец может пересмотреть до начала этапа S6.
-
-**Последствия.** Правила фронтенда в `.ai/project/12-domain-rules.md`; секции фронтенда в
-gate. TypeScript закреплён на ветке 6.0: typescript-eslint 8.70 отказывается работать с
-TypeScript 7.0 (проверено 2026-09-15T03:33:00-03:00). Переход на 7.x — когда
-typescript-eslint объявит поддержку. pnpm закреплён полем `packageManager` (12.4.1).
-
-## Открытые вопросы
-
-### Q1 — Где браузер хранит refresh-токен
-
-Кандидат: httpOnly `SameSite=Strict` cookie, выдаётся тем же origin через nginx; access
-token — в памяти. Альтернатива — оба токена в памяти с повторным входом после перезагрузки
-вкладки. Нужно решить до S5.
-
-**Закрыт** решением 2026-09-16 «Q1: refresh-токен в httpOnly cookie и в теле ответа».
-
-### Q2 — Кто владеет схемой PostgreSQL (закрыт 2026-09-15)
-
-Кандидат: единая цепочка Alembic остаётся в `api-gateway`, миграции применяет одноразовый
-сервис `migrate`; `alert-manager` пишет только в свои таблицы и не вызывает `create_all`.
-Альтернатива — отдельный пакет схемы.
-
-**Закрыт** решением 2026-09-15 «Q2: схема тревог в единой цепочке Alembic».
-
-### Q3 — Библиотека графиков консоли
-
-Кандидат: uPlot (поток 10 Гц, малый размер). Альтернативы: ECharts, Recharts. До S6.
-
-**Закрыт** решением 2026-09-18 «Q3: графики консоли на uPlot».
-
-### Q4 — Kubernetes в версии 1.0 или только Compose
-
-Кандидат: 1.0 — Compose; Helm на kind — опциональный S14.
-
-### Q5 — Управление нагрузкой в модели (закрыт 2026-09-15)
-
-Кандидат: мастер-контур мощности через клапан пара с отдельным контуром давления по
-топливу. Альтернатива — регулятор турбины со скользящим давлением.
-
-**Закрыт** решением 2026-09-15 «Q5: управление нагрузкой при постоянном давлении».
-
-### Q6 — Политика веток после этой задачи (закрыт 2026-09-15)
-
-`.ai/universal/01-workflow.md` требует ветку на задачу и fast-forward слияние. Для этой
-задачи владелец велел работать в `main`. Оставить общее правило как есть или разрешить
-прямые коммиты в `main`?
-
-**Факт, установленный 2026-09-15T12:40:00-03:00.** На GitHub для `main` действует ruleset
-(id 13547803): push в `main` запрещён, изменения — только через pull request (0 обязательных
-одобрений, обязательное разрешение обсуждений, запрет non-fast-forward, методы слияния merge,
-squash, rebase; обязательных статус-проверок нет). Push этой задачи в `main` отклонён; коммиты
-отправлены в ветку `feat/foundation-stack-and-agent-rules`. Практически это отвечает на Q6 в
-пользу правила «ветка на задачу», но само правило владелец может пересмотреть.
-
-**Закрыт** решением 2026-09-15 «Без pull request: пуши и слияния» (раздел выше).
-
-### Q7 — Видимость пакетов GHCR
-
-Пакет, впервые опубликованный из workflow, GitHub создаёт приватным: без `docker login
-ghcr.io` релиз по инструкции README (`stack up --no-build`) не скачается. Кандидат: после
-первой публикации владелец делает семь пакетов `cogniboiler/*` публичными в их настройках
-(агент настройки GitHub не меняет). Альтернатива — оставить приватными и оговорить вход в
-README.
-
-**Закрыт фактом 2026-09-19.** После первой публикации (прогон 35428859444, коммит `c7ded3a`)
-манифесты `web:main` и `api-gateway:main` отдаются анонимному клиенту с кодом 200: пакеты
-унаследовали публичность репозитория, настраивать ничего не пришлось.
-
-### Q8 — Чинить пароперегреватель и повторный пуск (Д17) до 1.0 или после
-
-Найдено 2026-09-26 при записи GIF для README: после сброса E-Stop на ускорении 10× блок
-может снова отключиться по температуре острого пара, а в модели пароперегревателя при малом
-расходе есть нефизичные скачки (подробности и цифры — Д17 в ROADMAP). Демо-сценарий VISION §7
-проходит через этот пуск, поэтому дефект касается критерия 1.0 «сценарий раздела 7 проходит
-без ошибок».
-
-Кандидат: исправить до 1.0 отдельной задачей в S2/S3 — тепловая инерция металла
-пароперегревателя и нижняя граница по насыщению в модели, затем проверка пуска на 10× под
-задержкой скана ПЛК тестом, который сейчас нельзя написать зелёным. Альтернатива —
-выпустить 1.0 с обходом (пуск после сброса на ≤ 3×, так уже делают `demo` и запись README) и
-записью в известных пробелах, исправление — после 1.0.
-
-**Закрыт решением 2026-09-26** «Д17 чинится до 1.0» (раздел выше).
-
-### Q9 — Защёлка E-Stop после рестарта ПЛК (аудит PLC-03)
-
-Защёлка, причина останова и режим живут только в памяти ПЛК: ПЛК, перезапущенный во время
-останова (`restart: unless-stopped`, сбой, обновление образа), возвращается в AUTO без сброса
-оператором и без записи аудита — вопреки I3. Сейчас есть только тест, фиксирующий это
-поведение, и предупреждение при старте. Кандидаты по возрастанию цены: (а) после рестарта ПЛК
-стоит в безопасном удержании и ничего не шлёт до явной команды оператора; (б) защёлка и
-причина пишутся в файл на томе и восстанавливаются; (в) физика сообщает источник последней
-команды, и ПЛК стартует защёлкнутым, если это была команда защиты.
-
-**Закрыт решением 2026-12-28** «Финал проекта»: выбран вариант (б) — защёлка и причина
-хранятся в файле на томе, как в энергонезависимой памяти настоящего ПЛК.
-
-### Q10 — Аутентификация вызывающих во внутреннем gRPC (ARCH-01, PLC-06, PHY-05, ALM-02)
-
-`PhysicsService`, `PLCService` и `AlarmService` не проверяют, кто их вызывает, а
-`operator_id` берут со слов вызывающего. После исправлений их отделяют сети Compose (с
-физикой в сети `plant` только ПЛК, шлюз, брокер и Prometheus) и привязка к 127.0.0.1 при
-запуске с хоста. Кандидаты: перехватчик сервера с отдельным секретом на сервис в метаданных
-(шлюзу — запись, OPC UA — только чтение) или mTLS. Оба меняют секреты и способ запуска.
-
-### Q11 — Отдельный read-only токен InfluxDB (PLAT-02, GW-API-08, HIST-02, ARCH-06)
-
-Шлюз, Grafana и историк ходят в InfluxDB одним токеном с полными правами, хотя шлюзу и
-Grafana нужно только чтение двух бакетов. InfluxDB OSS создаёт значение токена сам, поэтому
-нужен новый способ его раздать. Схема, предложенная при исправлениях: одноразовый сервис
-`influx-tokens` с админским токеном создаёт read-only авторизацию на сырой бакет и
-`sensors_1m` и пишет её в именованный том (0440); Grafana читает её через `$__file{}`, шлюз —
-через новую настройку `INFLUX_TOKEN_FILE`; `backup`, `restore` и `dev-secrets` меняются
-вместе с ней.
-
-### Q12 — Изменения контрактов, которые исправления не делали
-
-Каждое меняет `cogniboiler.proto` или сообщения MQTT, то есть всех потребителей сразу:
-поля не в СИ (часы, проценты, кг/МВт·ч — PHY-15, ARCH-10); четыре enum с осмысленным нулём,
-из-за которых неустановленное поле читается как GOOD, AUTO, OPERATOR или RUNNING (SHR-07);
-общие подписи enum, после которых шлюз начнёт иначе отвечать на неизвестное значение
-(DUP-09); поле `schema_version` в JSON-сообщениях MQTT и отказ от старого формата условий
-тревоги без `key`, который alert-manager ещё принимает (ARCH-04, ALM-11); удаление
-неиспользуемого `PLCService.StreamCommands` (PLC-15).
-
-### Q13 — Правки реестра инвариантов
-
-Изменение `docs/architecture/invariants.md` — только решением владельца. Предложения по
-итогам исправлений: в строках «Enforced by» для I2 и I11 назвать то, что на деле держит
-инвариант (обёртки клиентов без методов записи, сети Compose, тесты
-`apps/api-gateway/tests/test_boundaries.py` и `apps/opcua-server/tests/test_opcua_boundaries.py`);
-в I3 записать, что защёлка не переживает рестарт ПЛК (Q9) и что RPC записи доверяют сети
-(Q10); в I10 назвать проверку `smoke` на живой базе и решить, входит ли `scenario_runs` в
-неизменяемые таблицы; поправить остальной дрейф из ARCH-09.
-
-### Q14 — Поведение платформы, оставленное как есть
-
-Каждый пункт — новое поведение, а не исправление, поэтому не сделан: должен ли остановленный
-цикл физики завершать процесс, чтобы Compose его перезапустил (PHY-02); верхняя граница шага
-модели `step_s` с обоснованием устойчивости (PHY-07); отключать ли блок при отказе датчика,
-не входящего в защиту (PLC-17); блокировать ли команды на экране «Control», пока живой канал
-не на связи (WEB-18); оставлять ли `/ready` публичным (GW-API-07); `limit_conn` для `/ws` в
-nginx (GW-API-06); сузить `--forwarded-allow-ips` до одного nginx (GW-AUTH-10); поднимать ли
-пропавшую тревогу по снимку ПЛК (ALM-01); хранить ли в аудите ключевой HMAC тела вместо
-пустого поля (GW-AUTH-01, шаг 2). Формулы KPI за диапазон (отношения средних,
-взвешенные по энергии) считает шлюз, хотя таблица границ запрещает ему формулы KPI (ARCH-11):
-это агрегирование уже посчитанного физикой, а не второй тепловой баланс, но перенос в историк
-или общий пакет меняет владельца. Кандидат — записать агрегирование за диапазон в
-`service-boundaries.md` как ответственность шлюза.
-
-### Q15 — Инфраструктура и репозиторий
-
-Секреты через Docker secrets и `*_FILE` вместо переменных окружения (PLAT-16); переход
-базовых образов на Debian trixie (uv больше не публикует образы на bookworm, закреплена
-последняя такая версия 0.9.30); общий пакет тестовых помощников `shared/testing` (TST-21,
-TST-23); `shared/generated` как пакет workspace, чтобы убрать `sys.path.insert` из сервисов
-(DUP-03). Бюджет `AGENTS.md` израсходован (1 байт): следующее дополнение модуля полного
-уровня потребует перевести модуль в расширенный уровень.
-
-### Q16 — Действия владельца после исправлений
-
-Сменить демо-пароли (`dev-secrets`, затем `stack down --volumes`): до исправления GW-AUTH-01
-журнал аудита сохранял несолёный SHA-256 тела запроса входа, а журнал только дополняется,
-поэтому старые строки и снятые до исправления копии навсегда содержат подбираемые хэши.
-Удалить тома, оставшиеся после проверок: `c1test-graf-data` и осиротевший `mosquitto_log`.
-Включить в настройках репозитория GitHub «Private vulnerability reporting» — на неё теперь
-ссылается `SECURITY.md`.
+### Q15 — Infrastructure
+
+Docker secrets and `*_FILE` instead of environment variables (PLAT-16); a shared package of test helpers
+(TST-21, TST-23); `shared/generated` as a workspace package, so that the services need no
+`sys.path.insert` (DUP-03). `AGENTS.md` fills its budget of 30 KiB: a longer rule needs another module to
+move to the extended tier.
+
+### Q16 — What only the owner can do
+
+- Change the demo passwords (`dev-secrets`, then `stack down --volumes`): until GW-AUTH-01 was fixed, the
+  audit log kept an unsalted SHA-256 of sign-in bodies, and the log only grows.
+- Remove volumes left over from checks: `c1test-graf-data` and `mosquitto_log`.
+- Switch on "Private vulnerability reporting" in the settings of the repository: `SECURITY.md` points to
+  it.
+- The scan of the history found one made-up InfluxDB password in commit `a5bd1a4` of 2026-09-14. It is
+  accepted in `.gitleaksignore`; if it was ever used anywhere else, change it there.

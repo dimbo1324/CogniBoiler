@@ -1,706 +1,296 @@
-# ROADMAP — этапы доведения CogniBoiler до версии 1.0 (без ИИ)
+# ROADMAP: the stages that bring CogniBoiler to version 1.0
 
-> **Назначение файла.** Это план: **что** строим, **в каком порядке** и **что уже готово**.
-> Замысел продукта — в [VISION.txt](VISION.txt). Правила работы ИИ-агентов — в
-> `AGENTS.md` / `CLAUDE.md`. Решения владельца — в [open-questions.md](open-questions.md).
+> **What this file is for.** The plan: **what** is built, **in which order** and **what is done**.
+> The intent of the product is in [VISION.txt](VISION.txt), the rules for AI agents in `AGENTS.md`
+> and `CLAUDE.md`, the owner's decisions in [open-questions.md](open-questions.md).
 >
-> **Этот файл — источник правды о прогрессе.** Любой агент в новой сессии определяет
-> текущую точку проекта именно отсюда.
+> **This file is the source of truth about progress.** An agent in a new session finds out here where
+> the project stands.
 
-- **Проект:** CogniBoiler — цифровой двойник энергоблока 300 МВт (портфолио)
-- **Стек:** Python 3.14 (uv workspace) · FastAPI · gRPC · MQTT · OPC UA · PostgreSQL ·
-  InfluxDB · Grafana · React + TypeScript + Vite · Docker Compose · GitHub Actions
-- **ИИ:** возвращён решением владельца 2026-12-28 как простой сервис диагностики; этап S15
+- **Project:** CogniBoiler, a digital twin of a 300 MW power unit (a portfolio project)
+- **Stack:** Python 3.15 (uv workspace) · FastAPI · gRPC · MQTT · OPC UA · PostgreSQL · InfluxDB ·
+  Grafana · React + TypeScript + Vite · Docker Compose · CI on the developer's computer
+- **AI:** one small optional service, stage S15 (owner decision 2026-12-28)
 
 ---
 
-## 0. Как пользоваться этим файлом
+## 0. How to use this file
 
-### Конвенция статусов
+### Status lines
 
-Под заголовком этапа может стоять строка статуса:
+A stage may carry a status under its heading:
 
 ```text
-**Status.** <что именно сдано: сервисы, эндпоинты, экраны, тесты> — <дата и время>
+**Status.** <what was delivered: services, endpoints, screens, tests>, <date and time>
 ```
 
-- Этап **со строкой `**Status.**`** — сделан.
-- **Первый этап без строки `**Status.**`** — следующий в работе.
-- Частичная готовность отмечается так же, с честным перечнем того, что **не** вошло.
+- A stage **with a `**Status.**` line** is done.
+- **The first stage without one, in the order below,** is next.
+- A part of a stage is noted the same way, with an honest list of what is **not** in it.
 
-### Порядок обязателен
+### The order is binding
 
-Этапы идут `S0 → S1 → … → S13`, затем финал `S16 → S18 → S15 → S17 → S19` (решение 2026-12-28). Начинать поздний этап раньше его зависимостей — только
-по решению владельца, записанному в `open-questions.md`.
+`S0 → S1 → … → S13`, then the finale `S16 → S18 → S15 → S17 → S19` (decision of 2026-12-28). A
+later stage starts before what it depends on only by a decision of the owner in `open-questions.md`.
 
-### Что значит «этап сделан»
+### What "done" means
 
-Все пункты «Готово, когда» выполнены, quality gate зелёный, проверка на поднятом стеке
-проведена, `docs/architecture/overview.md` обновлён, строка `**Status.**` добавлена сюда.
+Every point of "Done when" holds, the full gate and `ci` are green, `docs/architecture/overview.md`
+is up to date, and the `**Status.**` line is here.
 
 ---
 
-## 1. Сводная таблица этапов
+## 1. The stages at a glance
 
-| # | Этап | Зависит от | Статус |
+| # | Stage | Depends on | Status |
 | - | - | - | - |
-| S0 | Фундамент: правила агентов, Python 3.14, оркестратор, gate | — | сделан |
-| S1 | Рабочий стек: секреты, образы, миграции, здоровье, смоук, каркас консоли, CI | S0 | сделан |
-| S2 | Физика: равновесие, виртуальное время, сценарии и неисправности | S1 | сделан |
-| S3 | ПЛК: перенос ПИД и безопасности, следование за нагрузкой | S2 | сделан |
-| S4 | Аварийная сигнализация: жизненный цикл, AlarmService | S3 | сделан |
-| S5 | API-шлюз 1.0: токены, пользователи, аудит, WebSocket-каналы, OpenAPI | S4 | сделан; OpenAPI в gate — с S6 |
-| S6 | Консоль: вход, мнемосхема, тренды, тревоги | S5 | сделан |
-| S7 | Консоль: управление, инженер, аудит, пользователи; Playwright | S6 | сделан |
-| S8 | Историк и Grafana: агрегирование, KPI, дашборды | S2 | сделан |
-| S9 | Наблюдаемость: JSON-логи, correlation id, метрики, Prometheus | S5 | сделан |
-| S10 | OPC UA 1.0: полное адресное пространство, методы | S4 | сделан |
-| S11 | Безопасность и укрепление | S7 | сделан |
-| S12 | Поставка: образы, e2e в CI, GHCR, релиз | S7 | сделан; образы опубликованы, релиза по тегу ещё не было |
-| S13 | Демо и документация | S8–S12 | закрывается вместе с S19 |
-| S14 | (опционально) Kubernetes и Helm | S12 | не делаем в 1.0 (решение 2026-12-28) |
-| S15 | Простой ИИ: ранняя диагностика неисправностей | S16 | **готов** (2026-12-28) |
-| S16 | Устойчивость установки, защёлка E-Stop, дашборды | S3, S8 | **готов** (2026-12-28) |
-| S17 | Консоль с горизонтальными столами и плитками | S15, S18 | — |
-| S18 | Стек до последних версий, оформление кода, правила ИИ-агентов, локальный CI | S16 | **готов** (2026-12-28) |
-| S19 | Демо без установки, документация, версия 1.0.0 | S17 | — |
+| S0 | Foundation: rules for agents, the script orchestrator, the gate | — | done |
+| S1 | A working stack: secrets, images, migrations, health, smoke, a console shell, CI | S0 | done |
+| S2 | Physics: balance, virtual time, scenarios and faults | S1 | done |
+| S3 | The PLC: control and safety of its own, load following | S2 | done |
+| S4 | Alarms: lifecycle, AlarmService | S3 | done |
+| S5 | API gateway: tokens, users, audit, WebSocket channels | S4 | done |
+| S6 | Console: sign-in, mimic, trends, alarms | S5 | done |
+| S7 | Console: control, engineer, audit, users; Playwright | S6 | done |
+| S8 | Historian and Grafana: aggregation, KPIs, dashboards | S2 | done |
+| S9 | Observability: JSON logs, correlation ids, metrics, Prometheus | S5 | done |
+| S10 | OPC UA: the whole address space, methods | S4 | done |
+| S11 | Security and hardening | S7 | done |
+| S12 | Delivery: images, end-to-end checks, GHCR, release by tag | S7 | done; no release by tag yet |
+| S13 | Demo and documentation | S8–S12 | closes together with S19 |
+| S16 | A stable unit, the E-Stop latch, the dashboards | S3, S8 | done 2026-12-28 |
+| S18 | The newest stack, code style, assistants' rules, CI on this computer | S16 | done 2026-12-28 |
+| S15 | A simple AI: early fault diagnosis | S16 | done 2026-12-28 |
+| S17 | The console: workspaces side by side, tiles | S15, S18 | — |
+| S19 | A demo without installation, documentation, version 1.0.0 | S17 | — |
+| S14 | Kubernetes and Helm | S12 | optional, after 1.0 (decision 2026-12-28) |
 
 ---
 
-## 2. Этапы
+## 2. The stages
 
-### S0 — Фундамент
+The status lines of S0 to S13 are condensed; the full records of their checks are in the history of
+this file up to commit `8c985df`.
 
-**Цель.** Репозиторий, в котором люди и ИИ-агенты работают по одним правилам и одной
-проверке.
+### S0 — Foundation
 
-**Состав.**
+**Goal.** A repository in which people and AI agents work by one set of rules and one check.
 
-- Слияние работы из удалённых веток в `main`, удаление веток кроме `main`, бэкап всех
-  веток в `.git/backup/remote-branches-2026-09-14.bundle`.
-- Правила агентов `.ai/` (universal + project), `CLAUDE.md`, генерируемый `AGENTS.md`,
-  `.claude/` и `.codex/` с зеркальными агентами и навыками, `task-checklist.md`.
-- Python 3.14 во всём workspace; `asyncio-mqtt` заменён на `aiomqtt`; `ai-predictor` вне
-  workspace.
-- Оркестратор `dev_tools_scripts_runner.py` и скрипты: `quality-gate`, `format-code`,
-  `sync-agents`, `stack`, `dev-secrets`, `generate-proto`, `doctor`, `install-hooks`,
-  `clean-caches`, `selftest`.
-- Документы состояния: `VISION.txt`, этот файл, `open-questions.md`,
-  `docs/architecture/*`.
-
-**Готово, когда.**
-
-- `python dev_tools_scripts_runner.py quality-gate` зелёный.
-- `sync-agents --check` и `generate-proto --check` входят в gate.
-- На удалённом репозитории только `main`.
-
-**Status.** Ветка `helper` влита squash-коммитом без закоммиченных ключей, модели
-конденсатора, выбросов и износа перенесены из `feature/phase-2-3-logic` с тестами,
-удалённые ветки удалены (бэкап — bundle в `.git/backup/`). Workspace на Python 3.14,
-`aiomqtt`, `ai-predictor` выведен из workspace. Правила `.ai/` (9 универсальных + 5
-проектных модулей), `CLAUDE.md`, `AGENTS.md` через `sync-agents`, 9 агентов и 6 навыков в
-`.claude/` и `.codex/`. Оркестратор на 10 скриптов с собственными тестами. Известный
-дефект AUTO помечен `xfail(strict=True)` по решению владельца — 2026-09-14.
+**Status.** Work from the remote branches merged and the branches removed (a bundle of them in
+`.git/backup/`); rule modules in `.ai/`, `CLAUDE.md`, a generated `AGENTS.md`, agents and skills;
+the orchestrator with ten scripts and their tests; `VISION.txt`, this file, `open-questions.md` and
+`docs/architecture/` — 2026-09-14.
 
 ---
 
-### S1 — Рабочий стек
+### S1 — A working stack
 
-**Цель.** Одна команда поднимает всю платформу; разработчик и CI проверяют её одинаково.
+**Goal.** One command starts the whole platform; a developer and CI check it the same way.
 
-**Состав.**
-
-- `docker-compose.yml` читает секреты из `.env`; Grafana-провижининг без открытых токенов.
-- Образ на Python 3.14, `uv sync --frozen`, запуск сервисов через `python -m`,
-  healthcheck у каждого долгоживущего сервиса.
-- Одноразовый сервис `migrate` (Alembic `upgrade head`) до старта шлюза и alert-manager.
-- Смоук-проверка стека: вход → статус → команда → тревога в БД → телеметрия в InfluxDB.
-- Каркас `apps/web` (React + TS + Vite): lint, typecheck, test, build в gate.
-- CI: `quality-gate` с `CI=true` на Linux; сборка образов.
-
-**Готово, когда.**
-
-- Из чистого клона `uv sync --all-packages`, `dev-secrets`, `stack up` дают все сервисы
-  healthy.
-- Смоук проходит против поднятого стека.
-- CI запускает gate и падает при красной секции.
-
-**Status.** `docker-compose.yml` без открытых секретов (всё из `.env`, `dev-secrets` дописывает
-пароли PostgreSQL/InfluxDB/Grafana, токен InfluxDB, пару RS256 и пароли демо-пользователей),
-единый образ на Python 3.14 (`uv sync --frozen --no-dev`, `python -m`, не root), одноразовый
-`migrate` (Alembic) перед шлюзом и alert-manager, healthcheck у physics-engine, plc-controller,
-opcua-server, api-gateway и инфраструктуры, порты только на 127.0.0.1. Шлюз больше не читает
-ключи из `certs/` и не содержит паролей в коде. Скрипт `smoke` (11 проверок: здоровье, входы,
-отказы по ролям, состояние через gRPC физики, уставка через gRPC ПЛК, тревоги из PostgreSQL,
-история из InfluxDB, аудит). Первый же прогон нашёл два дефекта истории (HTTP 500: время Flux
-дробными секундами и `_time` в ответе) и сломанный лог историка — исправлены с тестами.
-Проверено 2026-09-15T03:55:37-03:00: `stack up` на чистых томах — 11 контейнеров healthy,
-`migrate` завершился с кодом 0, `smoke` 11/11. Каркас `apps/web` (React 19, TypeScript 6.0,
-Vite 8, Vitest 5): lint, typecheck, 8 тестов, сборка — в gate. CI зелёный на GitHub: run
-34990048447 для коммита `3251d25` в ветке `feat/foundation-stack-and-agent-rules`, задания `gate`
-(quality gate с `CI=true`) и `stack` (сборка, `stack up`, `smoke`) — success,
-2026-09-15T12:46:08-03:00. Healthcheck есть у всех
-долгоживущих сервисов: historian и alert-manager без портов обновляют файл живости, только пока
-подписаны на брокер; токен InfluxDB historian берёт из окружения, а не из аргумента командной
-строки — 2026-09-15.
+**Status.** `docker-compose.yml` without a secret in it (`dev-secrets` writes `.env`), images that run
+without root from the lock file, a one-shot `migrate`, a healthcheck on every long-running service,
+ports on 127.0.0.1 only, the `smoke` script, the shell of the console in the gate. The first run found
+two defects of the history endpoint and a broken log of the historian. Checked on clean volumes
+2026-09-15T03:55:37-03:00; CI green on GitHub 2026-09-15T12:46:08-03:00.
 
 ---
 
-### S2 — Физика: равновесие, время, сценарии
+### S2 — Physics: balance, time, scenarios
 
-**Цель.** Устойчивая и воспроизводимая модель (устраняет дефекты Д1, Д2 из VISION).
+**Goal.** A stable and repeatable model (defects D1 and D2).
 
-**Состав.**
+**Done when.** The nominal state stands for 8 h of plant time at nominal valves; every fault moves the
+unit the right way; no test depends on the speed of the computer.
 
-- Равновесная номинальная точка; тест разомкнутого контура на 30 мин модельного времени.
-- Детерминированный режим runtime (шаг по команде без sleep); интеграционные тесты на нём.
-- Конденсатор, выбросы и износ в живом цикле; новые поля protobuf добавлением.
-- gRPC-управление симуляцией: пауза, скорость, сброс в сценарий.
-- Сценарии (холодный/горячий пуск, изменение нагрузки, останов) и неисправности с метками
-  (горелка, утечка пара, питательный насос, заедание клапана, отказ датчика).
+**Status.** The model conserves energy and is calibrated on the design heat balance of a 300 MW unit
+(19.5 kg/s of gas, 245 kg/s of steam at 140 bar and 811 K, stack gas at 443 K, condenser at 6 kPa):
+furnace, superheater, evaporator bank, economizer, a drum with the heat of its metal, spray, a choked
+turbine valve, drum safety valves. Properties of water and steam come from IAPWS-IF97 tables, a step
+takes 0.6 ms instead of 66. A solver finds the balance: 8 h without drift. A deterministic
+`PlantSimulator` under a runtime with pause, single steps, speed and scenarios; six scenarios, six
+kinds of fault with labels; condenser, emissions and wear in the live loop —
+2026-09-15T13:58:49-03:00 (`039329e`, `c43d66a`).
 
-**Готово, когда.**
-
-- Номинал стоит 8 ч модельного времени без регулирования при номинальных клапанах.
-- Каждая неисправность даёт ожидаемый знак отклонения; тесты не зависят от скорости CPU.
-
-**Правка 2026-09-18 (Д15).** Топливо задано одним определением: природный газ (92 % CH4)
-с инертами до 42 МДж/кг, стехиометрический воздух 14,44 кг/кг (0,344 кг/МДж — как у любого
-углеводорода), CO2 2,343 кг/кг (55,8 г/МДж); средний cp дымовых газов 1300 Дж/(кг·К), а масса
-газа топки 2115 кг, так что произведения расход×cp и масса×cp остались прежними и тепловая
-калибровка не сдвинулась (300 МВт при 19,45 кг/с, стек 443 K, КПД котла 0,839). Интенсивность
-CO2 642 → 547 кг/МВт·ч. NOx оставлен как был: закон Зельдовича привязан к температуре зоны
-факела, и модель подаёт именно её (выход топки + 300 K, то есть 1700 K в номинале → 45 ppmv);
-первое измерение, показавшее 2157 ppmv, подставляло адиабатическую температуру и было ошибкой
-измерения, а не модели — поймано проверкой на стеке. Турбина получила дросселирование на регулирующем
-клапане (Стодола: давление за клапаном пропорционально расходу) и падение КПД цилиндра на
-частичной нагрузке: номинал не изменился, удельный расход блока 9803 кДж/кВт·ч при 300 МВт,
-минимум 9781 при 275 МВт и 9994 при 180 МВт — вместо прежнего роста КПД до 38,5 % на 180 МВт.
-Проверено: равновесие 8 ч без дрейфа, замкнутый контур (удержание 250 МВт, 250→300, 180→300,
-учебный отказ насоса с отключением на 0,463 м и сбросом, горячий пуск, фоулинг, утечка),
-тесты 172/172, полный gate.
-
-**Status.** Модель переписана с сохранением энергии и откалибрована по расчётному тепловому
-балансу блока 300 МВт (19,5 кг/с газа, 245 кг/с пара при 140 бар и 811 K, уходящие газы 443 K,
-конденсатор 6 кПа): топка, пароперегреватель, испарительный пучок, экономайзер, барабан с
-аккумулирующей способностью металла, впрыск, запертый клапан турбины, предохранительные клапаны
-барабана. Свойства воды и пара — таблицы из IAPWS-IF97: шаг RK4 занимает 0,6 мс вместо 66 мс.
-Решатель равновесия: при номинальных клапанах блок стоит на 250 МВт 8 ч модельного времени с
-нулевым дрейфом (Д1). Детерминированный `PlantSimulator`, runtime с паузой, шагом по запросу,
-скоростью и сбросом в сценарий. Конденсатор, выбросы и износ в живом цикле; телеметрия несёт
-измеренные значения с качеством датчиков, новый топик `sensors/plant`, поля protobuf только
-добавлены. Сценарии `steady_state`, `part_load`, `full_load`, `hot_start`, `cold_start`,
-`feedwater_pump_drill`; неисправности с метками — загрязнение горелок, утечка пара, отказ
-питательного насоса, заедание клапана, дрейф и отказ датчика — знак отклонения проверен
-прогоном. Управление симуляцией — RPC `PhysicsService`. Не вошло: тесты новой физики (решение
-владельца, долг Д11); управление симуляцией через шлюз — S5 — 2026-09-15T13:58:49-03:00
-(коммит `039329e`, предохранительные клапаны и масса газа в топке — `c43d66a`).
+**Corrected 2026-09-18 (D15).** One definition of the fuel: natural gas (92 % CH₄) with inerts, 42
+MJ/kg, 14.44 kg of air and 2.343 kg of CO₂ per kg. CO₂ per unit of electricity went from 642 to 547
+kg/MWh. The turbine valve throttles (Stodola) and the cylinder loses efficiency at part load: the heat
+rate is 9803 kJ/kWh at 300 MW, 9781 at its best (275 MW) and 9994 at 180 MW.
 
 ---
 
-### S3 — ПЛК: единственный путь управления
+### S3 — The PLC: the only way to control
 
-**Цель.** Честное управление блоком (устраняет Д3, Д6).
+**Goal.** Honest control of the unit (D3, D6).
 
-**Состав.**
-
-- Перенос ПИД и безопасности из `physics_engine` в `plc_controller`.
-- Следование за нагрузкой (МВт), трёхимпульсный уровень, впрыск пароохладителя.
-- AUTO/MANUAL/ESTOP с безударным переходом; ограничение скорости уставок.
-- События ПЛК в MQTT; сброс E-Stop только при устранённой причине.
-- Снятие `xfail` с теста AUTO.
-
-**Готово, когда.**
-
-- AUTO держит нагрузку 60–100 % с перерегулированием в заданных пределах (тест).
-- `plc-controller` не импортирует `physics_engine`.
-
-**Status.** ПИД и безопасность перенесены в `plc_controller`, ПЛК не импортирует
-`physics_engine` (Д3). Скан на каждое опубликованное состояние установки. Координированное
-управление: мастер мощности на клапан турбины с защитой по давлению, мастер котла на топливо с
-упреждением от уставки нагрузки и ограничением горения по расходу пара, трёхимпульсный уровень,
-впрыск пароохладителя; рампы уставок (30 МВт/мин, 5 бар/мин), безударный переход. AUTO / MANUAL /
-ESTOP, блокировки с взводом по режиму (пар в турбине, факел подтверждён), реакция на отключение
-по причине, сброс E-Stop только после устранения причины; команды с источником PID или SAFETY
-извне отклоняются (Д6). Условия тревог с зоной нечувствительности, `alerts/snapshot` и события ПЛК
-в MQTT. Шлюз: `POST /api/v1/commands/load`, `/mode`, `GET /api/v1/plc/status`. Проверено на стенде
-замкнутого контура (реальный ПЛК против детерминированной модели): 250→300 МВт с провалом давления
-1,2 бар и уровнем ±0,01 м, 180→300 МВт, горячий пуск до 200 МВт, загрязнение горелок и утечка
-пара компенсируются, отказ насоса — отключение, отказ в сбросе до уровня выше 2 м, возврат на
-нагрузку. Тест AUTO проходит без `xfail`. Не вошло: тесты логики управления и защит, в том числе
-тест «AUTO держит нагрузку 60–100 %» (Д11) — 2026-09-15T17:27:34-03:00 (коммит `c43d66a`).
+**Status.** Control and safety moved into `plc_controller`, which does not import `physics_engine`. One
+scan per published plant state. Coordinated control: the turbine master on power with a pressure
+guard, the boiler master on fuel with feedforward and a firing limit, a three-element drum level,
+spray, ramped targets (30 MW/min, 5 bar/min), bumpless takeover. AUTO, MANUAL and ESTOP, interlocks
+armed by operating state, a response to a trip that depends on its cause, a reset only once the cause
+is gone. Alarm conditions with a deadband, snapshots and events on MQTT. 250→300 MW with a dip of 1.2
+bar and ±0.01 m of level — 2026-09-15T17:27:34-03:00 (`c43d66a`).
 
 ---
 
-### S4 — Аварийная сигнализация
+### S4 — Alarms
 
-**Состав.** Жизненный цикл тревог (ACTIVE_UNACK → ACTIVE_ACK → CLEARED), дедупликация,
-гистерезис; gRPC `AlarmService`; таблицы тревог через Alembic; шлюз не импортирует
-`alert_manager`; публикация изменений в MQTT.
-
-**Готово, когда.** Квитирование и возврат в норму проходят e2e через шлюз; в журнале
-аудита видно, кто квитировал.
-
-**Status.** Жизненный цикл тревог ACTIVE_UNACK → ACTIVE_ACK → CLEARED и CLEARED_UNACK, одна
-открытая тревога на ключ условия (частичный уникальный индекс), удержание сброса 3 с против
-дребезга, сверка по `alerts/snapshot`, история переходов. Таблицы `alarm_events` и
-`alarm_transitions` — ревизия Alembic 0002; alert-manager схему не создаёт (Q2 закрыт). gRPC
-`AlarmService` (:50053), изменения в `alarms/changes`. Шлюз не импортирует `alert_manager` (Д4):
-список, история с фильтрами, детали с переходами, квитирование одной и всех тревог. Проверено
-2026-09-15T17:50:17-03:00 на пересобранном стеке (все контейнеры healthy, миграция применилась
-на существующем томе PostgreSQL, смоук 11/11): сценарий демо через шлюз — 300 МВт, отказ
-питательного насоса, отключение по низкому уровню, тревоги, отказ в сбросе, квитирование
-оператором, сброс инженером, возврат на 300 МВт в AUTO; тревоги закрыты с именем квитировавшего,
-журнал аудита показывает, кто квитировал и сбрасывал. Не вошло: доставка изменений тревог в
-консоль по WebSocket (каналы WebSocket — S5), тесты жизненного цикла (Д11) —
-2026-09-15T17:43:11-03:00 (коммит `4e6fbe0`).
+**Status.** ACTIVE_UNACK → ACTIVE_ACK → CLEARED, and CLEARED_UNACK; one open alarm per condition (a
+partial unique index), a hold of 3 s against chatter, reconciliation from snapshots, a history of
+transitions; revision 0002; `AlarmService` on :50053, changes on `alarms/changes`. The gateway does not
+import `alert_manager` any more (D4). The demo ran end to end on the stack 2026-09-15T17:50:17-03:00
+(`4e6fbe0`).
 
 ---
 
-### S5 — API-шлюз 1.0
+### S5 — API gateway
 
-**Состав.** Ротация refresh-токенов с отзывом семейства; пользователи (admin); аудит
-неизменяемый на уровне БД, фильтры и постраничность; Problem Details; ограничение попыток
-входа; `/ready`; WebSocket-каналы telemetry/plc/alarms; KPI и история с автоматическим
-разрешением; управление симуляцией; контракт OpenAPI в gate.
-
-**Готово, когда.** Каждое правило доступа проверено тестами «разрешено» и «запрещено»;
-OpenAPI-схема закоммичена и проверяется.
-
-**Status.** Сессии — семейства refresh-токенов (`refresh_tokens`, ревизия 0003 вместо
-`token_blacklist`): ротация с сохранением абсолютного срока, повтор использованного токена
-после 5 с закрывает семейство; каждый запрос сверяет токен с БД (активный пользователь,
-открытая сессия, текущая роль), поэтому блокировка, смена роли, пароля и выход действуют
-сразу. Refresh-токен ещё и в httpOnly SameSite=Strict cookie на `/auth` (Q1 закрыт).
-Ограничение попыток входа по имени и по адресу, один ответ для неизвестного, неверного и
-заблокированного; Argon2 в рабочем потоке. `/auth/me`, `/auth/password`; `/api/v1/users` для
-admin (создать, роль, блокировка, сброс пароля, выход везде; защита от самоблокировки и
-потери последнего администратора). Аудит: каждая мутация, вход, выход и отказ 401/403/429,
-чтение аудита и пользователей; кто, в какой роли, исход («refused: …»), тело только как
-SHA-256; триггеры запрещают UPDATE/DELETE/TRUNCATE (Д5); сбой записи уходит в лог ошибкой
-целиком; фильтры и страницы (ломающее изменение: страница вместо списка). Problem Details со
-стабильными кодами. `/ready` и `/api/v1/platform`. WebSocket `/ws`: каналы telemetry/plc/alarms,
-токен первым кадром, продление внутри соединения, закрытие при истечении, закрытой сессии,
-блокировке; `/ws/realtime` с токеном в URL удалён (ломающее). `/api/v1/plant`, управление
-симуляцией для engineer и журнал `scenario_runs`. История с автоматическим разрешением, KPI —
-в S8. CORS только по списку. Проверено вне репозитория: сценарии входа, ротации, повтора,
-пользователей, аудита и триггера на SQLite; `/ws` против uvicorn; миграция 0003 вверх, вниз,
-вверх. Не вошло: тесты правил доступа (Д11), контракт OpenAPI в gate (Д12) —
-2026-09-16T16:32:57-03:00 (коммит `6a5e5d0`).
-
-**Проверка на стеке 2026-09-18T04:40:00-03:00.** Стек пересобран, все контейнеры healthy,
-ревизия 0003 применилась на существующем томе PostgreSQL (`token_blacklist` удалена, таблицы
-`refresh_tokens` и `scenario_runs` на месте), смоук 13/13. Сквозной прогон через шлюз и
-WebSocket: вход четырёх демо-пользователей, отказ инженеру в списке пользователей (403 в
-аудите), снимок установки с KPI, 300 МВт под AUTO, каналы telemetry и plc в `/ws`
-(13 кадров каждого за 12 с при запрошенных 2 Гц), отказ насоса от инженера (403 оператору),
-отключение по уровню 0.493 м при уставке 0.5 м, критическая тревога, отказ в сбросе с
-причиной, квитирование двух тревог оператором, снятие неисправности, восстановление уровня,
-сброс инженером и возврат на 300 МВт (ramp 0.5 МВт/с). История `plant_status` (90 точек,
-окно 10 с), KPI (900 выборок, КПД 0.372, удельный расход 2.69 Дж/Дж = 9688 кДж/кВт·ч, CO2
-1.76e-7 кг/Дж), `scenario_runs` с автором, аудит с фильтрами и исходом ПЛК. PostgreSQL
-отказал `UPDATE` и `DELETE` по `audit_log` триггером. InfluxDB: сырой бакет 168 ч, `sensors_1m`
-2160 ч, задача `cogniboiler-downsample-1m` активна и пишет mean/min/max. Grafana отдаёт
-четыре дашборда и данные по их запросам. OPC UA с хоста: чтение давления, мощности, режима и
-КПД; метод анонимной сессии — BadUserAccessDenied; `SetLoadDemand` от operator принят ПЛК
-(уставка 260 МВт), квитирование несуществующей тревоги — BadInvalidArgument, вызов записан в
-аудит как operator; asyncua предупреждает «Sending plain-text password» (Д14).
+**Status.** Sessions are families of refresh tokens with rotation: a used token that comes back closes
+the family. Every request is checked against the database, so a blocked account, a changed role or
+password and a sign-out act at once. The refresh token also travels in an httpOnly cookie (Q1).
+Throttled sign-in with one answer for every refusal; user administration; an audit log of every change,
+sign-in and refusal that triggers keep append-only (D5); Problem Details; `/ready`; `/ws` with channels
+and a token in the first frame; the simulation for engineers and the log of runs; history at automatic
+resolution — 2026-09-16T16:32:57-03:00 (`6a5e5d0`), checked on the stack 2026-09-18T04:40:00-03:00.
 
 ---
 
-### S6 — Консоль: наблюдение
+### S6 — Console: watching
 
-**Состав.** Клиентский слой (HTTP, обновление токена, WebSocket), вход, мнемосхема SVG,
-тренды (живые + история), тревоги с квитированием; модуль единиц с тестами; тёмная и
-светлая темы.
-
-**Готово, когда.** Оператор проходит первые три минуты сценария демо (VISION §7) в
-браузере против поднятого стека.
-
-**Status.** Контракт шлюза закоммичен (`shared/openapi/api-gateway.json`), типы консоли
-генерируются из него (`apps/web/src/api/schema.gen.ts`), `generate-openapi --check` — секция
-gate (Д12 закрыт). Консоль на React 19 + React Router + TanStack Query + uPlot (Q3 закрыт):
-единственный HTTP-модуль (access-токен только в памяти, одно обновление за раз через
-httpOnly cookie, повтор после истёкшего токена, Problem Details в стабильный код, выход с
-причиной при закрытой сессии), единственный WebSocket-клиент (токен первым кадром, подписка
-после welcome, продление внутри соединения, 4401 — обновить и переподключиться, 1013 —
-перечитать REST, пауза между попытками). Вход без утечки существования учётной записи,
-ожидание при троттлинге, восстановление после перезагрузки, выход. Мнемосхема SVG: топка,
-барабан с уровнем, пароперегреватель, впрыск, клапан и цилиндр турбины, генератор,
-конденсатор, питательный тракт, дымовая труба; бар, °C, т/ч, МВт; качество приборов;
-подсветка оборудования по условиям тревог ПЛК; E-Stop; панели ПЛК, блока и событий. Тренды:
-18 параметров, live / 15 мин / 1 ч / 24 ч, история продолжается живым потоком, общий курсор,
-KPI за диапазон. Тревоги: активные с квитированием (operator+), история с фильтрами и
-страницами, переходы; баннер мигает и пищит, пока стоит неквитированная критическая тревога,
-кнопка «Silence». Один модуль единиц, светлая и тёмная темы. Тесты: 70 в Vitest, проверки
-Playwright против стека (скрипт `console-e2e`): отказ входа, мнемосхема и сохранение сессии
-после перезагрузки, тренды с историей и KPI, тревоги, тёмная тема — зелёные против стека,
-поднятого 2026-09-18. Сценарий демо целиком (нагрузка, отказ насоса, сброс) требует панелей
-S7 и проверен там — 2026-09-18T09:54:35-03:00 (коммит `c38205f`).
+**Status.** The gateway's contract is committed and the console's types come from it (D12). One HTTP
+module, one WebSocket client; sign-in, a live SVG mimic, trends of 18 parameters with history and KPIs,
+alarms with acknowledgement and a horn; one module of units; light and dark —
+2026-09-18T09:54:35-03:00 (`c38205f`). Stage S17 replaces the look and the navigation of this console.
 
 ---
 
-### S7 — Консоль: управление и администрирование
+### S7 — Console: control and administration
 
-**Состав.** Панель управления с подтверждениями, панель инженера (сценарии,
-неисправности, скорость), аудит, пользователи, состояние платформы; Playwright e2e.
-
-**Готово, когда.** Весь сценарий демо проходит в браузере; Playwright зелёный локально.
-
-**Status.** Экран «Control» (operator+): нагрузка, AUTO/MANUAL, аварийный останов, ручные
-положения клапанов (переводят ПЛК в MANUAL); для engineer — уставки и сброс E-Stop с причиной
-отключения и тем, что ещё блокирует сброс. Каждая команда — через диалог подтверждения с тем,
-что изменится, и с ответом ПЛК (отказ — с причиной); значения вне пределов шлюза не
-отправляются. Экран «Engineer»: пауза, продолжение, скорость, шаги, сценарии, внедрение
-неисправностей с целью и допустимой тяжестью по виду, активные неисправности со снятием,
-журнал сценариев и неисправностей. «Audit» (admin): фильтры по пользователю, методу, пути,
-отказам и времени, страницы. «Users» (admin): создание, роль, блокировка и разблокировка,
-сброс пароля, выход везде; свою учётную запись заблокировать и понизить нельзя. «Platform»:
-готовность каждого сервиса с временем ответа, возраст телеметрии, клиенты WebSocket.
-Недоступные роли экраны скрыты из навигации и по прямому адресу говорят об этом; шлюз всё
-равно отказывает. Playwright (16 проверок, скрипт `console-e2e`) зелёный против поднятого стека
-2026-09-18: видимость по ролям, панель управления с подтверждением и пределами,
-администрирование пользователей до конца (блокировка закрывает живую сессию и вход), фильтры
-аудита, платформа и сценарий демо VISION §7, который одновременно играют оператор, инженер и
-администратор: 250 МВт, подъём до 300 МВт, отказ питательного насоса, отключение по низкому
-уровню с мигающей критической тревогой, квитирование, снятие неисправности, сброс после
-устранения причины, выход на нагрузку в AUTO, аудит с тем, кто менял нагрузку и кто сбрасывал
-защиту, и точным временем (45 с на ускорении 10×, после прогона — снова реальное время). Звук
-сигнализатора в безголовом браузере не проверяется, проверено мигание баннера —
-2026-09-18T10:21:40-03:00 (коммит `174dc0b`).
+**Status.** Control with a confirmation and the PLC's answer for every command; the engineer's screen;
+audit, users, platform. What a role may not do is hidden, and the gateway refuses it anyway. Sixteen
+Playwright checks, the demo among them, played by three users at once —
+2026-09-18T10:21:40-03:00 (`174dc0b`).
 
 ---
 
-### S8 — Историк и Grafana
+### S8 — Historian and Grafana
 
-**Состав.** Хранение сырых данных 7 дней, агрегаты 90 дней, KPI (КПД, удельный расход
-тепла, CO2, NOx, здоровье), метки сценария; дашборды «Процесс», «Эффективность и
-выбросы», «Тревоги», «Платформа» из провижининга.
-
-**Status.** `PerformanceMsg` в контракте: физика считает КПД котла и нетто, удельные расходы
-тепла турбоустановки и блока, CO2 на джоуль и истинную мощность по тепловому балансу шага
-(300 МВт — 36,7 %, 9800 кДж/кВт·ч). `sensors/plant` публикуется первым в шаге. Историк пишет
-`plant_status` (выбросы, конденсатор, износ, клапаны, KPI, симуляция, метки неисправностей),
-все поля котла и турбины с тегом сценария, `simulation_events`, `alarm_changes`, `plc_events`,
-`service_availability` и свои счётчики; постоянная сессия MQTT; запись в рабочем потоке.
-Политика хранения применяется при старте: сырые 7 дней, `sensors_1m` 90 дней, задача InfluxDB
-раз в минуту пишет mean/min/max. Шлюз: `GET /api/v1/kpi` (отношения средних за диапазон),
-история по `plant_status` и по минутным агрегатам для старых и длинных диапазонов. Grafana:
-источник с фиксированным uid, дашборды «Process», «Efficiency and emissions», «Alarms»,
-«Platform» с аннотациями вместо `core-overview`. Смоук проверяет KPI. Проверено вне
-репозитория: точки историка на настоящих сообщениях физики (метки, события неисправности и
-сценария, тревоги, события ПЛК). Не вошло: тесты (Д11); метрики сервисов для «Платформы» — S9 —
-2026-09-16T16:48:51-03:00 (коммит `13a5314`).
-
-**Проверка на стеке** — вместе с S5 и S10, см. строку S5 (историк, политика хранения,
-задача даунсэмплинга, KPI и дашборды Grafana проверены там же).
+**Status.** `PerformanceMsg`: efficiencies, heat rates and CO₂ from the heat balance of the step. The
+historian records plant status, all boiler and turbine values, simulation events, alarm changes, PLC
+events and availability; 7 days of raw data, 90 days of one-minute aggregates. Four dashboards,
+`GET /api/v1/kpi` — 2026-09-16T16:48:51-03:00 (`13a5314`).
 
 ---
 
-### S9 — Наблюдаемость
+### S9 — Observability
 
-**Состав.** structlog JSON с `service` и `correlation_id` (через gRPC-метаданные),
-`/metrics` у всех сервисов, Prometheus в профиле observability, дашборд «Платформа».
-
-**Status.** Общий пакет workspace `shared/observability` (`cogniboiler_observability`):
-настройка логов, correlation id в contextvar, перехватчики gRPC для клиентов и серверов,
-счётчики MQTT, HTTP-сервер метрик. Все шесть сервисов пишут одну JSON-строку на запись
-(`timestamp` UTC, `level`, `service`, `logger`, `event`, `correlation_id`, `exception`);
-существующие вызовы `logging` не менялись. Шлюз принимает `X-Correlation-ID` безопасного вида
-или создаёт свой, возвращает его в ответе и передаёт в метаданных gRPC — проверено на стеке:
-команда нагрузки с заданным id видна в логах шлюза и ПЛК под тем же id. Шлюз запускается через
-`python -m api_gateway` (логи uvicorn идут тем же форматом). Метрики (prometheus-client 0.26.0 —
-новая зависимость): HTTP-запросы и задержка по шаблону маршрута, клиенты WebSocket и возраст
-телеметрии; время шага физики, время симуляции, скорость, неисправности; время скана ПЛК,
-команды, отказы, срабатывания, режим, условия тревог; записи историка и их время; переходы
-тревог; вызовы методов OPC UA; вызовы каждого gRPC-сервера по методу и коду; сообщения MQTT по
-топику. Prometheus v3.8.0 в профиле `observability` (скрипт `stack` включает профиль во всех
-действиях), дашборд «Platform» переделан: 11 панелей Prometheus и прежние панели InfluxDB;
-каждое его выражение проверено на стеке — данные есть, кроме отказов и переходов тревог, пока
-их не было. Тесты: формат логов, область correlation id, путь id через gRPC и счётчики
-сервера, эхо заголовка и `/metrics` шлюза, командные строки `stack` —
-2026-09-18T14:36:18-03:00 (коммит `4c21876`).
-
-**Дополнение: файлы логов.** По поручению владельца логи хранятся в папке проекта: с `LOG_DIR`
-сервис пишет те же строки ещё и в `<LOG_DIR>/<сервис>.log` — всегда JSON, с ротацией по
-размеру (`LOG_FILE_MAX_BYTES`, по умолчанию 10 МиБ; `LOG_FILE_BACKUPS` старых файлов, по
-умолчанию 5). В стеке все Python-сервисы и одноразовый `migrate` (`db-roles.log`) пишут в
-`logs/` репозитория через bind mount; `stack up` создаёт папку (на POSIX — с правами для
-пользователя 10001 контейнеров). Недоступная папка не останавливает сервис: он остаётся на
-stdout и пишет предупреждение. Собственный вывод каждого контейнера Docker ограничен
-3 × 10 МБ. CI проверяет, что каждый сервис записал свой файл, и сохраняет `logs/` артефактом —
+**Status.** The package `shared/observability`: one JSON line per record, a correlation id that follows
+a request through gRPC, interceptors, metrics on every service, Prometheus in Compose, the Platform
+dashboard — 2026-09-18T14:36:18-03:00 (`4c21876`). Log files in `logs/`, rotated by size —
 2026-09-19T09:25:54-03:00.
 
 ---
 
-### S10 — OPC UA 1.0
+### S10 — OPC UA
 
-**Состав.** Клапаны, режим ПЛК, E-Stop, выбросы, тревоги в адресном пространстве; методы
-уставки нагрузки и квитирования через PLCService/AlarmService; аутентификация; e2e-клиент.
-
-**Status.** 84 переменные только для чтения в десяти папках (котёл, турбина, клапаны,
-выбросы, конденсатор, KPI, износ, симуляция, ПЛК, тревоги), единицы EngineeringUnits (UNECE),
-качество приборов — статус-код значения; прежние NodeId сохранены. Значения установки из MQTT
-не чаще 5 Гц на топик; папка ПЛК из PLCService раз в секунду, тревоги из AlarmService раз в
-5 с и сразу по `alarms/changes`; недоступный сервис — флаг связи и UncertainLastUsableValue.
-Методы SetLoadDemand, SetControlMode, ResetEmergencyStop, ApplyValveCommand, AcknowledgeAlarm,
-AcknowledgeAllAlarms выполняются через REST шлюза от имени пользователя сессии: роль, аудит и
-путь до ПЛК те же, что у консоли (Д9). Вход по имени и паролю проверяет шлюз фоновой задачей,
-цикл сервера не блокируется; анонимная сессия только читает; прежние неаутентифицированные
-методы на корне удалены (ломающее). asyncua 1.1.8 → 2.0.1: 1.1.8 не работает на Python 3.14
-(ленивые аннотации ломают сериализатор). Проверено вне репозитория клиентом asyncua: папки,
-значения, единицы, коды качества, запрет записи, проекции ПЛК и тревог, отказ анонимному и
-неверному паролю, вызов от имени пользователя, выход при закрытии сессии. Не вошло: e2e-клиент
-в репозитории и тесты (Д11), политика безопасности Basic256Sha256 (Д14) —
-2026-09-16T17:00:49-03:00 (коммит `eb15633`).
-
-**Проверка на стеке** — вместе с S5 и S8, см. строку S5 (клиент OPC UA с хоста: чтение,
-проекции, отказ анонимному вызову, метод от имени оператора с записью в аудит).
+**Status.** 84 read-only variables in ten folders with units and instrument quality as status codes; PLC
+and alarm folders; six methods that run through the gateway as the signed-in user, with their role and
+in the audit log (D9) — 2026-09-16T17:00:49-03:00 (`eb15633`).
 
 ---
 
-### S11 — Безопасность и укрепление
+### S11 — Security and hardening
 
-**Состав.** MQTT с паролями, nginx перед консолью и API (опционально TLS), образы без root,
-pip-audit, pnpm audit, Trivy в CI, ревизия секретов.
-
-**Status.** MQTT: у каждого сервиса своя учётная запись (и `monitor` для healthcheck
-брокера), анонимный доступ выключен, ACL разрешает публиковать только свои топики контракта и
-читать только нужные; пароли из `.env` пишутся в файл брокера при каждом старте; листенер
-WebSocket 9001 убран. Проверено на стеке: все сервисы вошли своими учётными записями, анонимный
-клиент получил «not authorised», публикация `historian` в `sensors/*` не дошла до подписчика, а
-публикация `physics-engine` — дошла. nginx (`apps/web/Dockerfile`, образ
-`nginx-unprivileged`, пользователь 101): статика консоли и прокси `/api`, `/auth`, `/health`,
-`/ready`, `/ws`, `/docs` на шлюз одного origin, `/metrics` наружу не выходит; CSP без
-`unsafe-inline` для скриптов, `X-Frame-Options`, `nosniff`, `Referrer-Policy`; HTTPS на 8443 с
-самоподписанным сертификатом из `dev-secrets` и HSTS. Порт шлюза 8000 больше не публикуется
-(ломающее для инструментов: смоук, Playwright и прокси Vite идут через 8080); адрес клиента в
-аудит шлюз берёт из `X-Forwarded-For` nginx. Д13: миграция 0004 создаёт роли
-`cogniboiler_gateway` (свои таблицы; на `audit_log` только SELECT и INSERT) и
-`cogniboiler_alarms` (таблицы тревог), без права входа; пароли даёт шаг `migrate`
-(`python -m api_gateway.db_roles`); владельцем подключается только `migrate`. Под ролью шлюза
-PostgreSQL отказал UPDATE, DELETE, TRUNCATE `audit_log`, `ALTER TABLE … DISABLE TRIGGER` («must
-be owner») и CREATE TABLE; миграция 0004 откатывается и применяется заново на живой БД. Первый
-прогон нашёл, что SQLAlchemy печатает параметры упавшего запроса — пароль роли попал в лог
-контейнера `migrate`: у всех трёх движков включено `hide_parameters`, пароль ротирован. Д14:
-сертификат приложения OPC UA из `.env` (иначе временный самоподписанный), конечные точки
-`None` и `Basic256Sha256/SignAndEncrypt`; на `None` пароль шифруется ключом сервера, открытый
-пароль сервер отклоняет (`BadIdentityTokenRejected`) — проверено клиентом asyncua: анонимное
-чтение, вход с зашифрованным паролем и вызов метода, отказ открытому паролю, шифрованный канал.
-Аудит зависимостей: скрипт `audit-deps` (pip-audit по `uv.lock` через uvx, pnpm audit, отчёты
-JSON) нашёл 30 известных уязвимостей в 13 пакетах Python — обновлены (starlette 1.6 с FastAPI
-0.141, cryptography 50, pyjwt 2.14, urllib3 2.8 и др.), теперь 0; у консоли 0. CI: задание
-`audit` и сканирование обоих образов Trivy, отчёты — артефакты. Ревизия секретов: в образах нет
-`.env`, `certs/` и приватных ключей, сервисы не от root, в репозитории секретов нет. Один
-интеграционный тест ПЛК, упавший под нагрузкой, переведён на пошаговый режим (Д2). Проверено на
-пересобранном стеке: все контейнеры healthy, смоук 13/13 через nginx, Playwright 16/16 через
-nginx без нарушений CSP — 2026-09-18T15:17:25-03:00 (коммит `4b6600e`, обновление
-зависимостей `8901c59`).
+**Status.** A broker account and an ACL for every service; nginx in front of the console and the API
+with a strict CSP and HTTPS; database roles for the gateway and alert-manager that may not touch the
+audit log (D13, revision 0004); OPC UA with a certificate and Basic256Sha256, a password in clear is
+refused (D14); 30 vulnerable packages updated; images without root and without a secret —
+2026-09-18T15:17:25-03:00 (`4b6600e`, `8901c59`).
 
 ---
 
-### S12 — Поставка
+### S12 — Delivery
 
-**Состав.** Multi-stage Dockerfile с целью на сервис, Compose-профили, e2e (смоук +
-Playwright) в CI на поднятом стеке, публикация образов в GHCR и релиз по тегу `v*`.
-
-**Status.** `Dockerfile` — цель на каждый Python-сервис: uv собирает окружение только из
-`uv.lock`, пакеты workspace ставятся колёсами; в рантайме Python 3.14, это окружение, заглушки
-protobuf и (у шлюза) миграции — без uv, исходников и pip, с обновлениями безопасности Debian,
-пользователь 10001. Консоль — `apps/web/Dockerfile` на nginx-unprivileged 1.30 (ветка 1.29
-больше не пересобирается и несла 36 уязвимостей Alpine). Размеры: physics-engine 518 МБ,
-api-gateway 374, plc-controller 328, opcua-server 306, alert-manager 288, historian 249, web
-93. Compose: профили `infra` (брокер, PostgreSQL, InfluxDB), `core` (+ сервисы и консоль),
-`observability` (Prometheus, Grafana, InfluxDB), `full` (всё, по умолчанию `stack up`); образы
-`${COGNIBOILER_REGISTRY:-cogniboiler}/<сервис>:${COGNIBOILER_TAG:-dev}`, поэтому опубликованный
-релиз запускается `stack up --no-build` — проверено dry-run: Compose идёт за образами в
-`ghcr.io`. CI: задание `stack` поднимает весь стек с одноразовыми секретами, гоняет смоук и
-Playwright через nginx и сканирует семь образов Trivy 0.74.0 — исправимая HIGH/CRITICAL валит
-задание; `publish` (пуш в `main` и теги `v*`, после `gate`, `audit` и `stack`) выкладывает
-образы в `ghcr.io/<владелец>/cogniboiler/<сервис>`, `release` по тегу создаёт релиз GitHub с
-`docker-compose.yml` и `.env.example`. Первое сканирование нашло в образах сервисов libpcre2
-(Debian) и msgpack/setuptools, вшитые в pip, — после обновлений ОС и удаления pip все семь
-образов чисты. Локально на пересобранном стеке: все контейнеры healthy, смоук 13/13, Playwright
-16/16 через nginx, HTTPS 8443 с HSTS и CSP; actionlint 1.7.12 — 0 ошибок. CI на ветке задачи
-зелёный: прогон 35384248972 (коммит `6cae119`, 2026-09-18T19:08:30Z–19:15:33Z UTC) — `gate`,
-`audit` и `stack` (смоук, Playwright, Trivy по семи образам) успешны, `publish` и `release` для
-ветки пропущены, как задумано. Первый прогон предупредил, что пять действий работают на
-устаревшем Node 20, — они переведены на мажорные версии с Node 24; второй упал, потому что у
-setup-uv нет плавающего тега `v10`, — он закреплён на `v10.1.0`. Первая публикация — после
-пуша `main` по указанию владельца: прогон 35428859444 (коммит `c7ded3a`,
-2026-09-19T07:16:14Z–07:24:05Z UTC) зелёный целиком, семь образов выложены в
-`ghcr.io/dimbo1324/cogniboiler/<сервис>` с тегами `main` и `sha-c7ded3a` и скачиваются без
-входа (Q7 закрыт). Релиза по тегу `v*` ещё не было.
+**Status.** One Dockerfile with a target per service, built by uv from the lock file alone; Compose
+profiles; images as `${COGNIBOILER_REGISTRY}/<service>:${COGNIBOILER_TAG}`. The first publication:
+seven images in GHCR, 2026-09-19T07:24:05Z (Q7). Since S18 the checks run on this computer and the
+workflows of GitHub are started by hand. There has been no release by a tag `v*`.
 
 ---
 
-### S13 — Демо и документация
+### S13 — Demo and documentation
 
-**Состав.** Скрипт `demo` (сценарий VISION §7 автоматически), README со скриншотами и GIF,
-актуальная архитектура, инструкции запуска. Итоговая сверка критериев VISION §10.
+**Goal.** The script `demo`, a README with pictures, an architecture that is up to date, the criteria of
+VISION §10 checked.
 
-**Ход: проверка готовности к 1.0 (шаги 1–2, 2026-09-19T14:22–14:55-03:00).** Не статус этапа:
-S13 продолжается.
+**Progress; not a status: the stage closes together with S19.**
 
-- Чистый клон с GitHub на пустом Docker (без образов и кэша сборки): `git clone` 3 с,
-  `uv sync --all-packages` 5 с (кэш uv был тёплым — у новичка дольше), `dev-secrets` 4 с,
-  `stack up` 232 с, smoke 29 с — 4 мин 34 с до зелёного smoke, без ручных шагов. Критерий
-  «≤ 10 минут, три команды» выполнен.
-- Перезапуски: `docker compose restart` всего стека, затем Mosquitto, PostgreSQL и InfluxDB
-  по одному — после каждого все контейнеры здоровы через 13–14 с, шлюз готов через 13–15 с,
-  smoke зелёный. Найдено и исправлено: physics-engine после перезапуска брокера не
-  переподключался и публиковал в мёртвое соединение (телеметрия стояла, healthcheck и smoke
-  были зелёными); smoke принимал любые точки за 15 минут и не видел остановки телеметрии —
-  теперь требует точек за последние 30 с.
-- Консоль на планшете (768×1024, 1024×768) и проекторе (1280×720): все экраны без
-  горизонтальной прокрутки; широкие таблицы (аудит, пользователи, тревоги) прокручиваются
-  внутри себя. Подписи значений на мнемосхеме мелкие для проектора в зале — кандидат для
-  доводки консоли (шаг 3). Закреплено проверкой Playwright `layout.spec.ts`.
-- Истечение сессии: закрытая администратором сессия возвращает консоль на экран входа с
-  объяснением примерно за 15 с (опрос тревог); потерянная браузером сессия и выход
-  не восстанавливаются перезагрузкой. Закреплено проверкой `session.spec.ts`.
-- Уровень логов (решение владельца): срабатывание защиты и E-Stop пишутся как `warning`;
-  демо-сценарий Playwright проходит без единой строки `error` в `logs/*.log`.
-- Мелочи: OPC UA при каждом старте предупреждал, что имя хоста контейнера не совпадает с
-  сертификатом, — контейнеру задано имя `opcua-server`. Оставлено как есть: при перезапуске
-  брокера библиотека paho пишет в историке строку `error` «failed to receive on socket»
-  рядом с предупреждением сервиса (перезапуск брокера — сбой платформы, в демо его нет);
-  после перезапуска брокера публикатор изменений тревог замечает обрыв только при следующей
-  публикации и задерживает её на 5 с (очередь с QoS 1, ничего не теряется); перезапуск
-  InfluxDB оставляет разрыв в истории — историк считает и отбрасывает незаписанные пачки.
-
-Критерии VISION §10 после проверки: чистый клон — да; сценарий без ошибок в логах —
-проверен Playwright, скрипта `demo` ещё нет (шаг 4); 8 часов номинала — проверено в S2;
-экраны и роли — да (Playwright); аудит неизменяем и секретов нет — проверено в S5 и S11;
-gate и e2e в CI — да, образы публикуются, релиза по тегу ещё нет (шаг 7); README за
-15 минут — шаг 6; Д1–Д10 — закрыты.
-
-**Ход: консоль, скрипт demo, резервные копии (шаги 3–5, 2026-09-20T03:56–05:00-03:00).**
-Тоже не статус этапа.
-
-- Консоль: подписи мнемосхемы увеличены с 13/12 до 15/14 единиц SVG (на проекторе читались
-  как ~10 px), макет не изменился — проверено на скриншотах планшета и проектора. На экране
-  обзора появилось место под панель «Рекомендации» из VISION §11: без `VITE_INSIGHTS=true`
-  она не рисует ничего. В overview зарезервированы имена `InsightService` и
-  `/api/v1/insights` рядом с топиками `insights/*`.
-- Скрипт `demo` проигрывает сценарий VISION §7 через шлюз на 10× и читает логи: 15 шагов,
-  около 2 минут, ни одной строки `error`. Он приводит установку к тому же исходному
-  состоянию, которое оставляет после себя (номинальный сценарий, заявка 250 МВт, без
-  неисправностей и защёлкнутого E-Stop, реальное время) — первая версия этого не делала, и
-  второй прогон подряд начинался на остановленном блоке. Проверено двумя одинаковыми
-  прогонами.
-- `backup` и `restore` (решение владельца от 2026-09-20 — делаем до 1.0): копия в
-  `backups/<метка UTC>/` (дамп PostgreSQL 107 КиБ, копия InfluxDB 2,5 МиБ, манифест), обе
-  команды идут внутри контейнеров, поэтому пароль и токен не попадают в командную строку.
-  Проверено на живом стеке: создан пользователь, восстановление вернуло базы без него,
-  smoke зелёный. Восстановление InfluxDB — `--full`, поэтому копия привязана к своему `.env`.
-- Бюджет `AGENTS.md` (30 КиБ) после этих правил израсходован до байта: следующее дополнение
-  всегда-применимого модуля потребует перевода модуля в расширенный уровень, а это решение
-  владельца.
-
-**Ход: улучшение и санитайзинг (2026-09-20T06:30–…-03:00).** Тоже не статус этапа —
-поручение владельца доработать проект перед 1.0: консоль, модульность, безопасность,
-магические значения, тесты, удаление ненужного.
-
-- Консоль: иконки Lucide (ISC, tree-shaken, +14 КиБ бандла) рядом с подписями, а не вместо
-  них — каждая `aria-hidden`. Тёмная тема по умолчанию: в щитовой темно, белая мнемосхема
-  слепит; светлая и «как в системе» остаются, а на страницу попадает только разрешённая
-  тема (`data-theme`), поэтому палитра в стилях описана один раз вместо двух. Панель,
-  бейдж, три вида строки-заметки и словарь иконок вынесены в примитивы: пятнадцать экранов
-  перестали повторять одну и ту же разметку.
-- Общий пакет `shared/runtime`: цикл сессии MQTT (подключиться, работать, предупредить один
-  раз за обрыв, подождать, переподключиться) и файл живости. Семь копий этого цикла
-  разошлись: две писали предупреждение на каждую попытку, одна останавливалась там, где
-  должна была повторять. Оба общих пакета получили `py.typed`, и mypy наконец проверяет
-  вызовы в них — раньше они молча были `Any`.
-- `plc_controller/service.py` (893 строки) и `safety.py` (750) разделены по смыслу:
-  `commands.py` (что оператор может попросить и в каких границах), `status.py` (проекция
-  состояния в контракт), `safety_limits.py` (пороги защит), `alarms.py` (какие измерения
-  сигнализируются и что мешает сбросу). 35 новых тестов на чистые слои.
-- Безопасность: каждое имя, попадающее в запрос Flux, экранируется там, где запрос
-  строится (маршрут проверял, но построитель на это полагался); файл живости перестал
-  считать сердцебиением каталог, оставленный монтированием; поле NaN не стоит больше
-  целого пакета телеметрии; перебор выдуманных имён больше не вытесняет заблокированную
-  учётную запись из таблицы ограничителя входа.
-- Удалено: `shared/models` (не импортировал никто), пустой `list.todo`, `docs/__arch__/archive`
-  с планом от апреля 2026, который заменили VISION и ROADMAP.
-
-**Ход: README, скриншоты и GIF (шаг 6, 2026-09-26T01:30–…-03:00).** Тоже не статус этапа:
-остаётся шаг 7 — сверка критериев VISION §10, тег `v1.0.0` и релиз.
-
-- README переписан для незнакомого человека: что это, как выглядит, запуск тремя командами,
-  пятиминутное демо по шагам с ролями, экраны, как устроено (диаграмма Mermaid, таблица
-  сервисов, два пути данных, правила безопасности), технологии, качество, статус и границы.
-  Убраны описания того, чего нет: ИИ назван отложенным один раз и не выдаётся за слой
-  платформы. 1683 слова — 8,4 минуты чтения при 200 словах в минуту, 11,2 при 150; сборка
-  стека идёт параллельно.
-- Скриншоты и GIF снимаются воспроизводимо: скрипт `readme-media` запускает отдельный
-  сценарий Playwright (`apps/web/readme/`, ни `console-e2e`, ни CI его не запускают) и пишет
-  в `docs/images/` семь PNG по 21–57 КиБ и `demo.gif` 382 КиБ (800 пикселей, 64 цвета,
-  36 кадров, 19 с), каждый в пределах лимита 500 КиБ. Новая зависимость — Pillow, только в
-  группе разработки, в образы не попадает.
-- Инструкции README пройдены буквально на рабочей копии: `uv sync` → `dev-secrets` →
-  `stack up` → `smoke` за 128 с с тёплыми кэшами, всё зелёное; с пустого Docker — 4 мин 34 с
-  (замер 2026-09-19).
-- При записи GIF найден дефект Д17 (см. §3): пароперегреватель при малом расходе пара ведёт
-  себя нефизично, и пуск после сброса на 10× может снова отключить блок. Скрипт `demo` теперь
-  ведёт пуск на 3× (демо идёт 3 мин 35 с вместо 2 мин 5 с) — прогон зелёный, логи чистые.
-  Решение о сроке исправления — за владельцем (Q8 в open-questions).
-- Критерий VISION §10 «README позволяет незнакомому человеку запустить и понять проект за
-  15 минут» — проверен так, как это можно проверить без незнакомого человека: время чтения,
-  время запуска, все ссылки и якоря, все команды есть в каталоге, отрисовка на GitHub.
-
-**Ход: исправления по аудиту (2026-09-27T10:09 – 2026-10-02T07:00-03:00).** Тоже не статус
-этапа: поручение владельца исправить проект по аудиту `docs/__arch__/AUDIT.md` целиком, без
-новых функций (решение 2026-09-27). Д17 и шаг 7 идут после.
-
-- Работали параллельные агенты, четыре волны по зонам файлов: у каждого своя рабочая копия
-  (git worktree) и ветка `fix/audit-…`, общие файлы менял только ведущий; ветку перед
-  слиянием перебазировали на `chore/audit-remediation` и прогоняли полный gate, каждую волну
-  проверяли на живом стеке и вливали в локальный `main` fast-forward. Около 190 коммитов,
-  `main` не опубликован.
-- Итог по 224 находкам (раздел 10 аудита): исправлено 188, частично 26, решение владельца 10,
-  не сделано без причины — 0. Что осталось за владельцем — вопросы Q9–Q16 в open-questions.
-- Главное: NaN в измерении больше не открывает топливный клапан, а отключает блок; команда
-  останова повторяется после перезагрузки установки; пароли не попадают в журнал аудита даже
-  хэшем; параллельные входы не обходят ограничитель; тревоги не теряются при недоступной базе;
-  живая телеметрия шлюза не умирает молча; сеть Compose разделена на семь сетей, контейнеры
-  без capabilities и на корне только для чтения, образы и действия CI закреплены по digest и
-  SHA; общие хелперы в `shared/runtime` заменили копии кода в сервисах; сервисы корректно
-  останавливаются по SIGTERM; контракты JSON-сообщений MQTT типизированы, брокер даёт чтение
-  только точных топиков.
-- Тесты: Python 1034 → 1994, покрытие строк сервисов 97,4 % → 98,9 %, в gate порог
-  95 % и проверка уникальности имён тестовых модулей; консоль 212 → 287 тестов Vitest.
-  Проверено на стеке: `smoke` 19/19 (шесть новых проверок неизменяемости `audit_log` на самой
-  базе), `demo` 15/15 без единой строки `error`, `console-e2e` 22/22.
-- При слияниях пойманы и исправлены две проблемы синхронизации: нестабильный тест метрик gRPC
-  (жил с S9) и два тестовых модуля с одинаковым именем в разных сервисах. Одновременные полные
-  прогоны тестов из разных рабочих копий зависали — с тех пор агенты гоняют только тесты своего
-  сервиса.
+- 2026-09-19, readiness: 4 min 34 s from a clean clone to a green `smoke` on an empty Docker;
+  restarts of the stack and of each database survived; physics-engine now reconnects after a restart
+  of the broker; `smoke` asks for telemetry of the last 30 s.
+- 2026-09-20, `demo`, `backup` and `restore`; the package `shared/runtime`; `plc_controller` split by
+  meaning; names in Flux queries escaped where the query is built.
+- 2026-09-26, the README rewritten for a stranger; screenshots and a GIF taken by `readme-media`.
+- 2026-09-27 to 2026-10-02, the audit `AUDIT.md`: of 224 findings 188 fixed, 26 in part, 10 left to
+  the owner (Q9 to Q16). A NaN in a measurement trips the unit instead of opening the fuel valve;
+  seven Compose networks; containers without capabilities on a read-only root; typed MQTT payloads.
+  Tests of the services 1034 → 1994, coverage 97.4 → 98.9 %.
 
 ---
 
-### S14 — Kubernetes и Helm (опционально)
+### S16 — A stable unit, the E-Stop latch, the dashboards
 
-**Состав.** Helm-чарт, деплой на kind тем же набором образов, секреты через Kubernetes
-Secrets, проверка в CI (опционально).
+**Goal.** The unit behaves like a real one on any computer, and the latch survives a restart of the PLC.
+
+**Done when.** The valves stand still at a steady load; commands up to four steps late do not trip the
+unit; the restart after a reset runs at the full speed of the demo; a restarted PLC stays latched;
+`smoke` runs the query of every panel.
+
+**Status.** Done 2026-12-28 (`15df385`).
+
+- **The superheater** has two masses of metal, before the spray and after it: 255 t of steel, a time
+  constant of about 100 s each at nominal flow. Main steam is measured after the spray and before the
+  turbine valve.
+- **The turbine** expands along interpolated isobars: a steady point exists at any cooling water, and a
+  step of a transient takes 0.4 ms instead of 10.
+- **The loops** are tuned with a margin for lateness (a gain per scan of 0.3 instead of 1.25 to 1.9).
+  The load ramp waits for the boiler while the pressure guard holds the valve.
+- **The E-Stop latch** and its cause live in a file on the volume `plc_state`; a damaged file counts as
+  a latched trip (Q9).
+- **Grafana**: five panels had been broken since 2026-09-16 by numbers Flux cannot read.
+- **The demo** runs its restart at full speed: 2 min 10 s instead of 3 min 37 s (D17).
 
 ---
 
-### S15 — Простой ИИ: ранняя диагностика неисправностей
+### S18 — Stack, code style, assistants' rules, CI on this computer
 
-**Цель.** Название перестаёт быть обещанием: платформа замечает неисправность раньше, чем ПЛК
-успевает поднять тревогу, и говорит, на что она похожа.
+**Done when.** `security-scan` finds nothing but what is written down with a reason; the full gate and
+the local CI are green.
 
-**Состав.**
+**Status.** Done 2026-12-28 (branch `chore/stack-and-tooling`):
 
-- Шум приборов в живой установке: без него показания слишком хороши для честной проверки.
-- Генератор размеченных эпизодов замкнутого контура, обучение и отчёт на отложенных эпизодах.
-- Сервис `insight`: читает телеметрию MQTT, публикует диагноз; маршрут `/api/v1/insights`,
-  канал WebSocket, запись в историк, метрики. Меток неисправностей не читает и команд не шлёт.
+- **Stack.** Python 3.15, asyncua 3, SQLAlchemy 2.1, FastAPI 0.170; TypeScript 7, Vite 8.4, React
+  Router 8.5; PostgreSQL 18 (a new volume, `postgresql_18_data`), InfluxDB 2.10, Mosquitto 2.1,
+  Grafana 13.4, Prometheus 3.17, Node 26, Debian trixie. Images pinned by digest.
+- **Vulnerabilities.** 102 in the Python lock file, one left: Pillow, without a fix so far, accepted
+  until 2027-03-31. None that can be fixed, HIGH or CRITICAL, in our images.
+- **Style.** Lines of 100, ruff with rules about security and complexity, Biome instead of ESLint and
+  Prettier, dprint for documents and configuration, buf for the contract. Entry points only start.
+- **The gate** takes 2 min 10 s instead of 8 min 11 s.
+- **CI** (`ci`): a clean clone, the gate, the scans, a stack beside the usual one, 22 checks in a
+  browser, the demo; under nine minutes. The hook `pre-push` lets `main` out only with its green
+  verdict.
+- **Assistants.** Rule modules, working modes and the protection of `main` as in the owner's sample;
+  `.codex/` generated from `.claude/`.
 
-**Готово, когда.** Отчёт показывает долю найденных неисправностей, задержку и ложные тревоги на
-эпизодах, которых модель не видела; без сервиса платформа работает как прежде (I7).
+---
+
+### S15 — A simple AI: early fault diagnosis
+
+**Goal.** The name stops being a promise: the platform notices a fault before the PLC has a reason for
+an alarm, and says what it looks like.
+
+**Done when.** A report shows how many faults are found, how soon and with how many false alarms on
+episodes the model never saw; without the service the platform works as before (I7).
 
 **Status.** Done 2026-12-28 (branch `feat/insight-service`):
 
@@ -720,108 +310,52 @@ Secrets, проверка в CI (опционально).
 
 ---
 
-### S16 — Устойчивость установки, защёлка E-Stop, дашборды
+### S17 — The console: workspaces side by side, tiles
 
-**Цель.** Блок ведёт себя как настоящий на любой машине, а защёлка переживает рестарт ПЛК.
+**Goal.** The mechanics of the owner's sample, with a look and code of its own.
 
-**Состав.** Д17 целиком: коэффициенты контуров с запасом по запаздыванию, инерция металла
-пароперегревателя, датчик температуры пара до регулирующего клапана. Интерполяция расширения в
-турбине. Защёлка E-Stop в файле на томе (Q9). Пустые панели Grafana.
+**Contents.** Workspaces on a horizontal ring; tiles on a grid that can be moved, resized, put on a
+shelf and opened full; a map of the workspaces; a command palette; a curtain between two panes;
+settings. Every function of the old console, and the diagnosis of S15. Values and events in the words
+of an operator.
 
-**Готово, когда.** На ровной нагрузке клапаны стоят; задержка команд до четырёх шагов не
-отключает блок; пуск после сброса идёт на полной скорости демо; перезапущенный ПЛК остаётся
-защёлкнутым; `smoke` выполняет запрос каждой панели.
-
-**Status.** Готов 2026-12-28.
-
-- **Пароперегреватель** — две массы металла, до впрыска и после: 255 т стали, 1,5·10⁸ Дж/К,
-  постоянная времени около 100 с каждая на номинальном расходе. Пар выходит с температурой
-  металла, энергия сохраняется. Острый пар измеряется после впрыска и до регулирующего клапана.
-- **Турбина** считает расширение по интерполированным изобарам IAPWS-IF97 без округления:
-  установившаяся точка находится при любой охлаждающей воде, шаг в переходном режиме — 0,4 мс
-  вместо 10.
-- **Контуры ПЛК** настроены с запасом по запаздыванию (усиление за скан 0,3 вместо 1,25–1,9).
-  Набор нагрузки ждёт котёл, пока сторож давления держит клапан: холодный пуск идёт одним
-  плавным подъёмом. Уставка температуры пара на пуске идёт за паром.
-- **Защёлка E-Stop** и её причина лежат в файле на томе `plc_state`; повреждённый файл
-  считается защёлкнутым остановом. Рестарт контейнера ПЛК в останове проверен на стеке.
-- **Grafana**: пять панелей не работали с 2026-09-16 из-за чисел с показателем степени, которых
-  Flux не знает. `smoke` теперь выполняет все 71 запрос дашбордов.
-- **Обход «пуск на 3×» убран** из `demo` и записи README: демо идёт 2 мин 10 с вместо 3 мин 37 с.
-  На 20× с ПЛК, которому оставлено 0,15 ядра, пуск чистый, пик пара 541 °C.
-- **Тесты.** 16 из 18 проверок с запаздыванием команд падали на прежнем коде. Физика 345,
-  ПЛК 330.
+**Done when.** No workspace makes the page scroll from 1024×768 to 1920×1080; the demo runs in a
+browser; Playwright is green.
 
 ---
 
-### S17 — Консоль с горизонтальными столами и плитками
+### S19 — A demo without installation, documentation, version 1.0.0
 
-**Цель.** Механика образца владельца, своё оформление и свой код.
-
-**Состав.** Рабочие столы на горизонтальной ленте, плитки на сетке (перенос, размер, полка,
-фокус), карта столов, палитра команд, шторка между панелями, настройки. Все функции прежней
-консоли и диагностика из S15.
-
-**Готово, когда.** Страница не прокручивается ни на одном столе от 1024×768 до 1920×1080; сценарий
-демо проходит в браузере; Playwright зелёный.
+**Contents.** A build of the console that plays recorded incidents, for GitHub Pages. README,
+architecture, screenshots and GIF from the new console. The criteria of VISION §10 checked. The story
+of the project at the very end, by a separate word of the owner.
 
 ---
 
-### S18 — Стек, оформление кода, правила ИИ-агентов, локальный CI
+### S14 — Kubernetes and Helm (optional, after 1.0)
 
-**Состав.** Python 3.15 и последние версии пакетов, образов и инструментов. Форматтеры, линтеры,
-git-хуки. Правила в одном источнике с генерируемыми зеркалами. CI одной командой на локальном
-компьютере.
-
-**Готово, когда.** `security-scan` без находок, кроме записанных с причиной; полный gate и
-локальный CI зелёные.
-
-**Status.** Готов 2026-12-28 (ветка `chore/stack-and-tooling`):
-
-- **Стек.** Python 3.15, asyncua 3, SQLAlchemy 2.1, FastAPI 0.170; TypeScript 7, Vite 8.4, React
-  Router 8.5; PostgreSQL 18 (новый том `postgresql_18_data`), InfluxDB 2.10, Mosquitto 2.1,
-  Grafana 13.4, Prometheus 3.17, Node 26, Debian trixie. Образы закреплены по digest.
-- **Уязвимости.** Было 102 в lock-файле Python, осталась одна: Pillow, исправления у авторов ещё
-  нет, исключение истекает 2027-03-31. В наших семи образах — ни одной исправимой HIGH или
-  CRITICAL.
-- **Оформление.** Ширина строки 100, ruff с правилами безопасности и сложности, Biome вместо
-  ESLint и Prettier, dprint для документов и конфигураций, buf для контракта. Проверка interlock
-  и маршрут WebSocket разобраны на части без изменения поведения. Точки входа только запускают.
-- **Gate** идёт 2 мин 10 с вместо 8 мин 11 с: независимые шаги рядом, pytest на восьми процессах.
-- **Локальный CI** (`ci`) — 8 мин 52 с: чистый клон, gate, проверка безопасности, свой стек рядом
-  с обычным, 22 проверки в браузере, сканирование образов, демо. Хук `pre-push` не выпускает
-  `main` без его зелёного вердикта.
-- **Ассистенты.** Модули правил, режимы работы и защита `main` — как в образце; `.codex/`
-  генерируется из `.claude/`; появились `GEMINI.md` и инструкции Copilot.
+**Contents.** A Helm chart and a deployment on kind with the same images.
 
 ---
 
-### S19 — Демо без установки, документация, версия 1.0.0
+## 3. Known defects and debt
 
-**Состав.** Сборка консоли, которая проигрывает записанные аварии (для GitHub Pages). README,
-архитектура, скриншоты и GIF с новой консоли. Сверка критериев VISION §10. История проекта — по
-отдельному слову владельца, в самом конце.
-
----
-
-## 3. Известные дефекты и долг
-
-| # | Дефект | Где | Закрывает |
+| # | Defect | Where | Closed in |
 | - | - | - | - |
-| Д1 | ~~Номинальное состояние не равновесно; AUTO не держит номинал~~ (закрыто в S2–S3) | physics-engine, plc-controller | S2, S3 |
-| Д2 | ~~Интеграционные тесты ПЛК и физики идут по реальному времени~~ (закрыто 2026-09-19: все тесты ПЛК на живой установке шагают физику в ногу со сканом — `plc_harness.py`, ни одного ожидания по настенным часам) | `apps/plc-controller/tests` | Д11 |
-| Д3 | ~~ПИД и безопасность в `physics_engine`, импортируются ПЛК~~ (закрыто в S3) | plc-controller | S3 |
-| Д4 | ~~Шлюз импортирует `alert_manager.models`; `create_all` вместо миграций~~ (закрыто в S4) | api-gateway, alert-manager | S4 |
-| Д5 | ~~Аудит не защищён от UPDATE/DELETE на уровне БД~~ (закрыто в S5 триггерами; отдельная роль БД — Д13) | PostgreSQL | S5 |
-| Д6 | ~~В AUTO нагрузкой никто не управляет; уставка температуры не используется~~ (закрыто в S3) | plc-controller | S3 |
-| Д7 | ~~Открытые секреты в Compose и провижининге~~ (закрыто в S1); ~~MQTT без аутентификации~~ (закрыто в S11: учётная запись и ACL на сервис) | infrastructure | S11 |
-| Д8 | ~~Консоль — только каркас, Playwright нет~~ (консоль сделана в S6–S7; Playwright в CI на поднятом стеке — S12) | apps/web, CI | S12 |
-| Д9 | ~~OPC UA только читает, без клапанов, режима и тревог~~ (закрыто в S10) | opcua-server | S10 |
-| Д10 | ~~Логи не структурированы, метрик нет~~ (закрыто в S9: JSON-логи с correlation id, `/metrics` и Prometheus) | все сервисы | S9 |
-| Д11 | ~~Бизнес-логика S2–S5, S8, S10 без тестов~~ (закрыто 2026-09-19 по поручению владельца: тестов Python 367 → 998, покрытие строк сервисов 66,4 % → 97,6 %; консоль 81 → 193 теста Vitest; e2e-клиент OPC UA в `apps/opcua-server/tests`; тесты нашли и исправили три дефекта — преобразование массивов numpy 2 в таблицах пара, неаккуратную остановку gRPC-серверов физики и ПЛК при отмене, `PLCService.StreamCommands`, завершавший каждый вызов кодом UNKNOWN) | physics-engine, plc-controller, alert-manager, api-gateway, historian, opcua-server, web | закрыто |
-| Д12 | ~~Схема OpenAPI не закоммичена и не проверяется в gate~~ (закрыто в S6: `shared/openapi/api-gateway.json`, типы консоли из неё, `generate-openapi --check` в gate) | api-gateway, scripts | S6 |
-| Д13 | ~~Шлюз и alert-manager подключаются к PostgreSQL владельцем таблиц~~ (закрыто в S11: роли `cogniboiler_gateway` и `cogniboiler_alarms`, миграция 0004) | PostgreSQL, compose | S11 |
-| Д14 | ~~OPC UA без политики безопасности~~ (закрыто в S11: сертификат, Basic256Sha256, открытый пароль отклоняется); сертификаты клиентов принимаются без списка доверия | opcua-server | S11 |
-| Д15 | ~~Выбросы не сходятся с топливом; КПД нетто растёт на частичной нагрузке~~ (закрыто 2026-09-18: топливо описано как природный газ с инертами — стехиометрический воздух 14,44 кг/кг, CO2 2,343 кг/кг (55,8 г/МДж), средний cp дымовых газов 1300 Дж/(кг·К) при сохранённом произведении расход×cp; NOx не менялся: он и был привязан к температуре зоны факела, которую подаёт модель (выход топки + 300 K, 1700 K в номинале → 45 ppmv); клапан турбины дросселирует по Стодоле и КПД цилиндра падает на частичной нагрузке, удельный расход 9803 → минимум 9781 при 275 МВт → 9994 кДж/кВт·ч при 180 МВт) | physics-engine | закрыто в S2 (правка 2026-09-18) |
-| Д16 | Ограничение попыток входа хранится в процессе шлюза: при нескольких воркерах или репликах счётчики раздельные | api-gateway | при масштабировании шлюза |
-| Д17 | ~~Пароперегреватель при малом расходе пара ведёт себя нефизично, повторный пуск после отключения неустойчив~~ (закрыто 2026-12-28 в S16: металл пароперегревателя с теплоёмкостью, датчик острого пара до клапана, коэффициенты контуров с запасом по запаздыванию; `test_plc_dead_time.py`, `test_superheater.py`) | physics-engine, plc-controller | S16 |
+| D1 | The nominal state was not in balance; AUTO did not hold it | physics-engine, plc-controller | S2, S3 |
+| D2 | Integration tests ran on real time | `apps/plc-controller/tests` | 2026-09-19: the plant steps with the scan |
+| D3 | Control and safety lived in `physics_engine` | plc-controller | S3 |
+| D4 | The gateway imported `alert_manager.models`; `create_all` instead of migrations | api-gateway, alert-manager | S4 |
+| D5 | The audit log was not protected in the database | PostgreSQL | S5 |
+| D6 | Nobody controlled the load in AUTO | plc-controller | S3 |
+| D7 | Secrets in Compose; MQTT without authentication | infrastructure | S1, S11 |
+| D8 | No console, no Playwright | apps/web, CI | S6, S7, S12 |
+| D9 | OPC UA without valves, PLC mode, alarms and methods | opcua-server | S10 |
+| D10 | Unstructured logs, no metrics | every service | S9 |
+| D11 | The logic of S2 to S5, S8 and S10 without tests | every service, web | 2026-09-19: 367 → 998 tests |
+| D12 | The OpenAPI contract was neither committed nor checked | api-gateway, scripts | S6 |
+| D13 | Services connected to PostgreSQL as the owner of the tables | PostgreSQL, Compose | S11 |
+| D14 | OPC UA without a security policy. Client certificates are still accepted without a trust list | opcua-server | S11 |
+| D15 | Emissions did not match the fuel; efficiency rose at part load | physics-engine | 2026-09-18 |
+| D16 | **Open.** Sign-in throttling lives in one gateway process: several workers would count apart | api-gateway | when the gateway is scaled |
+| D17 | The superheater at low steam flow, an unstable restart after a trip | physics-engine, plc-controller | S16 |

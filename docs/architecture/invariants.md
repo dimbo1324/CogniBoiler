@@ -13,7 +13,9 @@ that it treats as truth.
 **Why.** Two writers of one plant produce states no real plant can reach, and every trend,
 alarm and audit entry downstream becomes untrustworthy.
 
-**Enforced by.** Service boundaries and review (`docs/architecture/service-boundaries.md`).
+**Enforced by.** Service boundaries and review (`docs/architecture/service-boundaries.md`); in the
+Compose stack only plc-controller, the gateway, the broker and Prometheus share a network with
+physics-engine, and `stack check` holds the model to it.
 
 ## I2. Actuators are reached only through the PLC
 
@@ -24,7 +26,9 @@ latched. The gateway never calls `PhysicsService.ApplyControlCommand`.
 **Why.** It is what makes the safety layer mean anything: a second path to the actuators is
 a path around the interlocks.
 
-**Enforced by.** The gateway only holds a PLC command client; review of any new client of
+**Enforced by.** The gateway only holds a PLC command client, and
+`apps/api-gateway/tests/test_boundaries.py` fails when its code names the actuator RPC; the Compose
+networks keep the other services away from `PhysicsService`; review of any new client of
 `ApplyControlCommand`.
 
 ## I3. Interlocks and the E-Stop latch cannot be disabled
@@ -64,7 +68,8 @@ git is rotated, not merely deleted.
 **Why.** Git history is permanent and public repositories are scraped for keys within
 minutes.
 
-**Enforced by.** `.gitignore` (`.env`, `certs/*.pem`, `certs/*.key`) and review. The dev
+**Enforced by.** `.gitignore` (`.env`, `certs/*.pem`, `certs/*.key`), the `pre-commit` hook that
+refuses private keys, and `security-scan`, which searches the whole history with every `ci`. The dev
 JWT keys once committed to the `helper` branch are considered compromised and unused.
 
 ## I6. Contracts change additively
@@ -76,8 +81,10 @@ changes in the same task; database schema changes go through Alembic migrations.
 **Why.** Services are deployed and restarted independently; a consumer one version behind
 must keep working.
 
-**Enforced by.** `generate-proto --check` in the quality gate keeps stubs and `.proto` in
-step; the rest by review (`contract-change` skill).
+**Enforced by.** `generate-proto --check` in the quality gate keeps stubs and `.proto` in step and
+compares the contract with `main`: a field that is renumbered, retyped or removed fails it.
+`generate-openapi --check` does the same for the REST schema and the console's types. Review for the
+rest (`contract-change` skill).
 
 ## I7. AI is optional
 
@@ -110,10 +117,9 @@ SQLite in memory, and in-process gRPC servers on port 0.
 **Why.** A test suite that needs a running stack is not run, and a test that depends on
 machine speed is not trusted.
 
-**Enforced by.** The quality gate runs the suites without starting any service. The plant
-is a deterministic simulator that tests can step directly; the AUTO hold test steps it in
-lockstep with the PLC scan, and the remaining PLC integration tests still run it in-process
-against the wall clock at high speed, which is the remaining gap to close (debt Д2).
+**Enforced by.** The quality gate runs the suites without starting any service. The plant is a
+deterministic simulator that tests can step directly, and every PLC test on a live plant steps it in
+lockstep with the PLC scan (`apps/plc-controller/tests/plc_harness.py`).
 
 ## I10. The audit log is append-only
 
@@ -128,7 +134,8 @@ on `UPDATE`, `DELETE` and, on PostgreSQL, `TRUNCATE`; the gateway only inserts, 
 insert is logged with the whole record instead of being dropped. The gateway connects as
 `cogniboiler_gateway` (migration `0004_application_roles`), which may only `SELECT` and
 `INSERT` on `audit_log` and owns no table, so it can neither change a row nor disable the
-triggers; only the migration job connects as the owner.
+triggers; only the migration job connects as the owner. `smoke` proves both on the running
+database.
 
 ## I11. Every write from a protocol edge goes through the gateway
 
@@ -142,6 +149,7 @@ forgotten. Reads may be projected freely; actions must be attributable to a pers
 gateway knows.
 
 **Enforced by.** `opcua-server` holds no command client: its gRPC clients only read status
-and alarms, and its methods call the gateway with the session user's token (decision
-2026-09-16). Any new edge service is reviewed against this entry before it gains a write
+and alarms, its methods call the gateway with the session user's token (decision 2026-09-16), and
+`apps/opcua-server/tests/test_opcua_boundaries.py` fails when its code names a command RPC. Any new
+edge service is reviewed against this entry before it gains a write
 path.

@@ -1,454 +1,418 @@
 ================================================================================
- CogniBoiler — видение проекта до логического завершения (версия 1.0, без ИИ)
+ CogniBoiler - the project brought to its logical end (version 1.0)
 ================================================================================
 
-Статус документа : принято как рабочее видение, 2026-09-14T15:30:00-03:00
-Аудитория        : владелец проекта и ИИ-агенты, которые его строят (внутренний)
-Связанные файлы  : docs/__arch__/ROADMAP.md      — этапы, порядок, статусы
-                   docs/__arch__/open-questions.md — решения владельца
-                   docs/architecture/overview.md  — что реально есть в коде
-                   docs/architecture/invariants.md — что нельзя ломать
-Меняется         : только при изменении замысла продукта, по согласию владельца
+Status      : working vision since 2026-09-14T15:30:00-03:00; revised 2026-12-28, when
+              the owner decided how the project ends (open-questions.md)
+Audience    : the owner and the AI agents who build the project (internal)
+See also    : docs/__arch__/ROADMAP.md          - stages, order, status
+              docs/__arch__/open-questions.md   - decisions of the owner
+              docs/architecture/overview.md     - what is really in the code
+              docs/architecture/invariants.md   - what must never break
+Changes     : only when the intent of the product changes, by agreement with the owner
 
 --------------------------------------------------------------------------------
- 0. Суть в пяти строках
+ 0. The essence in six lines
 --------------------------------------------------------------------------------
 
-CogniBoiler 1.0 — это цифровой двойник энергоблока 300 МВт (котёл, турбина,
-виртуальный ПЛК), который поднимается одной командой на одном компьютере и
-показывается за пять минут: оператор входит в веб-консоль, видит живую мнемосхему,
-меняет нагрузку, провоцирует аварию, получает сигнализацию, квитирует её, а инженер
-смотрит историю в Grafana и журнал аудита. Всё это — без ИИ. ИИ позже подключается
-к уже готовым данным и точкам расширения, ничего не переделывая.
+CogniBoiler 1.0 is a digital twin of a 300 MW power unit (boiler, turbine, virtual
+PLC) that starts with one command on one computer and shows itself in five minutes.
+An operator signs in to the web console, sees the live mimic, changes the load and
+hears from an early diagnosis that something is quietly going wrong; then a pump
+fails, alarms come, the unit trips, the alarms are acknowledged and the unit returns
+to load. An engineer looks at the history in Grafana and at the audit log. A small AI
+part gives advice; nothing in the platform depends on it.
 
 --------------------------------------------------------------------------------
- 1. Зачем это нужно и кому показываем
+ 1. What it is for, and who looks at it
 --------------------------------------------------------------------------------
 
-Проект — портфолио. Зритель: технический интервьюер или руководитель, которому
-нужно за короткое время убедиться, что автор умеет строить промышленное ПО целиком,
-а не отдельный скрипт. Он должен увидеть:
+The project is a portfolio piece. Its viewer is a technical interviewer or a manager
+who has little time to see that the author can build industrial software as a whole
+and not one script. They should see:
 
-  * живую систему, а не слайды: запуск, данные в реальном времени, реакцию на действия;
-  * настоящие промышленные протоколы (MQTT, gRPC, OPC UA) и понятные границы сервисов;
-  * безопасность как часть продукта: роли, аудит, секреты вне репозитория;
-  * инженерную культуру: тесты, единый quality gate, CI, воспроизводимая сборка,
-    документация, дисциплина контрактов;
-  * физически осмысленное поведение: давление, уровень, температура и мощность ведут
-    себя как у настоящего котла, а регуляторы действительно регулируют.
+  * a living system, not slides: start-up, live data, a reaction to every action;
+  * real industrial protocols (MQTT, gRPC, OPC UA) and clear service boundaries;
+  * security as a part of the product: roles, audit, secrets outside the repository;
+  * engineering culture: tests, one quality gate, CI, a reproducible build,
+    documentation, discipline about contracts;
+  * physically sensible behaviour: pressure, level, temperature and power behave as
+    in a real boiler, and the controllers really control.
 
-Отсюда главный критерий приоритетов: всё, что делает демо убедительнее и надёжнее,
-идёт раньше того, что только расширяет список технологий.
-
---------------------------------------------------------------------------------
- 2. Границы версии 1.0
---------------------------------------------------------------------------------
-
-ВХОДИТ:
-  * физическая модель котла и турбины с равновесной рабочей точкой, сценариями и
-    внедрением неисправностей;
-  * виртуальный ПЛК — единственный путь управления: режимы AUTO/MANUAL/ESTOP, каскадные
-    ПИД-регуляторы, следование за нагрузкой, блокировки и защёлка аварийного останова;
-  * аварийная сигнализация с жизненным циклом (возникла → квитирована → вернулась в
-    норму), историей и уведомлением консоли;
-  * историк на InfluxDB с агрегированием и расчётными показателями (КПД, удельный
-    расход тепла, выбросы CO2/NOx);
-  * API-шлюз: аутентификация, роли, аудит, REST, WebSocket, OpenAPI;
-  * PostgreSQL со схемой только через миграции;
-  * веб-консоль оператора (главный новый компонент);
-  * Grafana для инженера, метрики сервисов и структурированные логи;
-  * OPC UA-сервер для внешних SCADA-клиентов;
-  * сборка образов, Docker Compose, CI с e2e-проверкой, выпуск по тегу;
-  * сценарий демонстрации и внешняя документация.
-
-НЕ ВХОДИТ (явно):
-  * ИИ-модели и сервис ai-predictor (отложено решением владельца 2026-09-14);
-  * подключение к реальному оборудованию, DCS/SCADA заказчика;
-  * несколько энергоблоков и станция целиком;
-  * промышленная эксплуатация в облаке, высокая доступность, мульти-арендность;
-  * соответствие NERC CIP / IEC 62443 как сертифицируемый результат (соблюдаем дух:
-    роли, аудит, сегментация — но без сертификации).
-
-ОПЦИОНАЛЬНО (делаем, если остаётся время, и только после 1.0-ядра):
-  * Kubernetes/Helm на kind или minikube;
-  * mTLS между сервисами, OPC UA с политикой безопасности Basic256Sha256;
-  * трассировка OpenTelemetry, Loki для логов;
-  * 3D/WebGL-визуализация.
+Hence the main rule of priority: whatever makes the demo more convincing and more
+reliable comes before whatever only makes the list of technologies longer.
 
 --------------------------------------------------------------------------------
- 3. Отправная точка: что есть на 2026-09-14
+ 2. Scope of version 1.0
 --------------------------------------------------------------------------------
 
-Факт по коду после слияния ветки helper (подробно — docs/architecture/overview.md):
+IN:
+  * a physical model of boiler and turbine with an operating point in balance,
+    scenarios, faults to inject and instruments that scatter like real ones;
+  * a virtual PLC, the only way to control: AUTO, MANUAL and ESTOP, coordinated
+    control, load following, interlocks and an emergency-stop latch;
+  * alarms with a lifecycle (raised, acknowledged, back to normal), a history and a
+    signal in the console;
+  * an early fault diagnosis that explains itself and only advises (stage S15);
+  * a historian on InfluxDB with aggregation and calculated figures (efficiency, heat
+    rate, CO2 and NOx);
+  * an API gateway: authentication, roles, audit, REST, WebSocket, OpenAPI;
+  * PostgreSQL with a schema that changes only through migrations;
+  * the operator's web console: workspaces side by side, made of tiles (stage S17);
+  * Grafana for the engineer, metrics of every service, structured logs;
+  * an OPC UA server for external SCADA clients;
+  * images, Docker Compose, CI with an end-to-end check on the developer's computer,
+    a release by tag;
+  * a demo that plays itself, a recorded demo that needs no installation (stage S19),
+    and external documentation.
 
-РАБОТАЕТ
-  * physics-engine: модель котла (ОДУ, IAPWS-таблицы воды и пара), турбина,
-    конденсатор, выбросы, износ оборудования (последние три — пока отдельные модели,
-    не встроены в живой цикл); живой runtime с шагом в отдельном потоке;
-    gRPC PhysicsService (состояние, поток состояния, приём команд); публикация
-    телеметрии в MQTT (protobuf).
-  * plc-controller: gRPC PLCService, проверка команд, уставки, контур AUTO,
-    блокировки и E-Stop, публикация тревог в MQTT.
-  * historian: MQTT → InfluxDB пакетами.
-  * alert-manager: MQTT alerts/# → таблица alarm_events в PostgreSQL.
-  * opcua-server: адресное пространство котла и турбины, только чтение.
-  * api-gateway: JWT RS256, роли viewer < operator < engineer < admin, вход/обновление/
-    выход с чёрным списком refresh-токенов, статус, команды, уставки, сброс E-Stop,
-    история из InfluxDB, тревоги, журнал аудита, WebSocket-поток.
-  * docker-compose со всеми сервисами, Grafana с одним дашбордом.
-  * Инфраструктура разработки: Python 3.14, uv workspace, единый quality gate,
-    оркестратор скриптов, правила для ИИ-агентов, 350+ тестов.
+NOT IN, explicitly:
+  * a connection to real equipment or to anybody's DCS or SCADA;
+  * several units, or a whole power station;
+  * industrial operation in a cloud, high availability, multi-tenancy;
+  * NERC CIP or IEC 62443 as a certified result (the spirit is kept: roles, audit,
+    segmentation; certification is not).
 
-ИЗВЕСТНЫЕ ДЕФЕКТЫ И ДОЛГ (важно для порядка этапов)
-  Д1. Номинальное состояние котла не равновесно при номинальных клапанах: без
-      регулирования давление падает со 140 до ~20 бар за две минуты. Контур AUTO
-      не удерживает номинал; тест помечен xfail(strict). Это главный риск демо:
-      без живой, устойчивой физики всё остальное выглядит бутафорией.
-  Д2. Результат интеграционного теста AUTO зависит от скорости процессора (реальное
-      время вместо виртуального).
-  Д3. ПИД и логика безопасности физически лежат в physics_engine и импортируются
-      ПЛК — нарушение границ сервисов.
-  Д4. api-gateway импортирует модели alert_manager; alert-manager создаёт таблицу через
-      create_all, а не миграцией; две точки владения одной схемой.
-  Д5. Журнал аудита «неизменяемый» только на словах: на уровне БД UPDATE/DELETE не
-      запрещены.
-  Д6. Паропровод AUTO: клапан пара удерживается, нагрузкой никто не управляет, уставка
-      температуры фактически не используется.
-  Д7. Секреты в docker-compose.yml и Grafana-провижининге заданы открытым текстом;
-      MQTT без аутентификации.
-  Д8. Нет веб-консоли, нет e2e-проверки стека, CI не запускает gate.
-  Д9. OPC UA только читает и не показывает клапаны, режим ПЛК и тревоги.
-  Д10. Логи — plain text, метрик сервисов нет.
+OPTIONAL, only after 1.0:
+  * Kubernetes and Helm on kind or minikube;
+  * mutual TLS between services;
+  * tracing with OpenTelemetry, Loki for logs;
+  * a 3D view.
 
 --------------------------------------------------------------------------------
- 4. Целевая архитектура 1.0
+ 3. Where it started: 2026-09-14
 --------------------------------------------------------------------------------
 
-                         Браузер (оператор, инженер, админ)
-                                       │ HTTPS (демо: HTTP на localhost)
-                              ┌────────▼────────┐
-                              │  web (nginx)    │  статика консоли + reverse proxy
-                              └────────┬────────┘  /api /auth /ws → api-gateway
-                                       │
-                              ┌────────▼────────┐        ┌──────────────┐
-                              │  api-gateway    │───────▶│ PostgreSQL   │ пользователи,
-                              │ JWT·RBAC·аудит  │        │ (Alembic)    │ аудит, тревоги,
-                              └──┬─────┬─────┬──┘        └──────▲───────┘ сценарии
-                     gRPC        │     │     │  gRPC            │
-              ┌──────────────────┘     │     └─────────┐        │
-       ┌──────▼───────┐  gRPC   ┌──────▼──────┐  ┌──────▼───────┴┐
-       │ plc-controller│───────▶│physics-engine│  │ alert-manager │ жизненный цикл
-       │ ПИД·блокировки│        │ модель·runtime│ │ AlarmService  │ тревог
-       └──────┬───────┘        └──────┬───────┘  └──────▲────────┘
-              │ alerts/*, plc/*         │ sensors/*        │ alerts/*
-              └────────────┬────────────┘                  │
-                    ┌──────▼──────────────────────────────┴─┐
-                    │         Mosquitto (MQTT 5)             │
-                    └──────┬──────────────────────┬──────────┘
-                    ┌──────▼──────┐        ┌──────▼──────┐
-                    │  historian  │        │ opcua-server│ ◀── внешние OPC UA клиенты
-                    └──────┬──────┘        └─────────────┘
-                    ┌──────▼──────┐        ┌─────────────┐
-                    │  InfluxDB 2 │◀───────│   Grafana   │ ◀── Prometheus (метрики
-                    └─────────────┘        └─────────────┘     всех сервисов)
+The services existed, and so did ten defects that decided the order of the stages.
+All of them are closed; the roadmap says where.
 
-Принципы, которые не меняются (фиксируются в invariants.md):
-  * physics-engine — единственный владелец состояния процесса;
-  * к исполнительным механизмам ведёт только plc-controller;
-  * браузер общается только со шлюзом;
-  * единицы СИ и время UTC в миллисекундах во всех контрактах;
-  * ИИ — необязательный слой: без него всё запускается и проходит тесты.
+  D1.  The nominal state of the boiler was not in balance: without control the
+       pressure fell from 140 to about 20 bar in two minutes. The main risk of the
+       demo: without stable physics everything else looks like a stage set.
+  D2.  The result of the AUTO integration test depended on the speed of the computer.
+  D3.  The controllers and the safety logic lay in physics_engine, and the PLC
+       imported them.
+  D4.  The gateway imported the models of alert-manager, which made its table by
+       itself: two owners of one schema.
+  D5.  The audit log was append-only in words only.
+  D6.  Nobody controlled the load, and the steam temperature target did nothing.
+  D7.  Secrets stood in plain text in docker-compose.yml and Grafana; MQTT let
+       anybody in.
+  D8.  No web console, no end-to-end check, no gate in CI.
+  D9.  OPC UA was read-only and showed neither valves nor the PLC nor alarms.
+  D10. Logs were plain text, and no service had metrics.
+
+Defects found later (D11 to D17) are in the roadmap as well.
 
 --------------------------------------------------------------------------------
- 5. Требования по подсистемам
+ 4. The architecture of 1.0
 --------------------------------------------------------------------------------
 
-5.1 Физическая модель (physics-engine)
+                          Browser (operator, engineer, admin)
+                                       | HTTP on localhost, or HTTPS
+                              +--------v--------+
+                              |   web (nginx)   |  the console, and a proxy:
+                              +--------+--------+  /api /auth /ws -> api-gateway
+                                       |
+                              +--------v--------+        +--------------+
+                              |   api-gateway   |------->|  PostgreSQL  | users, audit,
+                              | JWT, roles, audit        |  (Alembic)   | alarms, scenario
+                              +--+-----+-----+--+        +------^-------+ runs
+                      gRPC       |     |     |  gRPC            |
+              +------------------+     |     +---------+        |
+       +------v---------+  gRPC +------v---------+  +--v--------+-----+
+       | plc-controller |------>| physics-engine |  |  alert-manager  | alarm
+       | control, safety|       | model, runtime |  |  AlarmService   | lifecycle
+       +------+---------+       +------+---------+  +--^--------------+
+              | alerts/*, plc/events   | sensors/*     | alerts/*
+              +------------+-----------+---------------+
+                    +------v---------------------------------+
+                    |            Mosquitto (MQTT)            |
+                    +--+---------------+----------------+----+
+                +------v------+ +------v-------+ +------v------+
+                |  historian  | | opcua-server | |   insight   | advice only,
+                +------+------+ +--------------+ +-------------+ optional
+                +------v------+        ^
+                |  InfluxDB 2 |        | external OPC UA clients
+                +------^------+
+                +------+------+
+                |   Grafana   | <-- Prometheus (metrics of every service)
+                +-------------+
 
-  Цель: устойчивое, правдоподобное и воспроизводимое поведение.
+Principles that do not change (they are kept in invariants.md):
+  * physics-engine is the only owner of process state;
+  * only plc-controller leads to an actuator;
+  * the browser talks only to the gateway;
+  * SI units and UTC milliseconds in every contract;
+  * AI is an optional layer: without it everything starts and passes its tests.
 
-  * Равновесная номинальная точка (устраняет Д1): при номинальных положениях клапанов
-    и номинальной нагрузке параметры стоят на месте; отклонения — только от действий
-    или неисправностей. Проверяется тестом разомкнутого контура на 30 мин модельного
-    времени.
-  * Виртуальное время (устраняет Д2): runtime умеет шагать детерминированно по
-    команде (step N) без sleep; интеграционные тесты используют только его.
-  * Встраивание конденсатора, выбросов и износа в живой цикл: противодавление турбины
-    из модели конденсатора, выбросы и индекс здоровья оборудования — в состоянии и в
-    телеметрии (новые поля protobuf, добавлением).
-  * Управление симуляцией через gRPC: пауза, продолжить, скорость 1–50×, сброс в
-    сценарий, текущий сценарий и модельное время.
-  * Сценарии: холодный пуск, горячий пуск, изменение нагрузки 60 → 100 %, останов.
-  * Внедрение неисправностей с метками (важно и для будущего ИИ): загрязнение горелки
-    (падение КПД сгорания), утечка пара, отказ питательного насоса, заедание клапана,
-    дрейф и отказ датчика (качество BAD/UNCERTAIN). Каждая активная неисправность
-    видна в состоянии как метка — позже это готовая разметка для обучения.
-  * Качество сигналов: поле quality в телеметрии реально меняется при отказе датчика.
+--------------------------------------------------------------------------------
+ 5. Requirements by subsystem
+--------------------------------------------------------------------------------
 
-5.2 Виртуальный ПЛК (plc-controller)
+5.1 The physical model (physics-engine)
 
-  * Перенос ПИД-регуляторов и логики безопасности из physics_engine в plc_controller
-    (устраняет Д3). physics-engine больше не знает, как им управляют.
-  * Следование за нагрузкой (устраняет Д6): оператор задаёт мощность в МВт;
-    мастер-контур мощности формирует уставку давления/положение клапана пара;
-    контуры давления (топливо), уровня (питательная вода, трёхимпульсная схема) и
-    температуры пара (впрыск пароохладителя — новый исполнительный механизм).
-  * Режимы: AUTO (всё на регуляторах), MANUAL (оператор задаёт клапаны), ESTOP
-    (защёлка); безударный переход AUTO ↔ MANUAL.
-  * Блокировки: давление, уровень, температура, скорость изменения давления, запрет
-    топлива при низком уровне; пороги — константы кода с тестами, не настройки.
-  * Сброс E-Stop: только engineer и выше, только при устранённой причине, с аудитом.
-  * События ПЛК в MQTT: смена режима, срабатывание блокировки, сброс — для аудита и
-    консоли.
-  * Ограничение скорости изменения уставок (ramp), чтобы оператор не мог «уронить»
-    блок резким скачком.
+  Goal: stable, plausible and repeatable behaviour.
 
-5.3 Аварийная сигнализация (alert-manager)
+  * A nominal point in balance: at nominal valves and load the unit stands still, and
+    only actions and faults move it. Checked open-loop over 30 minutes of plant time.
+  * Virtual time: the runtime steps deterministically on command, without sleeping;
+    integration tests use nothing else.
+  * Condenser, emissions and wear run in the live loop: the turbine's back-pressure
+    comes from the condenser model; emissions and health are in the state.
+  * Control of the simulation: pause, resume, speed 0.1 to 50 times real time, single
+    steps, loading a scenario.
+  * Scenarios: nominal, part and full load, hot and cold start, a feedwater pump
+    drill.
+  * Faults with labels: burner fouling, steam leak, feedwater pump failure, a stuck
+    valve, a drifting and a failed instrument.
+  * Instruments scatter within the class of an industrial transmitter, and their
+    quality changes when they drift or fail.
 
-  Упрощённая модель по мотивам ISA-18.2 — понятна интервьюеру, реализуема за этап.
-  * Состояния: ACTIVE_UNACK → ACTIVE_ACK → CLEARED (возврат в норму) и
-    CLEARED_UNACK (вернулась в норму, но не квитирована).
-  * Приоритеты: warning, critical; дедупликация по (параметр, уровень);
-    подавление дребезга (гистерезис/задержка).
-  * alert-manager — единственный владелец таблиц тревог; gRPC AlarmService: список
-    активных, история с фильтрами, квитирование (с автором). Шлюз перестаёт
-    импортировать модели alert_manager (устраняет Д4).
-  * Изменения состояния тревог публикуются в MQTT и доходят до консоли по WebSocket.
+5.2 The virtual PLC (plc-controller)
 
-5.4 Историк и расчётные показатели (historian + InfluxDB)
+  * Control and safety live in the PLC; physics-engine does not know how it is
+    controlled.
+  * Load following: the operator sets megawatts. The turbine master holds the power,
+    the boiler master the pressure, a three-element loop the drum level, the spray the
+    steam temperature.
+  * Modes: AUTO (everything on the controllers), MANUAL (the operator sets the
+    valves), ESTOP (latched); AUTO and MANUAL change without a bump.
+  * Interlocks on pressure, level, temperatures, rate of pressure change, and a fuel
+    permissive on the drum level. Thresholds are constants of the code with tests, not
+    settings.
+  * An E-Stop is reset by an engineer, only when its cause is gone, with an audit
+    record. A restarted PLC remembers a latched trip.
+  * Events on MQTT: mode changes, trips, resets.
+  * Targets ramp, so nobody can knock the unit over with one jump.
 
-  * Сырые данные 1–10 Гц хранятся 7 дней; задачи InfluxDB агрегируют в 1-минутные
-    средние/мин/макс и хранят 90 дней.
-  * Расчётные показатели (KPI): КПД котла, удельный расход тепла турбоустановки,
-    интенсивность CO2 (кг/МВт·ч), NOx (ppm), индекс здоровья оборудования.
-  * Запросы истории выбирают разрешение автоматически по длине интервала и всегда
-    ограничены по времени и числу точек.
-  * Метки сценария и активных неисправностей пишутся рядом с данными — задел для ИИ.
+5.3 Alarms (alert-manager)
 
-5.5 API-шлюз (api-gateway)
+  A simplified ISA-18.2: clear to an interviewer.
+  * States: ACTIVE_UNACK, ACTIVE_ACK, CLEARED_UNACK (back to normal, nobody has seen
+    it) and CLEARED.
+  * Priorities warning and critical; one open alarm per condition; no chatter.
+  * alert-manager is the only owner of the alarm tables. AlarmService lists, searches
+    and acknowledges, with the name of the person.
+  * Changes go to MQTT and reach the console over the WebSocket.
 
-  * REST /api/v1: статус установки, статус ПЛК, уставки, команды (клапаны, нагрузка,
-    режим, сброс E-Stop), управление симуляцией (сценарий, неисправность, скорость —
-    engineer), история и KPI, тревоги (список, история, квитирование), аудит (admin,
-    фильтры и постраничность), пользователи (admin: создать, роль, заблокировать),
-    сведения о сервисах (health агрегированно).
-  * Аутентификация: access-токен 15 мин в памяти клиента; refresh-токен 7 дней с
-    ротацией при каждом обновлении и отзывом всей цепочки при повторном использовании;
-    способ хранения refresh в браузере — открытый вопрос Q1 (кандидат: httpOnly
-    SameSite=Strict cookie, выдаётся тем же origin через nginx).
-  * Ограничение частоты попыток входа; одинаковый ответ для неизвестного пользователя
-    и неверного пароля.
-  * WebSocket /ws: подписки по каналам telemetry, plc, alarms; сервер шлёт снимки не
-    чаще заданной частоты; токен проверяется при подключении и при истечении.
-  * Ошибки в формате Problem Details (RFC 9457), единые коды.
-  * Аудит: каждая мутация и каждый вход/выход; хэш тела, не тело; журнал
-    неизменяемый на уровне БД (устраняет Д5).
-  * Контракт OpenAPI фиксируется и проверяется в gate (сгенерированные TypeScript-типы
-    для консоли не должны расходиться со схемой).
-  * /health (жив) и /ready (готов: БД и upstream-сервисы доступны).
+5.4 The historian and calculated figures (historian, InfluxDB)
 
-5.6 База данных (PostgreSQL)
+  * Raw data for 7 days, one-minute aggregates for 90.
+  * Boiler efficiency, heat rate, CO2 per unit of electricity, NOx, health index.
+  * A history query picks its resolution by the length of the range, and is always
+    bounded in time and points.
+  * Scenario and fault labels are written beside the data, and so are the findings of
+    the diagnosis.
 
-  * Одна цепочка миграций Alembic на всю схему; применяется отдельным одноразовым
-    сервисом migrate в Compose до старта остальных. Кто владеет пакетом миграций —
-    открытый вопрос Q2 (кандидат: оставить в api-gateway, alert-manager только пишет
-    в свои таблицы и не вызывает create_all).
-  * Таблицы 1.0: users, roles, user_roles, refresh_tokens (вместо чёрного списка —
-    с семейством и отзывом), audit_log (append-only: триггер запрещает UPDATE/DELETE,
-    у роли приложения нет прав на изменение), alarm_events + alarm_transitions,
-    scenario_runs (кто и когда запускал сценарий/неисправность), shift_notes
-    (опционально: журнал смены оператора).
-  * Демо-пользователи создаются сидом только в режиме разработки, пароли — из .env.
-  * Скрипты резервного копирования и восстановления PostgreSQL и InfluxDB для стенда.
+5.5 The API gateway (api-gateway)
 
-5.7 Веб-консоль оператора (apps/web)
+  * REST /api/v1: plant and PLC state, targets, commands (valves, load, mode, E-Stop
+    reset), the simulation (engineer), history and figures, alarms, the diagnosis,
+    audit (admin), users (admin), the state of the platform.
+  * Access tokens of 15 minutes in the client's memory; a refresh token of 7 days in
+    an httpOnly SameSite=Strict cookie, exchanged at every refresh, the whole session
+    closed when a used one comes back.
+  * Sign-in attempts are throttled; an unknown user and a wrong password get the same
+    answer.
+  * WebSocket /ws with the channels telemetry, plc, alarms and insights; snapshots at
+    most at the rate asked for; the token checked on connect and on expiry.
+  * Errors as Problem Details (RFC 9457) with stable codes.
+  * Audit: every change and every sign-in; a digest of the body, never the body; a log
+    the database itself refuses to rewrite.
+  * The OpenAPI contract is committed and checked; the console's types come from it.
+  * /health (alive) and /ready (the database and the upstream services answer).
 
-  Технологии: React + TypeScript (strict) + Vite, pnpm; TanStack Query для серверного
-  состояния; маршрутизация React Router; графики — uPlot (быстро на потоке 10 Гц;
-  окончательно — Q3); Vitest + Testing Library для модулей и компонентов; Playwright для
-  e2e против поднятого стека. Прод-сборка — статика в контейнере nginx, тот же origin,
-  что и API (нет CORS, возможны httpOnly cookie).
+5.6 The database (PostgreSQL)
 
-  Экраны (в порядке ценности для демо):
-  1. Вход. Ошибки без утечки информации; выход; истечение сессии.
-  2. Обзор (мнемосхема). SVG-схема: барабан, топка, турбина, генератор, конденсатор;
-     живые значения (бар, °C, т/ч, МВт), положения клапанов, режим ПЛК, признак E-Stop,
-     активные тревоги поверх схемы. Обновление по WebSocket.
-  3. Тренды. Выбор параметров, диапазон времени (live, 15 мин, 1 ч, 24 ч), совмещение
-     живого потока и истории, KPI.
-  4. Тревоги. Активные с квитированием, история с фильтрами, звук/мигание для
-     неквитированных critical.
-  5. Управление. Нагрузка (МВт), уставки, режим AUTO/MANUAL, ручные клапаны, сброс
-     E-Stop — всё с подтверждением, недоступное роли скрыто (а шлюз всё равно
-     проверяет). Панель инженера: сценарии, неисправности, скорость симуляции.
-  6. Аудит (admin): таблица с фильтрами и постраничностью.
-  7. Пользователи (admin): создание, роль, блокировка.
-  8. Состояние платформы: здоровье сервисов, задержка телеметрии.
+  * One chain of Alembic migrations, applied by a one-shot service before the others
+    start. It lives in api-gateway; alert-manager owns its data, not the chain.
+  * users, roles, sessions, refresh tokens, audit_log, alarm_events,
+    alarm_transitions, scenario_runs.
+  * Demo users are seeded for local development only, their passwords come from .env.
+  * Backup and restore of PostgreSQL and InfluxDB with one command each.
 
-  Правила: единицы переводятся в одном модуле представления с тестами; вся бизнес-
-  логика — на сервере; интерфейс минималистичный и функциональный, одна светлая и
-  одна тёмная тема, адаптив до планшета (демо на ноутбуке и проекторе).
+5.7 The operator's console (apps/web)
+
+  React and TypeScript in strict mode, Vite, TanStack Query for the state of the
+  server, uPlot for trends; Vitest for units, Playwright against a running stack. Static
+  files in nginx, one origin with the API.
+
+  The page fills the window and never scrolls. There is no menu of pages: workspaces
+  lie side by side on a ring, and one slides to the next with an arrow, a digit, the
+  wheel, a swipe or the dock. A workspace is a board of tiles that can be moved,
+  resized, put on a shelf and opened full. A map shows every workspace at once; a
+  command palette reaches every action from the keyboard.
+
+  What the workspaces hold:
+  * the overview: the mimic (drum, furnace, turbine, generator, condenser) with live
+    values, valves and the PLC, the main figures, open alarms, the diagnosis;
+  * trends: parameters, ranges from live to 24 hours, figures over the range;
+  * alarms: open ones with acknowledgement, history with filters, a horn for critical
+    ones nobody has acknowledged; the findings of the diagnosis;
+  * control: load, targets, AUTO and MANUAL, valves by hand, trip and reset, every
+    command confirmed;
+  * the simulation (engineer): scenarios, faults, speed;
+  * administration: the audit log, users, the health of the platform.
+
+  Rules: units are converted in one module with tests; business logic stays on the
+  server; what a role may not do is not shown, and the gateway checks it anyway; every
+  value and event is written for a person, not as a field name; light and dark, from a
+  tablet to a projector.
 
 5.8 OPC UA (opcua-server)
 
-  * Полное адресное пространство: котёл, турбина, конденсатор, клапаны (команда и
-    положение), режим ПЛК, E-Stop, выбросы, активные тревоги.
-  * Методы (запись): уставка нагрузки и квитирование — только через PLCService и
-    AlarmService, с аутентификацией пользователя OPC UA (опционально — политика
-    безопасности Basic256Sha256).
-  * Проверка: подключение UaExpert/asyncua-клиентом в e2e.
+  * The whole unit: boiler, turbine, condenser, valves (command and position), PLC mode,
+    E-Stop, emissions, open alarms.
+  * Methods that go through the gateway as the signed-in user, with their rights and in
+    the audit log.
+  * Basic256Sha256 with signing and encryption, or anonymous reading.
 
-5.9 Grafana и наблюдаемость
+5.9 Grafana and observability
 
-  * Дашборды: «Процесс» (главные параметры), «Эффективность и выбросы», «Тревоги»,
-    «Платформа» (метрики сервисов). Провижининг из репозитория, без ручной настройки.
-  * Логи: structlog в JSON, поля service, level, event, correlation_id; id запроса
-    проходит от шлюза в gRPC-метаданных.
-  * Метрики: /metrics у каждого сервиса (prometheus-client): шаг физики, задержка
-    ПЛК-скана, сообщения MQTT, записи в InfluxDB, HTTP-запросы и ошибки; Prometheus в
-    Compose-профиле observability.
+  * Dashboards Process, Efficiency and emissions, Alarms, Platform, provisioned from
+    the repository.
+  * JSON logs with a correlation id that follows a request through gRPC.
+  * /metrics on every service, Prometheus in the Compose profile observability.
 
-5.10 Безопасность
+5.10 Security
 
-  * Секреты только в .env (генерирует dev-secrets) и в секретах CI; в репозитории —
-    .env.example. Compose и провижининг читают переменные (устраняет Д7).
-  * MQTT с паролями (файл паролей генерируется), анонимный доступ выключен.
-  * Консоль и API за nginx; для демо — HTTP на localhost, опционально самоподписанный
-    TLS.
-  * Образы без root, минимальная база, закреплённые версии.
-  * В CI: pip-audit, pnpm audit, сканирование образов (Trivy) — отчёт, а не только
-    «зелёная галочка».
+  * Secrets only in .env (made by dev-secrets) and in the environment.
+  * MQTT with an account and rights for each service, no anonymous client.
+  * The console and the API behind nginx, HTTPS with a self-signed certificate.
+  * Images without root, pinned by digest, on a read-only root.
+  * Secrets, dependencies, workflows, Dockerfiles and images are scanned by one
+    command; what is accepted is written down with its reason.
 
-5.11 Сборка, поставка, управление
+5.11 Build and delivery
 
-  * Dockerfile multi-stage: общий слой сборки uv (--frozen), отдельная цель на каждый
-    сервис, запуск через python -m без uv в рантайме, пользователь без root, healthcheck.
-  * Compose-профили: infra (брокер, базы), core (сервисы + migrate + web), observability
-    (Prometheus, Grafana), full (всё). Одна команда: stack up.
-  * CI (GitHub Actions): quality gate с CI=true; сборка образов; e2e — поднять стек,
-    дождаться здоровья, прогнать смоук (вход → телеметрия → команда → тревога → аудит)
-    и Playwright; публикация образов в GHCR и релиз по тегу v*.
-  * Оркестратор скриптов — единая дверь для людей, агентов и CI: stack, dev-secrets,
-    quality-gate, e2e-smoke, demo, backup/restore.
-  * Опционально: Helm-чарт и деплой на kind тем же набором образов.
+  * One Dockerfile with a target per service, the lock file as the only source, plain
+    Python at run time.
+  * Compose profiles infra, core, observability and full. One command: stack up.
+  * CI is one command on the developer's own computer: a clean clone, the gate, the
+    scans, a stack of its own, smoke, Playwright, the demo. A git hook lets main out
+    only with its green verdict.
+  * The orchestrator of scripts is one door for people, agents and CI.
+
+5.12 The early diagnosis (insight)
+
+  * Reads what a control room has, never the answers of the simulation.
+  * A small model whose reasons can be read; honest figures on episodes it never saw.
+  * It would rather be late than wrong: a false alarm costs more trust than a minute.
+  * It has no way to a valve.
 
 --------------------------------------------------------------------------------
- 6. Нефункциональные требования
+ 6. Requirements that are not about functions
 --------------------------------------------------------------------------------
 
-  * Запуск: от чистого клона до работающей консоли — не больше 10 минут и трёх
-    команд (uv sync, dev-secrets, stack up); без интернета после первой сборки.
-  * Отзывчивость: от изменения состояния в модели до экрана — меньше 500 мс;
-    телеметрия 1–10 Гц без роста памяти за 8 часов работы.
-  * Надёжность: любой сервис переживает перезапуск брокера и баз (переподключение),
-    стек поднимается после docker compose restart без ручных действий.
-  * Воспроизводимость: uv.lock и pnpm-lock.yaml закреплены, образы собираются
-    --frozen, модельные тесты детерминированы.
-  * Тестирование: юнит-тесты без инфраструктуры; контрактные (protobuf, OpenAPI,
-    MQTT-пейлоады); интеграционные на виртуальном времени; e2e на Compose.
-  * Кроссплатформенность разработки: Windows и Linux (контейнеры — Linux).
-  * Документация: README как точка входа, архитектура, инварианты, запуск, демо.
+  * Start: from a clean clone to a working console in ten minutes and three commands
+    (uv sync, dev-secrets, stack up); no internet after the first build.
+  * Response: less than 500 ms from a change in the model to the screen; no growth of
+    memory over 8 hours of telemetry.
+  * Reliability: every service survives a restart of the broker and the databases; the
+    stack comes back after a restart without anybody's help.
+  * Repeatability: locked dependencies, frozen builds, deterministic model tests.
+  * Tests: units without infrastructure; contracts (protobuf, OpenAPI, MQTT payloads);
+    integration in virtual time; end to end on Compose.
+  * Development on Windows and Linux; the containers are Linux.
+  * One language, English, in documents, code and comments.
 
 --------------------------------------------------------------------------------
- 7. Сценарий демонстрации (5 минут)
+ 7. The demo in five minutes
 --------------------------------------------------------------------------------
 
-  0:00  stack up уже выполнен. Открываем консоль, входим как operator.
-  0:30  Мнемосхема: блок на 250 МВт, параметры стоят, режим AUTO, тревог нет.
-  1:00  Меняем нагрузку на 300 МВт с подтверждением. На трендах видно, как регуляторы
-        ведут давление и уровень, мощность выходит на уставку.
-  2:00  Входим как engineer, в панели инженера включаем «отказ питательного насоса».
-  2:20  Уровень падает, приходит warning, затем critical, блокировка отсекает топливо,
-        ПЛК уходит в ESTOP. Тревоги мигают, звук.
-  3:00  Квитируем тревоги, снимаем неисправность, после возврата в норму сбрасываем
-        E-Stop, блок выходит на нагрузку в AUTO.
-  3:40  Grafana: тот же эпизод на дашборде «Процесс» и KPI на «Эффективность».
-  4:10  Консоль как admin: журнал аудита показывает, кто менял нагрузку, кто сбросил
-        E-Stop, с точным временем.
-  4:40  UaExpert (или короткий скрипт) читает те же значения по OPC UA.
-  5:00  Показываем CI: зелёный gate, e2e на Compose, опубликованные образы.
+  0:00  stack up is done. Open the console, sign in as operator.
+  0:30  The mimic: 250 MW, everything stands still, AUTO, no alarms.
+  1:00  Ask for 300 MW and confirm. The trends show how the controllers lead pressure
+        and level while the power goes to its target.
+  1:40  Sign in as engineer and let the burners foul a little. No alarm comes: every
+        reading is within its limits. The diagnosis names the fault and says why.
+  2:20  Repair it, then let the feedwater pump fail.
+  2:30  The level falls: a warning, then a critical alarm; the interlock cuts the fuel
+        and the PLC latches ESTOP. Alarms flash, the horn sounds.
+  3:10  Acknowledge the alarms, repair the pump, reset the E-Stop once the level is
+        back. The unit returns to load in AUTO.
+  3:50  Grafana: the same episode on Process, the figures on Efficiency.
+  4:20  The console as admin: the audit log says who changed the load and who reset
+        the E-Stop, to the second.
+  4:40  UaExpert, or a short script, reads the same values over OPC UA.
+  5:00  CI: a green verdict, the end-to-end run on Compose.
 
-  Резервный план: скрипт demo воспроизводит сценарий автоматически на ускорении, если
-  нет времени на ручные действия.
-
---------------------------------------------------------------------------------
- 8. Этапы (кратко; подробности и статусы — в ROADMAP.md)
---------------------------------------------------------------------------------
-
-  S0  Фундамент: правила агентов, Python 3.14, оркестратор, gate, чистые ветки.
-  S1  Рабочий стек: секреты из .env, образы 3.14, миграции, здоровье, e2e-смоук,
-      каркас консоли, CI с gate.
-  S2  Физика: равновесие, виртуальное время, конденсатор/выбросы/износ в цикле,
-      управление симуляцией, сценарии и неисправности.
-  S3  ПЛК: перенос ПИД и безопасности, следование за нагрузкой, режимы, события.
-  S4  Тревоги: жизненный цикл, AlarmService, единая схема, WebSocket-уведомления.
-  S5  Шлюз 1.0: ротация токенов, пользователи, неизменяемый аудит, Problem Details,
-      WebSocket-каналы, KPI, контракт OpenAPI.
-  S6  Консоль: вход, мнемосхема, тренды, тревоги.
-  S7  Консоль: управление, панель инженера, аудит, пользователи, здоровье; Playwright.
-  S8  Историк и Grafana: агрегирование, KPI, четыре дашборда.
-  S9  Наблюдаемость: JSON-логи, correlation id, /metrics, Prometheus.
-  S10 OPC UA 1.0: полное адресное пространство, методы, безопасность.
-  S11 Безопасность и укрепление: MQTT-аутентификация, nginx/TLS, аудит зависимостей
-      и образов, образы без root.
-  S12 Поставка: multi-stage образы, e2e в CI, GHCR, релиз по тегу.
-  S13 Демо и документация: скрипт demo, README со скриншотами/GIF, архитектура.
-  --- версия 1.0 ---
-  S14 (опционально) Kubernetes и Helm на kind.
-  S15 (отложено) ИИ.
-
-  Почему такой порядок: S2–S3 первыми после стека, потому что без устойчивой физики и
-  честного управления консоль будет показывать неправдоподобные данные (Д1–Д3).
-  Консоль (S6–S7) строится поверх готовых контрактов S4–S5, чтобы не переделывать
-  экраны. Наблюдаемость, OPC UA и укрепление не блокируют демо и идут после.
+  The spare plan: the script demo plays all of it by itself at ten times real speed;
+  the recorded demo plays in a browser without any installation.
 
 --------------------------------------------------------------------------------
- 9. Риски
+ 8. Stages in short (details and status: ROADMAP.md)
 --------------------------------------------------------------------------------
 
-  Р1. Физика «не сходится» (жёсткие ОДУ, неустойчивость при больших шагах).
-      Меры: равновесная точка считается и проверяется тестом; ограничение шага
-      интегрирования; модель проще, но устойчива — лучше правдоподобно, чем «точно» и
-      разваливается.
-  Р2. Разрастание объёма: каждое «а ещё можно» откладывает демо.
-      Меры: границы раздела 2, строгий порядок этапов, всё опциональное — после 1.0.
-  Р3. Нестабильные тесты из-за реального времени и сети.
-      Меры: виртуальное время, фейки, e2e только в отдельном шаге с ожиданием здоровья.
-  Р4. Windows-специфика (event loop, блокировки .venv редактором, пути).
-      Меры: правила в .ai/project/14-command-reference.md, CI на Linux, скрипты
-      оркестратора кроссплатформенные.
-  Р5. Рассинхрон контрактов между сервисами и консолью.
-      Меры: protobuf и OpenAPI как источники правды, сгенерированные типы, проверки
-      --check в gate, навык contract-change для агентов.
-  Р6. Секреты утекают в историю git.
-      Меры: .env вне git, dev-secrets, проверка в review; утёкший секрет — ротация.
+  S0   Foundation: rules for agents, the orchestrator, the gate, clean branches.
+  S1   A working stack: secrets, images, migrations, health, a first console, CI.
+  S2   Physics: balance, virtual time, scenarios and faults.
+  S3   The PLC: control and safety of its own, load following, modes, events.
+  S4   Alarms: lifecycle, AlarmService, one schema.
+  S5   The gateway: sessions, users, append-only audit, channels, OpenAPI.
+  S6   The console: sign-in, mimic, trends, alarms.
+  S7   The console: control, engineer, audit, users, health; Playwright.
+  S8   The historian and Grafana.
+  S9   Observability.
+  S10  OPC UA.
+  S11  Security.
+  S12  Delivery.
+  S13  Demo and documentation.
+  S16  What the review of 2026-12-28 found: the plant, the latch, the dashboards.
+  S18  The newest stack, the code style and the CI of the owner's sample repository.
+  S15  The early diagnosis.
+  S17  The console with workspaces side by side and tiles.
+  S19  The recorded demo, the documentation, version 1.0.0.
+  S14  Optional, after 1.0: Kubernetes and Helm on kind.
 
 --------------------------------------------------------------------------------
- 10. Критерии «версия 1.0 готова»
+ 9. Risks
 --------------------------------------------------------------------------------
 
-  [ ] Из чистого клона: uv sync, dev-secrets, stack up → все сервисы healthy.
-  [ ] Сценарий раздела 7 проходит вручную и скриптом demo без единой ошибки в логах.
-  [ ] Номинальный режим устойчив 8 часов модельного времени; AUTO держит нагрузку.
-  [ ] Все экраны раздела 5.7 работают с ролями; недоступное роли скрыто и запрещено.
-  [ ] Аудит неизменяем на уровне БД; секретов нет в репозитории и образах.
-  [ ] Gate зелёный; e2e (смоук + Playwright) зелёный в CI; образы опубликованы.
-  [ ] README позволяет незнакомому человеку запустить и понять проект за 15 минут.
-  [ ] Все известные дефекты Д1–Д10 закрыты или явно перенесены с решением владельца.
+  R1. The physics does not converge (stiff equations, large steps).
+      Answer: the balanced point is computed and tested, the step is bounded; a model
+      that is simpler and stable beats one that is exact and falls apart.
+  R2. The scope grows: every "we could also" puts the demo off.
+      Answer: the scope of section 2, a strict order of stages, options after 1.0.
+  R3. Tests that depend on real time and the network.
+      Answer: virtual time, fakes, end-to-end checks only where a stack is healthy.
+  R4. Windows (event loop, a .venv held by an editor, paths).
+      Answer: the notes in .ai/project/14-command-reference.md, checks in Linux
+      containers, scripts that run on both.
+  R5. Contracts drift apart between services and the console.
+      Answer: protobuf and OpenAPI as the source, generated types, --check in the gate.
+  R6. Secrets leak into the history of git.
+      Answer: .env outside git, dev-secrets, a scan of the whole history; a leaked
+      secret is rotated.
 
 --------------------------------------------------------------------------------
- 11. Как потом встраивается ИИ (чтобы сейчас ничего не сломать)
+ 10. When version 1.0 is ready
 --------------------------------------------------------------------------------
 
-  Решения версии 1.0, которые специально готовят почву:
-  * Метки сценариев и неисправностей в состоянии и в InfluxDB — готовая разметка.
-  * ml/preprocessing/generate_dataset.py остаётся и со временем читает из историка.
-  * Зарезервированные контракты: MQTT insights/* (аномалии, рекомендации, здоровье),
-    gRPC InsightService, REST /api/v1/insights — в 1.0 не реализуются, но имена
-    зарезервированы в overview.md.
-  * В консоли предусмотрено место под панель «Рекомендации» (скрыто без сервиса).
-  * apps/ai-predictor возвращается в uv workspace одной строкой в pyproject.toml.
-  * Инвариант: ни один сервис 1.0 не зависит от ИИ; ИИ только читает данные и
-    предлагает, а исполняет по-прежнему ПЛК через оператора.
+  [ ] From a clean clone: uv sync, dev-secrets, stack up, and every service is healthy.
+  [ ] The demo of section 7 runs by hand and by script without one error in the logs.
+  [ ] The nominal state is stable for 8 hours of plant time; AUTO holds the load.
+  [ ] Everything in section 5.7 works with roles; what a role may not do is hidden and
+      refused.
+  [ ] The audit log cannot be rewritten in the database; no secret is in the
+      repository or an image.
+  [ ] The gate is green; smoke and Playwright are green in CI; the images are ready to
+      be published.
+  [ ] The README lets a stranger run and understand the project in 15 minutes.
+  [ ] Every known defect is closed, or carried over by a decision of the owner.
+
+--------------------------------------------------------------------------------
+ 11. The place of AI
+--------------------------------------------------------------------------------
+
+  AI came back by the owner's decision of 2026-12-28, as a simple one. What was
+  prepared for it and what holds it in its place:
+  * Labels of scenarios and faults in the state and in InfluxDB are ready-made truth
+    for training and for the test, and are never shown to the model at work.
+  * One MQTT topic, one group of REST routes, one WebSocket channel. The gRPC
+    InsightService once reserved here is not needed.
+  * No service depends on it. It reads data and advises; acting is still done by the
+    PLC, through a person.
 
 ================================================================================

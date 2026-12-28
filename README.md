@@ -4,7 +4,6 @@
 runs on one machine, is operated from a web console, and trips, alarms and recovers like the
 real thing.**
 
-[![CI](https://github.com/dimbo1324/CogniBoiler/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dimbo1324/CogniBoiler/actions/workflows/ci.yml)
 ![Python 3.15](https://img.shields.io/badge/python-3.15-3776ab)
 ![React 19](https://img.shields.io/badge/react-19-149eca)
 ![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)
@@ -88,28 +87,26 @@ has every option.
 python dev_tools_scripts_runner.py demo
 ```
 
-plays the scenario below through the gateway in about three and a half minutes — at ten
-times real speed, the restart after the trip at three — while you watch the console, then
-prints the audit log and fails if any service wrote an error line. It leaves the unit where
-it found it: nominal load, no fault, real time.
+plays the scenario below through the gateway at ten times real speed, in under three minutes,
+while you watch the console. Then it prints the audit log and fails if any service wrote an error
+line. It leaves the unit where it found it: nominal load, no fault, real time.
 
 | | What happens | Who does it | Where to look |
 | - | - | - | - |
 | 1 | The unit runs at 250 MW in AUTO | — | Overview: the mimic, the PLC panel |
 | 2 | The load demand goes to 300 MW; the unit ramps at 30 MW/min | operator | Control → Load |
-| 3 | The feedwater pump fails | engineer | Engineer → Faults |
-| 4 | The drum level falls: a warning, then a critical alarm | — | the alarm banner, Alarms |
-| 5 | The interlock shuts the fuel and latches E-STOP | the PLC | the red E-STOP badge |
-| 6 | The operator acknowledges; the flashing and the horn stop | operator | Alarms → Acknowledge all |
-| 7 | The pump is repaired and the drum refills | engineer | Engineer → Faults → Clear |
-| 8 | The console says the cause has cleared; the engineer resets | engineer | Control → Emergency stop |
-| 9 | The unit returns to AUTO and ramps back to its load | the PLC | Overview |
-| 10 | Who did what, to the second | admin | Audit, filtered to `/api/v1/commands` |
+| 3 | A burner fouls a little; every reading stays within its limits, and the early diagnosis names it | `insight` | `GET /api/v1/insights`, Grafana → Alarms |
+| 4 | The feedwater pump fails | engineer | Engineer → Faults |
+| 5 | The drum level falls: a warning, then a critical alarm | — | the alarm banner, Alarms |
+| 6 | The interlock shuts the fuel and latches E-STOP | the PLC | the red E-STOP badge |
+| 7 | The operator acknowledges; the flashing and the horn stop | operator | Alarms → Acknowledge all |
+| 8 | The pump is repaired and the drum refills | engineer | Engineer → Faults → Clear |
+| 9 | The console says the cause has cleared; the engineer resets | engineer | Control → Emergency stop |
+| 10 | The unit returns to AUTO and ramps back to its load | the PLC | Overview |
+| 11 | Who did what, to the second | admin | Audit, filtered to `/api/v1/commands` |
 
 To play it by hand, open the console in three windows — operator, engineer, admin — and set
-the speed on the Engineer screen. Reset the trip at three times speed or slower: at ten, a
-restart can trip the unit a second time on high steam temperature (a [known
-gap](docs/architecture/overview.md#known-gaps)).
+the speed on the Engineer screen.
 
 ![The unit tripped: E-STOP, the flashing critical alarm, the drum emptied and the fuel shut](docs/images/trip.png)
 
@@ -209,7 +206,7 @@ contract, an append-only audit log, no secret in the repository — are written 
 ## Quality and security
 
 - **One quality gate** — `python dev_tools_scripts_runner.py quality-gate`, about two minutes:
-  ruff, strict mypy, about 2 100 service tests (no broker, database or network needed) with a
+  ruff, strict mypy, about 2 300 service tests (no broker, database or network needed) with a
   floor of 95 % line coverage, about 290 console tests, the contract checks (protobuf stubs,
   compatibility with `main`, OpenAPI and the console's types, the agents' rules), the scripts'
   own tests and the console build.
@@ -227,11 +224,11 @@ contract, an append-only audit log, no secret in the repository — are written 
 
 ## Status and scope
 
-Version 1.0 is being finished: everything described above runs, and the remaining step is
-the release itself. Built and working: the plant with its scenarios and faults, the PLC, the
-alarms, the historian with retention and aggregates, the early diagnosis, the gateway, OPC UA,
-the console,
-Grafana and Prometheus, backups, the scripted demo, and the delivery pipeline.
+Version 1.0 is being finished: everything described above runs. Built and working: the plant with
+its scenarios and faults, the PLC, the alarms, the historian with retention and aggregates, the early
+diagnosis, the gateway, OPC UA, the console, Grafana and Prometheus, backups, the scripted demo, and
+the delivery pipeline. Still to come before the release: a new operator console and a recorded demo
+that needs no installation.
 
 **Deliberately not there:** Kubernetes. Compose on one machine is the target of 1.0; a Helm
 chart is optional and later.
@@ -265,6 +262,8 @@ infrastructure: `stack up --infra-only`, then `uv run --package <service> python
 - [Architecture overview](docs/architecture/overview.md) — what is built: services, MQTT
   topics, storage, the console, the pipeline, known gaps.
 - [Service boundaries](docs/architecture/service-boundaries.md) — which service owns what.
+- [Early diagnosis](docs/architecture/diagnosis.md) — how the model works, what it finds, how soon,
+  and where it is wrong.
 - [Invariants](docs/architecture/invariants.md) — what must never break, and why.
 - [Command reference](.ai/project/14-command-reference.md) — ports, running a service from
   the host, topics, platform notes.

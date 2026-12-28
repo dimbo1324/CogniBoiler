@@ -1,34 +1,36 @@
-# Документация CogniBoiler
+# The documents of CogniBoiler
 
-Индекс документов. Здесь живёт **состояние проекта** — то, что должно пережить потерю
-любого чата и смену любой модели.
+An index. What lives here is the **state of the project**: what must survive the loss of any
+conversation and a change of any model.
 
-## Внутренние документы (здесь, `docs/__arch__/`, по-русски)
+## Internal documents (here, `docs/__arch__/`)
 
-| Файл | Отвечает на вопрос |
+| File | The question it answers |
 | - | - |
-| `VISION.txt` | Каким проект должен стать к версии 1.0 без ИИ: границы, требования, демо, критерии |
-| `ROADMAP.md` | Что строим, в каком порядке, что уже готово, известные дефекты |
-| `open-questions.md` | Решения владельца и открытые вопросы |
+| `VISION.txt` | What the project becomes in version 1.0: scope, requirements, demo, criteria |
+| `ROADMAP.md` | What is built, in which order, what is done, known defects |
+| `open-questions.md` | Decisions of the owner and open questions |
+| `AUDIT.md` | The audit of 2026-09-27, a record of its day; what came of it is in the roadmap, S13 |
 
-## В корне репозитория
+## In the root of the repository
 
-| Файл | Отвечает на вопрос |
+| File | The question it answers |
 | - | - |
-| `AGENTS.md` | Правила для ИИ-агентов (сгенерированный свод) |
-| `CLAUDE.md` | Точка входа Claude Code |
-| `task-checklist.md` | Текущая или последняя задача |
+| `AGENTS.md` | The rules for AI agents (generated) |
+| `CLAUDE.md` | The entry point of Claude Code |
+| `task-checklist.md` | The current or the last task |
 
-## Внешние документы (по-английски)
+## External documents
 
-| Файл | Отвечает на вопрос |
+| File | The question it answers |
 | - | - |
-| `README.md` (корень) | Что это, как запустить — точка входа |
-| `docs/architecture/overview.md` | Что **реально** построено в коде прямо сейчас |
-| `docs/architecture/invariants.md` | Что нельзя ломать никогда |
-| `docs/architecture/service-boundaries.md` | Какой сервис чем владеет |
+| `README.md` in the root | What it is and how to run it: the way in |
+| `docs/architecture/overview.md` | What is **really** in the code right now |
+| `docs/architecture/invariants.md` | What must never break |
+| `docs/architecture/service-boundaries.md` | Which service owns what |
+| `docs/architecture/diagnosis.md` | How the early diagnosis works, and how well |
 
-## Правило актуальности
+## When documents disagree
 
-Если план, документ состояния и код противоречат друг другу — **код является фактом, план
-является намерением**. Расхождение устраняется в той же задаче либо явно сообщается.
+If the plan, a state document and the code contradict each other, **the code is the fact and the plan is
+the intent**. The difference is removed in the same task or reported openly.
