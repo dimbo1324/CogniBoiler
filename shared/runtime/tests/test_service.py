@@ -11,6 +11,7 @@ import os
 import signal
 import sys
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -56,6 +57,16 @@ def capture_loop_handlers(
     return handlers
 
 
+def replace_signal_function(monkeypatch: pytest.MonkeyPatch, function: Callable[..., Any]) -> None:
+    """Give the helper a `signal.signal` of its own.
+
+    The real module stays as it is: asyncio's runner puts its SIGINT handler back through it
+    after the test, and a stand-in there would fail that test or leak into the next one.
+    """
+    names = {name: getattr(signal, name) for name in ("Signals", "SIG_DFL")}
+    monkeypatch.setattr(service, "signal", SimpleNamespace(signal=function, **names))
+
+
 class TestRunUntilSignalled:
     async def test_a_main_that_finishes_returns_its_result(self) -> None:
         async def main() -> int:
@@ -96,7 +107,7 @@ class TestRunUntilSignalled:
             installed[sig] = handler
             return previous
 
-        monkeypatch.setattr(service.signal, "signal", fake_signal)
+        replace_signal_function(monkeypatch, fake_signal)
         svc = Service()
         runner = asyncio.create_task(run_until_signalled(svc.main))
         await svc.started.wait()
@@ -120,7 +131,7 @@ class TestRunUntilSignalled:
             raise ValueError("signal only works in main thread")
 
         monkeypatch.setattr(loop, "add_signal_handler", refuse_loop)
-        monkeypatch.setattr(service.signal, "signal", refuse_signal)
+        replace_signal_function(monkeypatch, refuse_signal)
 
         async def main() -> str:
             return "ran"
