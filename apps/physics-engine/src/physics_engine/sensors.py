@@ -2,7 +2,8 @@
 Measurement layer of the plant: what instruments report instead of the true state.
 
 The plant publishes measured values. A healthy sensor reports the true value with GOOD
-quality. A drifting sensor adds a bias that grows with time; once the bias exceeds the
+quality, scattered around it like any real instrument when the plant is asked for noise. A
+drifting sensor adds a bias that grows with time; once the bias exceeds the
 validation tolerance the reading is flagged UNCERTAIN, as a plausibility check against
 redundant instruments would do. A failed sensor holds its last value and reports BAD.
 Control and protection in the PLC act on these readings, never on the true state.
@@ -14,6 +15,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 from typing import TYPE_CHECKING
+
+import numpy as np
 
 if TYPE_CHECKING:
     from physics_engine.faults import ActiveFault
@@ -55,6 +58,32 @@ SENSOR_SPANS: dict[SensorId, float] = {
     SensorId.ELECTRICAL_POWER: 350.0e6,
 }
 
+# One standard deviation of a healthy reading around the true value, in the instrument's own
+# unit: a tenth to half a percent of span, what process transmitters of this class do.
+INSTRUMENT_NOISE: dict[SensorId, float] = {
+    SensorId.DRUM_PRESSURE: 15.0e3,
+    SensorId.DRUM_LEVEL: 0.015,
+    SensorId.DRUM_WATER_TEMP: 0.5,
+    SensorId.FURNACE_GAS_TEMP: 5.0,
+    SensorId.STEAM_TEMP: 1.0,
+    SensorId.STEAM_FLOW: 1.5,
+    SensorId.FEEDWATER_FLOW: 1.5,
+    SensorId.FUEL_FLOW: 0.10,
+    SensorId.ELECTRICAL_POWER: 0.5e6,
+}
+
+# A flow or power meter at rest reads zero without scatter; the scatter is whole from this
+# fraction of span on. Otherwise a stopped unit would report small negative flows.
+QUIET_AT_ZERO: frozenset[SensorId] = frozenset(
+    {
+        SensorId.STEAM_FLOW,
+        SensorId.FEEDWATER_FLOW,
+        SensorId.FUEL_FLOW,
+        SensorId.ELECTRICAL_POWER,
+    }
+)
+FULL_SCATTER_FRACTION: float = 0.05
+
 # A bias beyond this fraction of span is caught by plausibility checks.
 VALIDATION_TOLERANCE: float = 0.02
 
@@ -68,15 +97,49 @@ class SensorReading:
     quality: Quality
 
 
-class SensorBank:
-    """Applies drift and failure faults to true process values."""
+def _scatter(sensor: SensorId, true_value: float) -> float:
+    """The standard deviation of one instrument at this value."""
+    noise = INSTRUMENT_NOISE[sensor]
+    if sensor not in QUIET_AT_ZERO:
+        return noise
+    opening = abs(true_value) / (FULL_SCATTER_FRACTION * SENSOR_SPANS[sensor])
+    return noise * min(opening, 1.0)
 
-    def __init__(self) -> None:
+
+class SensorBank:
+    """Turns true process values into what the instruments report.
+
+    `noise` scales the scatter of `INSTRUMENT_NOISE`: 0 gives exact instruments, 1 real ones.
+    The scatter depends only on the seed, the run and the step, so a run repeats exactly and
+    a plant that is read twice between two steps answers the same.
+    """
+
+    def __init__(self, noise: float = 0.0, seed: int = 0) -> None:
+        self._noise = noise
+        self._seed = seed
+        self._run = 0
         self._held: dict[str, float] = {}
 
-    def reset(self) -> None:
-        """Forget values held by failed sensors (a new scenario run)."""
+    def reset(self, run: int = 0) -> None:
+        """Start a new scenario run: other scatter, and no value held by a failed sensor."""
+        self._run = run
         self._held.clear()
+
+    def _healthy(
+        self, true_values: Mapping[SensorId, float], simulation_time_s: float
+    ) -> dict[SensorId, SensorReading]:
+        if self._noise == 0.0:
+            return {
+                sensor: SensorReading(sensor, value, Quality.GOOD)
+                for sensor, value in true_values.items()
+            }
+        moment = (self._seed, self._run, round(simulation_time_s * 1000))
+        generator = np.random.default_rng(moment)
+        scatter = generator.standard_normal(len(true_values)) * self._noise
+        return {
+            sensor: SensorReading(sensor, value + float(z) * _scatter(sensor, value), Quality.GOOD)
+            for (sensor, value), z in zip(true_values.items(), scatter, strict=True)
+        }
 
     def read(
         self,
@@ -87,10 +150,7 @@ class SensorBank:
         """Return the reading of every instrument for the current true values."""
         from physics_engine.faults import FaultKind  # noqa: PLC0415 - faults.py imports SensorId from here
 
-        readings = {
-            sensor: SensorReading(sensor, value, Quality.GOOD)
-            for sensor, value in true_values.items()
-        }
+        readings = self._healthy(true_values, simulation_time_s)
         live_faults: set[str] = set()
         for fault in sensor_faults:
             sensor = SensorId(fault.spec.target)

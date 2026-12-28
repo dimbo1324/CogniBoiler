@@ -72,6 +72,7 @@ class PhysicsRuntimeConfig:
     boiler_params: BoilerParameters = field(default_factory=BoilerParameters)
     turbine_params: TurbineParameters = field(default_factory=TurbineParameters)
     cooling_water_temp_k: float = COOLING_WATER_TEMP_DESIGN
+    instrument_noise: float = 0.0
     initial_state: BoilerState | None = None
     initial_controls: ControlInputs | None = None
     start_paused: bool = False
@@ -91,6 +92,7 @@ class PhysicsRuntime:
                 cooling_water_temp_k=self.config.cooling_water_temp_k,
                 boiler_params=self.config.boiler_params,
                 turbine_params=self.config.turbine_params,
+                instrument_noise=self.config.instrument_noise,
             ),
             self.config.scenario,
             initial_state=self.config.initial_state,

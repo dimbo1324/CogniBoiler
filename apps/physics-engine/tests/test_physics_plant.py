@@ -418,6 +418,7 @@ class TestEntryPoint:
             mqtt_port=1883,
             grpc_host="127.0.0.1",
             grpc_port=0,
+            instrument_noise=1.0,
             disable_mqtt=disable_mqtt,
             metrics_port=0,
             metrics_host="127.0.0.1",

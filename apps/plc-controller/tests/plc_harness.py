@@ -18,7 +18,7 @@ import cogniboiler_pb2 as pb2
 import cogniboiler_pb2_grpc as pb2_grpc
 import grpc.aio
 from physics_engine.models import BoilerState
-from physics_engine.plant import PlantSimulator, PlantSnapshot
+from physics_engine.plant import PlantConfig, PlantSimulator, PlantSnapshot
 from physics_engine.proto_mapping import system_state_to_proto
 from physics_engine.runtime import (
     PhysicsRuntime,
@@ -128,10 +128,18 @@ class LatePlant:
 
 
 class DirectLoop:
-    """The deterministic plant and the PLC logic in one process, without any server."""
+    """The deterministic plant and the PLC logic in one process, without any server.
 
-    def __init__(self, scenario: ScenarioName = ScenarioName.STEADY_STATE, delay: int = 0) -> None:
-        self.plant = PlantSimulator(scenario=scenario)
+    `noise` scales the scatter of the instruments; 0 keeps them exact, 1 is the live stack.
+    """
+
+    def __init__(
+        self,
+        scenario: ScenarioName = ScenarioName.STEADY_STATE,
+        delay: int = 0,
+        noise: float = 0.0,
+    ) -> None:
+        self.plant = PlantSimulator(PlantConfig(instrument_noise=noise), scenario)
         self._link = LatePlant(self.plant, delay)
         self.plc = PLCService(
             physics_client=cast(PhysicsClient, self._link),

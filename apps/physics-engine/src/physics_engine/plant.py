@@ -73,12 +73,19 @@ class PlantConfig:
     cooling_water_temp_k: float = COOLING_WATER_TEMP_DESIGN
     boiler_params: BoilerParameters = field(default_factory=BoilerParameters)
     turbine_params: TurbineParameters = field(default_factory=TurbineParameters)
+    # How much the instruments scatter: 0 exact, 1 like real ones (sensors.INSTRUMENT_NOISE).
+    instrument_noise: float = 0.0
+    noise_seed: int = 0
 
     def __post_init__(self) -> None:
         for name in ("step_s", "cooling_water_temp_k"):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0.0):
                 raise ValueError(f"{name} must be a finite number > 0, not {value!r}")
+        if not (math.isfinite(self.instrument_noise) and self.instrument_noise >= 0.0):
+            raise ValueError(
+                f"instrument_noise must be a finite number >= 0, not {self.instrument_noise!r}"
+            )
 
 
 @dataclass(frozen=True)
@@ -197,7 +204,7 @@ class PlantSimulator:
         self._condenser = CondenserModel(cooling_water_temp=self._config.cooling_water_temp_k)
         self._emissions = EmissionsCalculator()
         self._health = HealthTracker()
-        self._sensors = SensorBank()
+        self._sensors = SensorBank(self._config.instrument_noise, self._config.noise_seed)
         self._faults = FaultRegistry()
         self._run_id = 0
         self.load_scenario(scenario, initial_state=initial_state, initial_controls=initial_controls)
@@ -245,10 +252,10 @@ class PlantSimulator:
             definition.scheduled_faults, key=lambda fault: fault.at_s
         )
         self._faults.clear_all()
-        self._sensors.reset()
         self._health.reset()
         self._step_count = 0
         self._run_id += 1
+        self._sensors.reset(self._run_id)
         self._turbine_online = False
         self._turbine_idle_s = 0.0
         self._snapshot = self._evaluate(0.0, NO_DISTURBANCES)

@@ -33,6 +33,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     add("--speed", type=float, default=1.0, help="speed vs real time")
     add("--step-s", type=float, default=1.0, help="simulation step [s]")
     add("--paused", action="store_true", help="start paused")
+    add("--instrument-noise", type=float, default=1.0, help="scatter of readings, 0 for none")
     add("--mqtt-host", default="localhost", help="MQTT broker host")
     add("--mqtt-port", type=int, default=1883, help="MQTT broker port")
     add("--grpc-host", default=DEFAULT_HOST, help="0.0.0.0 only in a private network")

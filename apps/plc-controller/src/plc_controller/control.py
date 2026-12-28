@@ -20,6 +20,10 @@ Loops, all in SI units:
 
     Steam temperature                   → attemperator spray valve (reverse acting)
 
+Drum pressure, level, steam temperature and the steam-flow feedforward reach their loops
+through input filters, so the scatter of the instruments does not make the valves tremble.
+The flow loops, the turbine master and the pressure guard act on the readings as they come.
+
 Setpoints move at bounded rates. Priming starts every working setpoint at its measurement
 and every loop output at the valve it drives, so taking over the unit — at start-up, on
 return from MANUAL or after an E-Stop reset — never bumps an actuator.
@@ -30,6 +34,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from plc_controller.filters import InputFilter
 from plc_controller.measurements import (
     SENSOR_DRUM_LEVEL,
     SENSOR_DRUM_PRESSURE,
@@ -97,6 +102,13 @@ class ControlTuning:
     of 120 to 200 s with a gain of about 100 K per unit of valve. Its integral time equals
     that lag and its proportional gain closes the loop in about a minute.
     """
+
+    # Input filters [s], each a fraction of the time its loop closes in: 20 s for the drum
+    # level, a minute for steam temperature, several minutes for drum pressure.
+    level_filter_s: float = 8.0
+    steam_flow_filter_s: float = 4.0
+    pressure_filter_s: float = 6.0
+    steam_temp_filter_s: float = 10.0
 
     turbine_power: PIDParameters = field(
         default_factory=lambda: PIDParameters(
@@ -171,6 +183,10 @@ class UnitController:
         self._level = PIDController(tuning.drum_level)
         self._feedwater = PIDController(tuning.feedwater_flow)
         self._steam_temp = PIDController(tuning.steam_temp)
+        self._smooth_pressure = InputFilter(tuning.pressure_filter_s)
+        self._smooth_level = InputFilter(tuning.level_filter_s)
+        self._smooth_steam_flow = InputFilter(tuning.steam_flow_filter_s)
+        self._smooth_steam_temp = InputFilter(tuning.steam_temp_filter_s)
         self.load = RampedSetpoint(LOAD_RAMP_W_PER_S)
         self.pressure = RampedSetpoint(PRESSURE_RAMP_PA_PER_S)
         self.level = RampedSetpoint(LEVEL_RAMP_M_PER_S)
@@ -225,6 +241,12 @@ class UnitController:
         for ramp, measured, target in ramps:
             ramp.track(measured)
             ramp.set_target(target)
+
+        self._smooth_pressure.reset()
+        self._smooth_steam_temp.reset()
+        if not keep_level:
+            self._smooth_level.reset()
+            self._smooth_steam_flow.reset()
 
         fuel_demand = m.fuel_flow_kg_s
         self._turbine.reset(initial_output=m.commands.steam)
@@ -350,7 +372,8 @@ class UnitController:
         if m.is_bad(SENSOR_DRUM_PRESSURE):
             trim = self._pressure.state.prev_output
         else:
-            trim = self._pressure.step(pressure_sp, m.pressure_pa, dt)
+            pressure = self._smooth_pressure.step(m.pressure_pa, dt)
+            trim = self._pressure.step(pressure_sp, pressure, dt)
         firing_limit = min(
             FUEL_VALVE_CAPACITY_KG_S,
             MIN_FIRING_FUEL_KG_S + FUEL_PER_STEAM_LIMIT * m.steam_flow_kg_s,
@@ -366,11 +389,11 @@ class UnitController:
     def _drum_level(
         self, m: ProcessMeasurements, level_sp: float, dt: float
     ) -> tuple[float, float]:
-        steam = m.drum_steam_flow_kg_s
+        steam = self._smooth_steam_flow.step(m.drum_steam_flow_kg_s, dt)
         if m.is_bad(SENSOR_DRUM_LEVEL):
             trim = self._level.state.prev_output
         else:
-            trim = self._level.step(level_sp, m.water_level_m, dt)
+            trim = self._level.step(level_sp, self._smooth_level.step(m.water_level_m, dt), dt)
         demand = clamp(steam + trim, 0.0, FEEDWATER_VALVE_CAPACITY_KG_S)
         self._level.constrain(demand - steam)
 
@@ -385,9 +408,12 @@ class UnitController:
             # loop later limits the rise from there instead of cooling the steam back.
             self.steam_temp.track(m.steam_temp_k)
             self._steam_temp.reset(initial_output=0.0)
+            self._smooth_steam_temp.reset()
             return 0.0
         if m.is_bad(SENSOR_STEAM_TEMP):
             valve = m.commands.spray
             self._steam_temp.reset(initial_output=valve)
+            self._smooth_steam_temp.reset()
             return valve
-        return self._steam_temp.step(steam_temp_sp, m.steam_temp_k, dt)
+        temperature = self._smooth_steam_temp.step(m.steam_temp_k, dt)
+        return self._steam_temp.step(steam_temp_sp, temperature, dt)

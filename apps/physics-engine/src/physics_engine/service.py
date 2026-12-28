@@ -29,6 +29,7 @@ async def main(args: argparse.Namespace) -> None:
             speed_factor=args.speed,
             dt=args.step_s,
             start_paused=args.paused,
+            instrument_noise=args.instrument_noise,
         )
     )
     observe_runtime(runtime)
