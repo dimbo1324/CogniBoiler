@@ -308,7 +308,7 @@ class TestNumerics:
         )
 
         assert result.status != -1, f"Solver failed: {result.message}"
-        assert result.y.shape[0] == 5, "Result must have 5 state variables"
+        assert result.y.shape[0] == 7, "Result must have 7 state variables"
         assert result.y.shape[1] > 0, "Result must contain at least one time point"
 
     def test_result_has_correct_shape(
@@ -318,15 +318,15 @@ class TestNumerics:
         nominal_controls: ControlInputs,
     ) -> None:
         """
-        ODE result must have shape (5, N) matching the 5D state vector.
+        ODE result must have shape (7, N) matching the 7D state vector.
         """
         result = offline.simulate(
             model, initial_state, nominal_controls, t_span=(0, 60), dt=1.0
         )
 
         assert result.y.ndim == 2, "result.y must be 2D array"
-        assert result.y.shape[0] == 5, (
-            f"Expected 5 state variables, got {result.y.shape[0]}"
+        assert result.y.shape[0] == 7, (
+            f"Expected 7 state variables, got {result.y.shape[0]}"
         )
 
     def test_state_values_are_physically_plausible(
@@ -423,6 +423,8 @@ class TestRk4Step:
         assert state.water_level == pytest.approx(start.water_level, rel=1e-6)
         assert state.flue_gas_temp == pytest.approx(start.flue_gas_temp, rel=1e-6)
         assert state.water_temp == pytest.approx(start.water_temp, rel=1e-6)
+        assert state.superheater_temp == pytest.approx(start.superheater_temp, rel=1e-6)
+        assert state.main_steam_temp == pytest.approx(start.main_steam_temp, rel=1e-6)
 
     def test_closing_the_steam_valve_raises_drum_pressure(
         self, model: BoilerModel, operating_point: InitialConditions
@@ -447,6 +449,8 @@ class TestRk4Step:
                 water_level=params.drum_height + 3.0,
                 flue_gas_temp=params.ambient_temp - 50.0,
                 water_temp=WATER_TEMP_MAX + 100.0,
+                superheater_temp=params.ambient_temp - 60.0,
+                main_steam_temp=params.ambient_temp - 70.0,
             )
         )
         assert bounded == BoilerState(
@@ -455,6 +459,8 @@ class TestRk4Step:
             water_level=params.drum_height,
             flue_gas_temp=params.ambient_temp,
             water_temp=WATER_TEMP_MAX,
+            superheater_temp=params.ambient_temp,
+            main_steam_temp=params.ambient_temp,
         )
         assert model._bounded(replace(bounded, water_level=-1.0)).water_level == 0.0
         assert (

@@ -1,12 +1,19 @@
 """
 Fast water and steam properties for the live plant model.
 
-`steam_tables` evaluates IAPWS-IF97 through the iapws package, which costs about half a
-millisecond per call; one integration step of the plant needs dozens of calls, so the live
-runtime could not run faster than real time. The plant only needs properties along the
-saturation line (drum water, condenser, feedwater) and a secant heat capacity of
-superheated steam, so these are tabulated once from IAPWS-IF97 and linearly interpolated.
-`steam_tables` stays the exact reference for turbine expansion and offline checks.
+`steam_tables` evaluates IAPWS-IF97 through the iapws package, which costs from a quarter of
+a millisecond to more than one per call; one integration step of the plant needs dozens of
+calls, so the live runtime could not run faster than real time. The plant takes its
+properties from two tables instead, built once from IAPWS-IF97 and linearly interpolated:
+
+    the saturation line    drum water, condenser and feedwater, plus a secant heat capacity
+                           of superheated steam
+    isobars of steam       temperature and entropy by enthalpy, from saturated liquid through
+                           the wet region to superheated steam, for the turbine expansion
+
+Between tabulated points every property is continuous, so the steady-state solver converges
+and a slow transient moves the plant smoothly. `steam_tables` stays the exact reference the
+tables are tested against.
 
 Subcooled feedwater is represented by saturated liquid at the same temperature; at drum
 pressure that understates enthalpy by about 1.5 %, well inside the model's accuracy.
@@ -28,6 +35,21 @@ T_TABLE_STEP_K: float = 0.5
 # Superheated-steam secant heat capacity is taken between saturation and this design
 # outlet temperature, which is what the superheater effectiveness-NTU model needs.
 SUPERHEAT_REFERENCE_TEMP_K: float = 811.0
+
+# Isobars of steam are spaced evenly in ln(P), in which saturation temperature, enthalpy and
+# entropy are close to linear, from below the best condenser vacuum to just under the critical
+# pressure the drum can reach.
+STEAM_PRESSURE_MIN_PA: float = 2.0e3
+STEAM_PRESSURE_MAX_PA: float = 21.5e6
+STEAM_ISOBARS: int = 64
+
+# Superheat above saturation at which each isobar is tabulated [K]: dense near saturation,
+# where the heat capacity changes fast, and wide where steam is close to an ideal gas.
+STEAM_SUPERHEAT_GRID_K: tuple[float, ...] = (
+    *(2.0, 4.0, 6.0, 8.0, 10.0, 13.0, 16.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0, 80.0),
+    *(100.0, 120.0, 140.0, 160.0, 180.0, 200.0, 220.0, 240.0, 260.0, 280.0, 300.0),
+    *(340.0, 380.0, 420.0, 460.0, 500.0, 600.0, 700.0, 800.0, 1000.0, 1200.0),
+)
 
 
 @dataclass(frozen=True)
@@ -75,9 +97,70 @@ def _table() -> _SaturationTable:
     )
 
 
+@dataclass(frozen=True)
+class Isobar:
+    """Steam at one pressure: saturated liquid, saturated vapour, then rising superheat.
+
+    In the wet region temperature is constant and dh = T ds, so the straight line between
+    the two saturated points is exact there. Every lookup reads the same polyline, so a
+    temperature turned into an enthalpy and back is the same temperature.
+    """
+
+    enthalpy: np.ndarray
+    entropy: np.ndarray
+    temp_k: np.ndarray
+
+    def temperature_at(self, enthalpy: float) -> float:
+        """Temperature [K] at an enthalpy [J/kg]."""
+        return float(np.interp(enthalpy, self.enthalpy, self.temp_k))
+
+    def entropy_at(self, enthalpy: float) -> float:
+        """Specific entropy [J/(kg·K)] at an enthalpy [J/kg]."""
+        return float(np.interp(enthalpy, self.enthalpy, self.entropy))
+
+    def enthalpy_at_entropy(self, entropy: float) -> float:
+        """Enthalpy [J/kg] at an entropy [J/(kg·K)]: the end of a lossless expansion."""
+        return float(np.interp(entropy, self.entropy, self.enthalpy))
+
+    def enthalpy_of_vapor(self, temp_k: float) -> float:
+        """Enthalpy [J/kg] of dry steam at a temperature [K], at saturation at the least."""
+        return float(np.interp(temp_k, self.temp_k[1:], self.enthalpy[1:]))
+
+
+_LOG_PRESSURE_MIN: float = math.log(STEAM_PRESSURE_MIN_PA)
+_LOG_PRESSURE_STEP: float = (math.log(STEAM_PRESSURE_MAX_PA) - _LOG_PRESSURE_MIN) / (
+    STEAM_ISOBARS - 1
+)
+
+
+@cache
+def _isobars() -> tuple[Isobar, ...]:
+    return tuple(
+        _exact_isobar(math.exp(_LOG_PRESSURE_MIN + _LOG_PRESSURE_STEP * index))
+        for index in range(STEAM_ISOBARS)
+    )
+
+
+def _exact_isobar(pressure_pa: float) -> Isobar:
+    pressure_mpa = pressure_pa / 1.0e6
+    liquid = IAPWS97(P=pressure_mpa, x=0.0)
+    vapor = IAPWS97(P=pressure_mpa, x=1.0)
+    superheated = [
+        IAPWS97(T=float(vapor.T) + superheat, P=pressure_mpa)
+        for superheat in STEAM_SUPERHEAT_GRID_K
+    ]
+    states = [liquid, vapor, *superheated]
+    return Isobar(
+        enthalpy=np.array([float(state.h) * 1000.0 for state in states]),
+        entropy=np.array([float(state.s) * 1000.0 for state in states]),
+        temp_k=np.array([float(state.T) for state in states]),
+    )
+
+
 def warm_up() -> None:
     """Build the tables now instead of on the first integration step."""
     _table()
+    _isobars()
 
 
 def _clamp_temp(temp_k: float) -> float:
@@ -129,3 +212,23 @@ def liquid_enthalpy_at_pressure(pressure_pa: float) -> float:
 def superheat_cp(pressure_pa: float) -> float:
     """Secant heat capacity of steam [J/(kg·K)] from saturation to the design outlet."""
     return _at_temp(_table().superheat_cp, saturation_temperature(pressure_pa))
+
+
+def isobar(pressure_pa: float) -> Isobar:
+    """Steam at a pressure [Pa]: the two nearest tabulated isobars, blended in ln(P).
+
+    Isobars are tabulated at the same superheats above saturation, so the blend follows the
+    saturation line instead of cutting across it.
+    """
+    log_p = math.log(max(pressure_pa, STEAM_PRESSURE_MIN_PA))
+    position = min(
+        (log_p - _LOG_PRESSURE_MIN) / _LOG_PRESSURE_STEP, STEAM_ISOBARS - 1.0
+    )
+    index = min(int(position), STEAM_ISOBARS - 2)
+    weight = position - index
+    lower, upper = _isobars()[index], _isobars()[index + 1]
+    return Isobar(
+        enthalpy=lower.enthalpy + (upper.enthalpy - lower.enthalpy) * weight,
+        entropy=lower.entropy + (upper.entropy - lower.entropy) * weight,
+        temp_k=lower.temp_k + (upper.temp_k - lower.temp_k) * weight,
+    )

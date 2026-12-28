@@ -18,9 +18,8 @@ Isentropic efficiency η_is accounts for:
 """
 
 from dataclasses import dataclass
-from functools import lru_cache
 
-from physics_engine import steam_tables
+from physics_engine import properties, steam_tables
 from physics_engine.constants import PRESSURE_NOMINAL, RATED_STEAM_FLOW
 
 # ─── Turbine design constants ──────────────────────────────────────────────────
@@ -49,18 +48,6 @@ TURBINE_MIN_STEAM_FLOW: float = 10.0  # kg/s
 # order of magnitude of a real condensing turbine, and nothing at the design point.
 TURBINE_PART_LOAD_PENALTY: float = 0.12
 
-# The isentropic efficiency is rounded to this step before the expansion cache is keyed
-# on it, so a slowly changing load does not evict every cached expansion.
-_EFFICIENCY_RESOLUTION: float = 0.002
-
-# Expansions are cached on inputs rounded to these resolutions: far below what the
-# plant can resolve, coarse enough that a steady operating point is computed once.
-# fmt: off
-_ENTHALPY_RESOLUTION: float = 100.0  # J/kg
-_INLET_PRESSURE_RESOLUTION: float = 1_000.0  # Pa
-_EXHAUST_PRESSURE_RESOLUTION: float = 10.0  # Pa
-# fmt: on
-
 
 def admission_pressure(inlet_pressure: float, steam_flow: float) -> float:
     """
@@ -83,8 +70,7 @@ def part_load_efficiency(design_efficiency: float, steam_flow: float) -> float:
     """Isentropic efficiency at a steam flow, with the part-load penalty applied."""
     load = min(max(steam_flow / RATED_STEAM_FLOW, 0.0), 1.0)
     penalty = TURBINE_PART_LOAD_PENALTY * (1.0 - load) ** 2
-    efficiency = design_efficiency * (1.0 - penalty)
-    return round(efficiency / _EFFICIENCY_RESOLUTION) * _EFFICIENCY_RESOLUTION
+    return design_efficiency * (1.0 - penalty)
 
 
 @dataclass(frozen=True)
@@ -96,8 +82,8 @@ class TurbineState:
     """
 
     # Inlet conditions
-    steam_temp_in: float  # K      — steam temperature at turbine inlet
-    steam_pressure_in: float  # Pa     — steam pressure at turbine inlet
+    steam_temp_in: float  # K      — steam temperature behind the governing valve
+    steam_pressure_in: float  # Pa     — steam pressure behind the governing valve
     steam_flow: float  # kg/s   — steam mass flow through turbine
 
     # Thermodynamic quantities
@@ -160,43 +146,27 @@ class _Expansion:
 
 def _expand(
     enthalpy_in: float,
-    entropy_in: float,
-    temp_in: float,
+    pressure_in: float,
     exhaust_pressure: float,
     isentropic_efficiency: float,
 ) -> _Expansion:
-    h_out_isentropic = steam_tables.isentropic_enthalpy(entropy_in, exhaust_pressure)
+    inlet = properties.isobar(pressure_in)
+    exhaust = properties.isobar(exhaust_pressure)
+    entropy_in = inlet.entropy_at(enthalpy_in)
+    h_out_isentropic = exhaust.enthalpy_at_entropy(entropy_in)
     # η_is < 1 means less work extracted, so h_out_actual > h_out_isentropic
     w_ideal = max(enthalpy_in - h_out_isentropic, 0.0)
     w_actual = isentropic_efficiency * w_ideal
     h_out_actual = enthalpy_in - w_actual
     return _Expansion(
         isentropic_efficiency=isentropic_efficiency,
-        temp_in=temp_in,
+        temp_in=inlet.temperature_at(enthalpy_in),
         entropy_in=entropy_in,
         enthalpy_out_isentropic=h_out_isentropic,
         specific_work_ideal=w_ideal,
         specific_work_actual=w_actual,
         enthalpy_out_actual=h_out_actual,
-        exhaust_temp=steam_tables.exhaust_temp(h_out_actual, exhaust_pressure),
-    )
-
-
-@lru_cache(maxsize=4096)
-def _cached_expansion_from_enthalpy(
-    enthalpy_key: int,
-    pressure_key: int,
-    exhaust_key: int,
-    isentropic_efficiency: float,
-) -> _Expansion:
-    enthalpy_in = enthalpy_key * _ENTHALPY_RESOLUTION
-    pressure_in = pressure_key * _INLET_PRESSURE_RESOLUTION
-    exhaust_pressure = exhaust_key * _EXHAUST_PRESSURE_RESOLUTION
-    temp_in, entropy_in = steam_tables.steam_state_from_enthalpy(
-        enthalpy_in, pressure_in
-    )
-    return _expand(
-        enthalpy_in, entropy_in, temp_in, exhaust_pressure, isentropic_efficiency
+        exhaust_temp=exhaust.temperature_at(h_out_actual),
     )
 
 
@@ -263,8 +233,7 @@ class TurbineModel:
         This is the path the plant uses: spray water mixed into the superheated steam
         fixes the inlet enthalpy. The expansion starts behind the governing valve, at the
         admission pressure the flow implies, and with the isentropic efficiency of that
-        flow. Expansions are cached, so a steady operating point costs no IAPWS-IF97
-        evaluation after the first step.
+        flow.
         """
         p_out = (
             exhaust_pressure
@@ -273,12 +242,7 @@ class TurbineModel:
         )
         p_in = max(admission_pressure(steam_pressure_in, steam_flow), p_out * 1.01)
         efficiency = part_load_efficiency(self.params.isentropic_efficiency, steam_flow)
-        expansion = _cached_expansion_from_enthalpy(
-            round(enthalpy_in / _ENTHALPY_RESOLUTION),
-            round(p_in / _INLET_PRESSURE_RESOLUTION),
-            round(p_out / _EXHAUST_PRESSURE_RESOLUTION),
-            efficiency,
-        )
+        expansion = _expand(enthalpy_in, p_in, p_out, efficiency)
         return self._state(expansion, enthalpy_in, p_in, steam_flow, p_out)
 
     def _state(

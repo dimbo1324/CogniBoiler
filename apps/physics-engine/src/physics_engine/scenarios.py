@@ -27,6 +27,9 @@ from physics_engine.operating_point import OperatingPoint, solve_operating_point
 from physics_engine.turbine import TurbineParameters
 
 HOT_STANDBY_PRESSURE: float = 100.0e5  # Pa
+# After a short stop the drum has lost a third of its pressure, but the bottled-up
+# superheater is still close to the steam it carried: 507 °C, a hot start for the turbine.
+HOT_STANDBY_SUPERHEATER_TEMP: float = 780.0  # K
 COLD_WATER_TEMP: float = 373.15  # K
 PART_LOAD_FRACTION: float = 0.6
 
@@ -106,6 +109,7 @@ class ScenarioDefinition:
                     pressure=HOT_STANDBY_PRESSURE,
                     water_temp=water_temp,
                     gas_temp=water_temp,
+                    superheater_temp=HOT_STANDBY_SUPERHEATER_TEMP,
                 )
             case StartKind.COLD:
                 return _idle_conditions(
@@ -113,6 +117,7 @@ class ScenarioDefinition:
                     pressure=properties.saturation_pressure(COLD_WATER_TEMP),
                     water_temp=COLD_WATER_TEMP,
                     gas_temp=TEMP_AMBIENT,
+                    superheater_temp=COLD_WATER_TEMP,
                 )
 
 
@@ -122,6 +127,7 @@ def _idle_conditions(
     pressure: float,
     water_temp: float,
     gas_temp: float,
+    superheater_temp: float,
 ) -> InitialConditions:
     water_mass = (
         properties.liquid_density(water_temp)
@@ -135,6 +141,8 @@ def _idle_conditions(
             water_level=NOMINAL_WATER_LEVEL,
             flue_gas_temp=gas_temp,
             water_temp=water_temp,
+            superheater_temp=superheater_temp,
+            main_steam_temp=superheater_temp,
         ),
         controls=ControlInputs(
             fuel_valve_command=0.0,

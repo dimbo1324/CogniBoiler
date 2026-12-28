@@ -1,12 +1,14 @@
 """
 Thermodynamic model of the drum boiler — lumped and energy-conserving.
 
-State vector y = [U, P, h, T_gas, T_water]:
+State vector y = [U, P, h, T_gas, T_water, T_sh, T_main]:
     U        — energy stored in the drum water [J] (bookkeeping, not fed back)
     P        — drum pressure [Pa]; follows saturation pressure of the water with a lag
     h        — drum water level [m]
     T_gas    — furnace exit gas temperature [K]
     T_water  — drum water temperature [K]
+    T_sh     — superheater metal before the attemperator spray [K]
+    T_main   — metal behind the spray: final stage, outlet header, main steam line [K]
 
 Heat path, in order of falling gas temperature:
     furnace (gas node, radiant water walls)
@@ -18,6 +20,11 @@ Balances:
                                + m_fw·(h_eco − h_f) − (m_steam + m_leak)·(h_g − h_f)
               with C = M_water·cp_f + C_storage (pressure parts and circulating water)
     level:    ρ_f·A·dh/dt = m_fw − m_steam − m_leak
+    metal:    C_sh·dT_sh/dt     = Q_sh,gas − m_steam·(h_sh − h_g) + Q_condensing
+              C_main·dT_main/dt = m_steam·(h_sh − h_main) + m_spray·(h_spray − h_main)
+                                   + Q_condensing
+              steam leaves each mass at the temperature of its metal; steam condensing on
+              metal colder than saturation gives it the heat of the drum
 
 At steady state the fuel heat equals the heat carried into the steam and feedwater plus
 the stack and wall losses: the model neither creates nor destroys energy. The turbine
@@ -45,6 +52,7 @@ from physics_engine.constants import (
 )
 from physics_engine.faults import NO_DISTURBANCES, PlantDisturbances
 from physics_engine.heat_exchanger import (
+    AttemperatorSpray,
     EconomizerModel,
     EvaporatorBankModel,
     SuperheaterModel,
@@ -116,20 +124,11 @@ class BoilerBalance:
     stack_temp: float  # K
     saturation_temp: float  # K
     superheater_outlet_temp: float  # K — before spray
-    superheater_outlet_enthalpy: float  # J/kg — before spray
+    main_steam_temp: float  # K — after spray, at the governing valve
+    turbine_inlet_enthalpy: float  # J/kg — of the main steam
     economizer_outlet_temp: float  # K
     spray_water_enthalpy: float  # J/kg
-    derivatives: tuple[float, float, float, float, float]
-
-    @property
-    def turbine_inlet_enthalpy(self) -> float:
-        """Steam enthalpy after spray water has mixed in [J/kg]."""
-        if self.turbine_steam_flow <= 0.0:
-            return self.superheater_outlet_enthalpy
-        return (
-            self.drum_steam_flow * self.superheater_outlet_enthalpy
-            + self.spray_flow * self.spray_water_enthalpy
-        ) / self.turbine_steam_flow
+    derivatives: tuple[float, float, float, float, float, float, float]
 
     @property
     def boiler_efficiency(self) -> float:
@@ -266,12 +265,16 @@ class BoilerModel:
         )
 
         # ── Gas path ──────────────────────────────────────────────────────────
+        h_feedwater_in = properties.liquid_enthalpy(p.feedwater_temp)
         q_walls = p.heat_transfer_coeff * (gas_temp - water_temp)
         q_gas_exit = gas_flow * FLUE_GAS_CP * (gas_temp - p.ambient_temp)
 
         sh = self.superheater.calculate(
             pressure_pa=pressure,
             steam_flow=drum_steam,
+            spray=AttemperatorSpray(spray_flow, h_feedwater_in),
+            primary_metal_temp=state.superheater_temp,
+            final_metal_temp=state.main_steam_temp,
             flue_gas_temp_in=gas_temp,
             flue_gas_flow=gas_flow,
         )
@@ -287,14 +290,13 @@ class BoilerModel:
             flue_gas_temp_in=bank.flue_gas_temp_out,
             flue_gas_flow=gas_flow,
         )
-        h_feedwater_in = properties.liquid_enthalpy(p.feedwater_temp)
         h_economizer_out = h_feedwater_in + eco.water_enthalpy_gain
         stack_temp = eco.flue_gas_temp_out
         stack_loss = gas_flow * FLUE_GAS_CP * max(stack_temp - p.ambient_temp, 0.0)
         q_loss = p.heat_loss_coeff * max(water_temp - p.ambient_temp, 0.0)
 
         # ── Derivatives ───────────────────────────────────────────────────────
-        q_drum = q_walls + bank.heat_transferred - q_loss
+        q_drum = q_walls + bank.heat_transferred - q_loss - sh.condensing_heat
         steam_out = drum_steam + leak_flow + relief_flow
         du_dt = q_drum + feedwater * h_economizer_out - steam_out * h_vapor
         heat_capacity = water_mass * cp_water + p.storage_heat_capacity
@@ -330,10 +332,19 @@ class BoilerModel:
             stack_temp=stack_temp,
             saturation_temp=t_sat,
             superheater_outlet_temp=sh.steam_temp_out,
-            superheater_outlet_enthalpy=sh.steam_enthalpy_out,
+            main_steam_temp=sh.main_steam_temp,
+            turbine_inlet_enthalpy=sh.main_steam_enthalpy,
             economizer_outlet_temp=eco.water_temp_out,
             spray_water_enthalpy=h_feedwater_in,
-            derivatives=(du_dt, dp_dt, dh_dt, dt_gas_dt, dt_water_dt),
+            derivatives=(
+                du_dt,
+                dp_dt,
+                dh_dt,
+                dt_gas_dt,
+                dt_water_dt,
+                sh.primary_metal_rate,
+                sh.final_metal_rate,
+            ),
         )
 
     # ─── Public simulation interface ─────────────────────────────────────────
@@ -356,13 +367,9 @@ class BoilerModel:
         y0 = np.asarray(state.to_vector(), dtype=float)
 
         def rate(y: np.ndarray) -> np.ndarray:
-            return np.asarray(
-                self.balance(
-                    BoilerState.from_vector([float(v) for v in y]),
-                    controls,
-                    disturbances,
-                ).derivatives
-            )
+            stage = BoilerState.from_vector([float(v) for v in y])
+            _check_finite(stage)
+            return np.asarray(self.balance(stage, controls, disturbances).derivatives)
 
         k1 = rate(y0)
         k2 = rate(y0 + 0.5 * dt * k1)
@@ -384,6 +391,8 @@ class BoilerModel:
             water_level=min(max(state.water_level, 0.0), self.params.drum_height),
             flue_gas_temp=max(state.flue_gas_temp, self.params.ambient_temp),
             water_temp=min(max(state.water_temp, WATER_TEMP_MIN), WATER_TEMP_MAX),
+            superheater_temp=max(state.superheater_temp, self.params.ambient_temp),
+            main_steam_temp=max(state.main_steam_temp, self.params.ambient_temp),
         )
 
 

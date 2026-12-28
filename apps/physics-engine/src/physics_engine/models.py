@@ -19,6 +19,8 @@ from physics_engine.constants import (
     TEMP_AMBIENT,
     TEMP_FEEDWATER,
     TEMP_FURNACE_GAS_NOMINAL,
+    TEMP_STEAM_NOMINAL,
+    TEMP_STEAM_RATED,
 )
 
 
@@ -27,8 +29,8 @@ class BoilerState:
     """
     Represents the instantaneous physical state of the boiler.
 
-    State vector y = [U, P, h, T_gas, T_water] — 5 dimensions. T_water is a state of
-    its own rather than derived from U, which avoids drift in inverting energy to
+    State vector y = [U, P, h, T_gas, T_water, T_sh, T_main] — 7 dimensions. T_water is a
+    state of its own rather than derived from U, which avoids drift in inverting energy to
     temperature.
 
     All values use SI units.
@@ -39,6 +41,8 @@ class BoilerState:
     water_level: float  # m   — water level in drum (0=empty, drum_height=full)
     flue_gas_temp: float  # K   — flue gas temperature in furnace
     water_temp: float  # K   — bulk water/steam temperature in drum
+    superheater_temp: float  # K — superheater metal before the attemperator spray
+    main_steam_temp: float  # K — metal behind the spray, and the steam it hands over
 
     def to_vector(self) -> list[float]:
         """Convert state to a flat list for the ODE solver."""
@@ -48,6 +52,8 @@ class BoilerState:
             self.water_level,
             self.flue_gas_temp,
             self.water_temp,
+            self.superheater_temp,
+            self.main_steam_temp,
         ]
 
     @classmethod
@@ -59,6 +65,8 @@ class BoilerState:
             water_level=y[2],
             flue_gas_temp=y[3],
             water_temp=y[4],
+            superheater_temp=y[5],
+            main_steam_temp=y[6],
         )
 
     @property
@@ -247,4 +255,6 @@ class BoilerParameters:
             water_level=water_level_nominal,
             flue_gas_temp=TEMP_FURNACE_GAS_NOMINAL,
             water_temp=t_sat,
+            superheater_temp=TEMP_STEAM_NOMINAL,
+            main_steam_temp=TEMP_STEAM_RATED,
         )

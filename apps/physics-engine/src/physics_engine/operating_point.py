@@ -5,8 +5,9 @@ For a requested electrical load at nominal pressure, drum level and turbine inle
 temperature, the solver finds the fuel valve, turbine admission valve, spray valve and
 furnace gas temperature that zero the furnace and drum energy balances, deliver the load
 and bring the steam to its temperature setpoint; the feedwater valve follows from the drum
-mass balance and the condenser back-pressure is iterated to its own fixed point. When the
-superheater cannot reach the setpoint the spray stays shut and the steam runs cooler.
+mass balance, the superheater metal sits where its steam settles, and the condenser
+back-pressure is iterated to its own fixed point. When the superheater cannot
+reach the setpoint the spray stays shut and the steam runs cooler.
 
 A plant started from such a point with its valves left alone stays there — the open-loop
 equilibrium the runtime relies on.
@@ -14,7 +15,7 @@ equilibrium the runtime relies on.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from scipy.optimize import least_squares
 
@@ -27,6 +28,7 @@ from physics_engine.constants import (
     RATED_POWER,
     TEMP_STEAM_RATED,
 )
+from physics_engine.heat_exchanger import AttemperatorSpray
 from physics_engine.models import BoilerParameters, BoilerState, ControlInputs
 from physics_engine.system import BoilerTurbineSystem
 from physics_engine.turbine import TURBINE_EXHAUST_PRESSURE, TurbineParameters
@@ -108,6 +110,8 @@ class _Solver:
             water_level=self.water_level_m,
             flue_gas_temp=gas_temp_k,
             water_temp=self.water_temp_k,
+            superheater_temp=self.water_temp_k,
+            main_steam_temp=self.water_temp_k,
         )
         probe = boiler.balance(
             state,
@@ -125,6 +129,16 @@ class _Solver:
             steam_valve_command=steam_valve,
             spray_valve_command=spray_valve,
         )
+        superheater_temp, main_steam_temp = boiler.superheater.settled_metal(
+            pressure_pa=self.pressure_pa,
+            steam_flow=probe.drum_steam_flow,
+            spray=AttemperatorSpray(probe.spray_flow, probe.spray_water_enthalpy),
+            flue_gas_temp_in=gas_temp_k,
+            flue_gas_flow=probe.flue_gas_flow,
+        )
+        state = replace(
+            state, superheater_temp=superheater_temp, main_steam_temp=main_steam_temp
+        )
         balance = boiler.balance(state, controls)
         turbine = self.system.turbine_at(state, balance, exhaust_pressure_pa)
         return _Trial(
@@ -137,7 +151,7 @@ class _Solver:
         )
 
     def _balance_residuals(self, candidate: _Trial) -> list[float]:
-        _, _, _, dt_gas, dt_water = candidate.balance.derivatives
+        _, _, _, dt_gas, dt_water, *_ = candidate.balance.derivatives
         return [
             dt_water * 1.0e3,
             dt_gas * 1.0e2,
@@ -245,7 +259,7 @@ def solve_operating_point(
         if converged:
             break
 
-    _, _, _, dt_gas, dt_water = point.balance.derivatives
+    _, _, _, dt_gas, dt_water, *_ = point.balance.derivatives
     if (
         abs(dt_water) > WATER_TEMP_RATE_TOLERANCE
         or abs(dt_gas) > GAS_TEMP_RATE_TOLERANCE

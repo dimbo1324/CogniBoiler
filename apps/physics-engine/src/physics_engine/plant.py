@@ -60,6 +60,9 @@ NOX_FLAME_ZONE_OFFSET_K: float = 300.0
 TURBINE_ONLINE_POWER_W: float = 5.0e6
 HOT_START_STEAM_TEMP_K: float = 723.15
 WARM_START_STEAM_TEMP_K: float = 473.15
+# A shorter dip below that output belongs to the same run: at the edge of the minimum
+# steam flow the turbine comes and goes, and no metal cools in between.
+TURBINE_SAME_RUN_S: float = 60.0
 
 
 @dataclass(frozen=True)
@@ -157,6 +160,8 @@ class PlantSnapshot:
             water_level=self.measured(SensorId.DRUM_LEVEL),
             flue_gas_temp=self.measured(SensorId.FURNACE_GAS_TEMP),
             water_temp=self.measured(SensorId.DRUM_WATER_TEMP),
+            superheater_temp=self.boiler.superheater_temp,
+            main_steam_temp=self.measured(SensorId.STEAM_TEMP),
         )
 
     def measured_turbine(self) -> TurbineState:
@@ -251,6 +256,7 @@ class PlantSimulator:
         self._step_count = 0
         self._run_id += 1
         self._turbine_online = False
+        self._turbine_idle_s = 0.0
         self._snapshot = self._evaluate(0.0, NO_DISTURBANCES)
         self._turbine_online = self._snapshot.turbine.electrical_power > (
             TURBINE_ONLINE_POWER_W
@@ -388,7 +394,9 @@ class PlantSimulator:
             SensorId.DRUM_LEVEL: state.water_level,
             SensorId.DRUM_WATER_TEMP: state.water_temp,
             SensorId.FURNACE_GAS_TEMP: state.flue_gas_temp,
-            SensorId.STEAM_TEMP: turbine.steam_temp_in,
+            # Main steam: after the spray, before the governing valve throttles and
+            # cools it. This is what the attemperator holds and the protection watches.
+            SensorId.STEAM_TEMP: balance.main_steam_temp,
             SensorId.STEAM_FLOW: balance.turbine_steam_flow,
             SensorId.FEEDWATER_FLOW: balance.feedwater_flow,
             SensorId.FUEL_FLOW: balance.fuel_flow,
@@ -453,16 +461,14 @@ class PlantSimulator:
                 startup_type = "warm"
             else:
                 startup_type = "cold"
-        self._turbine_online = online
-        tube_temp = (
-            balance.superheater_outlet_temp
-            if balance.drum_steam_flow > 0.0
-            else state.water_temp
+        self._turbine_idle_s = 0.0 if online else self._turbine_idle_s + dt
+        self._turbine_online = online or (
+            self._turbine_online and self._turbine_idle_s < TURBINE_SAME_RUN_S
         )
         return self._health.update(
             dt=dt,
             power_mw=turbine.electrical_power_mw,
-            tube_temp_k=tube_temp,
+            tube_temp_k=state.superheater_temp,
             is_running=online,
             startup_type=startup_type,
         )

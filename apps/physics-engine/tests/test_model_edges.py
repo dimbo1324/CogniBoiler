@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import pairwise
 
 import numpy as np
 import pytest
 from iapws import IAPWS97
-from physics_engine import properties
+from physics_engine import properties, steam_tables
 from physics_engine.combustion import CombustionModel
 from physics_engine.constants import COMBUSTION_EFFICIENCY, RATED_POWER
 from physics_engine.equipment_health import (
@@ -25,6 +26,7 @@ from physics_engine.operating_point import (
 from physics_engine.plant import (
     HOT_START_STEAM_TEMP_K,
     TURBINE_ONLINE_POWER_W,
+    TURBINE_SAME_RUN_S,
     WARM_START_STEAM_TEMP_K,
     PlantSimulator,
 )
@@ -34,6 +36,7 @@ from physics_engine.proto_mapping import (
     performance_to_proto,
 )
 from physics_engine.scenarios import ScenarioName
+from physics_engine.turbine import TurbineModel
 
 
 class TestCombustion:
@@ -112,6 +115,62 @@ class TestPropertyTables:
         )
 
 
+class TestSteamIsobars:
+    """The interpolated isobars against the exact formulation the plant used before."""
+
+    @pytest.mark.parametrize("pressure_pa", [6.0e5, 47.0e5, 101.0e5, 140.0e5, 181.0e5])
+    @pytest.mark.parametrize("superheat_k", [7.0, 95.0, 205.0, 330.0])
+    def test_superheated_steam_agrees_with_iapws(
+        self, pressure_pa: float, superheat_k: float
+    ) -> None:
+        temp_k = steam_tables.saturation_temp(pressure_pa) + superheat_k
+        enthalpy = steam_tables.steam_enthalpy(temp_k, pressure_pa)
+        steam = properties.isobar(pressure_pa)
+        assert steam.temperature_at(enthalpy) == pytest.approx(temp_k, abs=0.5)
+        assert steam.entropy_at(enthalpy) == pytest.approx(
+            steam_tables.steam_entropy(temp_k, pressure_pa), abs=1.0
+        )
+        # 0.2 K near saturation at 180 bar, where the heat capacity is steepest.
+        assert steam.enthalpy_of_vapor(temp_k) == pytest.approx(enthalpy, rel=1.5e-3)
+
+    @pytest.mark.parametrize("exhaust_pa", [3_100.0, 7_000.0, 24_000.0])
+    def test_an_expansion_into_the_condenser_agrees_with_iapws(
+        self, exhaust_pa: float
+    ) -> None:
+        exhaust = properties.isobar(exhaust_pa)
+        inlet = steam_tables.steam_enthalpy(805.0, 114.0e5)
+        for entropy in (6_300.0, 6_700.0, 7_300.0):
+            exact = steam_tables.isentropic_enthalpy(entropy, exhaust_pa)
+            found = exhaust.enthalpy_at_entropy(entropy)
+            assert found == pytest.approx(exact, abs=(inlet - exact) * 5.0e-4)
+            assert exhaust.temperature_at(found) == pytest.approx(
+                steam_tables.exhaust_temp(exact, exhaust_pa), abs=0.1
+            )
+
+    def test_temperature_and_enthalpy_convert_both_ways_exactly(self) -> None:
+        steam = properties.isobar(133.3e5)
+        for temp_k in (640.0, 700.0, 811.0, 1_100.0):
+            assert steam.temperature_at(
+                steam.enthalpy_of_vapor(temp_k)
+            ) == pytest.approx(temp_k, rel=1.0e-12)
+
+    def test_steam_below_saturation_is_taken_as_dry_saturated(self) -> None:
+        steam = properties.isobar(140.0e5)
+        assert steam.enthalpy_of_vapor(400.0) == steam.enthalpy[1]
+
+    def test_the_power_of_the_turbine_moves_smoothly_with_its_steam(self) -> None:
+        # Rounded inputs made the output climb in steps, which no solver can cross.
+        turbine = TurbineModel()
+        flows = [200.0 + 0.001 * step for step in range(200)]
+        powers = [
+            turbine.calculate_from_enthalpy(3.43e6, 140.0e5, flow).electrical_power
+            for flow in flows
+        ]
+        gains = [after - before for before, after in pairwise(powers)]
+        assert min(gains) > 0.0
+        assert max(gains) < 1.05 * min(gains)
+
+
 class TestOperatingPoint:
     @pytest.mark.parametrize(
         "fraction", [MIN_LOAD_FRACTION - 0.01, MAX_LOAD_FRACTION + 0.01]
@@ -149,6 +208,22 @@ class TestStartClassification:
         )
         again = plant._update_health(1.0, plant._state, balance, online)
         assert again.turbine_starts == health.turbine_starts
+
+    @pytest.mark.parametrize(
+        ("idle_s", "starts"), [(TURBINE_SAME_RUN_S - 2.0, 1), (TURBINE_SAME_RUN_S, 2)]
+    )
+    def test_a_flicker_at_the_minimum_flow_is_not_another_start(
+        self, idle_s: float, starts: int
+    ) -> None:
+        plant = PlantSimulator(scenario=ScenarioName.HOT_START)
+        balance = plant._system.boiler.balance(plant._state, plant._controls)
+        idle = plant.snapshot.turbine
+        online = replace(idle, electrical_power=TURBINE_ONLINE_POWER_W * 2.0)
+        plant._update_health(1.0, plant._state, balance, online)
+        for _ in range(int(idle_s)):
+            plant._update_health(1.0, plant._state, balance, idle)
+        health = plant._update_health(1.0, plant._state, balance, online)
+        assert health.turbine_starts == starts
 
 
 class TestProtoEdges:

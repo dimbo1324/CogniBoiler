@@ -114,7 +114,7 @@ def simulate(
 
 def state_at(result: OdeResult, index: int) -> BoilerState:
     """The boiler state at one output time of an offline run."""
-    return BoilerState.from_vector([float(result.y[i, index]) for i in range(5)])
+    return BoilerState.from_vector([float(value) for value in result.y[:, index]])
 
 
 def check_result(result: OdeResult) -> str:

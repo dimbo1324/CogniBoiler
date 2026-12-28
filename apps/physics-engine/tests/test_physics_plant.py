@@ -122,7 +122,7 @@ class TestScenarios:
 
         def diverging(*args: Any, **kwargs: Any) -> BoilerBalance:
             nan = float("nan")
-            return replace(balance(*args, **kwargs), derivatives=(nan,) * 5)
+            return replace(balance(*args, **kwargs), derivatives=(nan,) * 7)
 
         monkeypatch.setattr(boiler, "balance", diverging)
         before = plant.snapshot
