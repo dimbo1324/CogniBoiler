@@ -151,6 +151,32 @@ def severities(alarms: list[dict[str, Any]]) -> set[str]:
     return {str(alarm.get("severity", "")) for alarm in alarms}
 
 
+# A reloaded plant is judged on the PLC's next scan, a second later in real time.
+RESET_PATIENCE_S = 15.0
+RESET_RETRY_S = 0.5
+
+
+def release_latch(
+    base_url: str, engineer: str, patience_s: float = RESET_PATIENCE_S
+) -> bool:
+    """Reset a latched E-Stop, waiting for the PLC to see that its cause is gone."""
+    deadline = time.monotonic() + patience_s
+    while dig(plc(base_url, engineer), "emergency_stop_active"):
+        reset = call(
+            base_url,
+            "POST",
+            "/api/v1/commands/reset",
+            token=engineer,
+            payload={"operator_id": "demo"},
+        )
+        if reset.accepted:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(RESET_RETRY_S)
+    return True
+
+
 def nominal_again(
     base_url: str, engineer: str, scenario: str, nominal_mw: float
 ) -> tuple[bool, str]:
@@ -167,15 +193,7 @@ def nominal_again(
         token=engineer,
         payload={"name": scenario},
     )
-    released = True
-    if dig(plc(base_url, engineer), "emergency_stop_active"):
-        released = call(
-            base_url,
-            "POST",
-            "/api/v1/commands/reset",
-            token=engineer,
-            payload={"operator_id": "demo"},
-        ).accepted
+    released = release_latch(base_url, engineer)
     demand = call(
         base_url,
         "POST",
@@ -331,17 +349,6 @@ def play(
         float(limits["recovery_s"]),
     )
 
-    # The restart runs slower than the rest: at ten times real speed the PLC's commands
-    # reach the plant a step late and a restart can trip again on high steam temperature
-    # (known defect Д17 of the roadmap).
-    restart_speed = min(speed, float(config["restart_speed_factor"]))
-    slowed = call(
-        base_url,
-        "POST",
-        "/api/v1/simulation/speed",
-        token=engineer,
-        payload={"speed_factor": restart_speed},
-    )
     reset = call(
         base_url,
         "POST",
@@ -351,12 +358,8 @@ def play(
     )
     demo.step(
         "the engineer resets the E-Stop",
-        slowed.accepted and reset.accepted,
-        reset.refusal
-        if not reset.accepted
-        else slowed.refusal
-        if not slowed.accepted
-        else f"the latch is open; the restart runs at {restart_speed:g}×",
+        reset.accepted,
+        "the latch is open; the unit restarts" if reset.accepted else reset.refusal,
     )
     back_on_load = float(config["restart_load_mw"])
     demo.wait_for(

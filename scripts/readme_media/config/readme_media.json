@@ -1,6 +1,6 @@
 {
   "_comment": "The README's pictures. The capture runs the Playwright spec apps/web/readme/ against a running stack; the encode step writes docs/images/. Every file must stay under the repository's large-file limit (pre-commit check-added-large-files, 500 KiB): the encoder tries each attempt in order and keeps the first that fits.",
-  "url": "http://localhost:8080",
+  "url": "http://127.0.0.1:8080",
   "web_dir": "apps/web",
   "playwright_config": "playwright.readme.config.ts",
   "raw_dir": "apps/web/readme-results/raw",

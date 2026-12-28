@@ -154,11 +154,11 @@
       "ru": "Проверить поднятый стек сквозным прогоном через API-шлюз."
     },
     "description": {
-      "en": "Goes through the stack's nginx entry (http://localhost:8080). Logs in as the demo admin, engineer and operator with passwords from .env, then proves each data path: gateway health, live state through physics-engine gRPC, a nominal setpoint accepted by plc-controller gRPC, role refusals for an anonymous caller and for an operator changing setpoints, alarm events from PostgreSQL, telemetry history from InfluxDB (waiting up to a minute for the first points), and request entries in the audit log. Last, it runs psql inside the PostgreSQL container through docker compose and proves the audit log is append-only: the gateway role may read it but is refused UPDATE, DELETE and TRUNCATE by its grants, and the triggers refuse them even for the owner; all of it in one transaction that is rolled back (--skip-database leaves this out for a gateway that is not this machine's stack). Every check runs even after one fails. The only write is a setpoint update with the PLC's own nominal values.",
-      "ru": "Идёт через nginx стека (http://localhost:8080). Входит как демо-пользователи admin, engineer и operator с паролями из .env и проверяет каждый путь данных: здоровье шлюза, живое состояние через gRPC physics-engine, номинальную уставку, принятую gRPC plc-controller, отказы по ролям для анонимного вызова и для оператора, меняющего уставки, события тревог из PostgreSQL, историю телеметрии из InfluxDB (ждёт первые точки до минуты) и записи в журнале аудита. В конце запускает psql в контейнере PostgreSQL через docker compose и доказывает, что журнал аудита только дописывается: роль шлюза может его читать, но гранты отказывают ей в UPDATE, DELETE и TRUNCATE, а триггеры отказывают в них даже владельцу; всё это в одной транзакции, которая откатывается (--skip-database пропускает шаг для шлюза не из стека этой машины). Все проверки выполняются, даже если одна упала. Единственная запись — уставка с номинальными значениями самого ПЛК."
+      "en": "Goes through the stack's nginx entry (http://127.0.0.1:8080). Logs in as the demo admin, engineer and operator with passwords from .env, then proves each data path: gateway health, live state through physics-engine gRPC, a nominal setpoint accepted by plc-controller gRPC, role refusals for an anonymous caller and for an operator changing setpoints, alarm events from PostgreSQL, telemetry history from InfluxDB (waiting up to a minute for the first points), and request entries in the audit log. Then it runs every query of every Grafana dashboard through Grafana, because a panel with a broken query just stays empty (--skip-dashboards leaves this out for a stack without the observability profile). Last, it runs psql inside the PostgreSQL container through docker compose and proves the audit log is append-only: the gateway role may read it but is refused UPDATE, DELETE and TRUNCATE by its grants, and the triggers refuse them even for the owner; all of it in one transaction that is rolled back (--skip-database leaves this out for a gateway that is not this machine's stack). Every check runs even after one fails. The only write is a setpoint update with the PLC's own nominal values.",
+      "ru": "Идёт через nginx стека (http://127.0.0.1:8080). Входит как демо-пользователи admin, engineer и operator с паролями из .env и проверяет каждый путь данных: здоровье шлюза, живое состояние через gRPC physics-engine, номинальную уставку, принятую gRPC plc-controller, отказы по ролям для анонимного вызова и для оператора, меняющего уставки, события тревог из PostgreSQL, историю телеметрии из InfluxDB (ждёт первые точки до минуты) и записи в журнале аудита. Затем выполняет через Grafana каждый запрос каждого дашборда: панель со сломанным запросом просто остаётся пустой (--skip-dashboards пропускает шаг для стека без профиля observability). В конце запускает psql в контейнере PostgreSQL через docker compose и доказывает, что журнал аудита только дописывается: роль шлюза может его читать, но гранты отказывают ей в UPDATE, DELETE и TRUNCATE, а триггеры отказывают в них даже владельцу; всё это в одной транзакции, которая откатывается (--skip-database пропускает шаг для шлюза не из стека этой машины). Все проверки выполняются, даже если одна упала. Единственная запись — уставка с номинальными значениями самого ПЛК."
     },
     "examples": [
-      "--base-url http://localhost:8080"
+      "--base-url http://127.0.0.1:8080"
     ]
   },
   {
@@ -179,7 +179,7 @@
     },
     "examples": [
       "--speed 20",
-      "--base-url http://localhost:8080"
+      "--base-url http://127.0.0.1:8080"
     ]
   },
   {
@@ -239,7 +239,7 @@
       "ru": "При первом запуске ставит Chromium для Playwright, затем прогоняет apps/web/e2e против поднятого стека: вход и отказы, сохранение сессии после перезагрузки, живая мнемосхема, тренды с историей и KPI, тревоги, что видит каждая роль, панель управления с подтверждениями и пределами, администрирование пользователей, журнал аудита, экран платформы и пятиминутное демо из замысла продукта, которое играют одновременно оператор, инженер и администратор. Без --url Playwright сам поднимает dev-сервер Vite; с --url проверки идут в указанную консоль, например в nginx стека. Демо-пароли проверки читают из .env и нигде не печатают. Аргументы после -- уходят в playwright test. Проверки меняют работающую установку: демо загружает сценарий номинальной нагрузки, ускоряет симуляцию в десять раз, отключает блок и сбрасывает защиту, затем возвращает реальное время; не запускайте их во время живого демо."
     },
     "examples": [
-      "--url http://localhost:8080",
+      "--url http://127.0.0.1:8080",
       "-- --grep demo"
     ]
   },
@@ -260,7 +260,7 @@
       "ru": "Запускает Playwright-сценарий из apps/web/readme/ против поднятого стека: проигрывает пятиминутное демо в десять раз быстрее через шлюз, снимает основные экраны консоли и кадр обзора оператора каждые полторы секунды, а в конце возвращает установку к номиналу в реальном времени. Затем пишет PNG с индексированной палитрой и один зацикленный GIF в docs/images/, перебирая размеры из конфигурации, пока файл не уложится в лимит репозитория 500 КиБ. --skip-capture перекодирует последнюю съёмку, не проигрывая демо снова. Нужен Pillow из группы разработки проекта; запущенный другим Python, скрипт передаёт себя в uv run. Ни console-e2e, ни CI этот сценарий не запускают: он снимает, а не проверяет. Не запускайте его во время живого демо."
     },
     "examples": [
-      "--url http://localhost:8080",
+      "--url http://127.0.0.1:8080",
       "--skip-capture"
     ]
   },

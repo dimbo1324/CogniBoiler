@@ -15,10 +15,6 @@ import { demoPassword, signIn, type DemoRole } from "../e2e/support";
 
 const OUT = resolve(process.env.README_MEDIA_DIR ?? "readme-results/raw");
 const SPEED = 10;
-// The restart runs at three times real speed. At ten, the PLC's commands reach the plant a
-// step late and a restart can trip again on high steam temperature: known defect Д17 of
-// the roadmap. A recording must show what the unit does, not what that defect does.
-const RESTART_SPEED = 3;
 const WATTS_PER_MEGAWATT = 1e6;
 const NOMINAL_MW = 250;
 const TARGET_MW = 300;
@@ -149,9 +145,8 @@ async function picture(page: Page, name: string): Promise<void> {
 /** The unit at nominal, no fault and no latched trip, in real time — what the demo leaves. */
 async function nominal(engineer: Api, speed: number): Promise<void> {
   await engineer.remove("/api/v1/simulation/faults");
-  // A latched trip is reset before the scenario is reloaded, never after: reloading a hot
-  // plant behind shut valves sends the superheater to furnace temperature within a step
-  // and trips the unit again (known defect Д17). The reset waits for the PLC to allow it.
+  // A reloaded scenario does not open a latched trip, so the unit is reset first, as soon
+  // as the PLC allows it.
   await expect
     .poll(
       async () => {
@@ -232,7 +227,6 @@ test("the README's screenshots and the frames of its demo GIF", async ({ browser
       300_000,
       SLOW_FRAME_EVERY_MS,
     );
-    await engineerApi.post("/api/v1/simulation/speed", { speed_factor: RESTART_SPEED });
     await engineerApi.post("/api/v1/commands/reset", { operator_id: "readme" });
     await expect.poll(() => plcMode(operator)).toBe("AUTO");
     await frames.shot("the engineer resets the E-Stop: back to AUTO", true);
