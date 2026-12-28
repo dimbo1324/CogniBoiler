@@ -31,6 +31,11 @@ class RampedSetpoint:
         if math.isfinite(value):
             self.value = value
 
+    def fall_back_to(self, value: float) -> None:
+        """Drop the working setpoint to a measurement below it; never raise it."""
+        if math.isfinite(value):
+            self.value = min(self.value, value)
+
     def step(self, dt: float) -> float:
         """Move toward the target by at most `rate_per_s · dt` and return the value."""
         if not math.isfinite(dt):

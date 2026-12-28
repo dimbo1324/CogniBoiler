@@ -1,22 +1,36 @@
-"""The PLC on a paused plant, advanced in lockstep: one plant step, then its PLC scan."""
+"""The PLC on a simulated plant, advanced in lockstep: one plant step, then its PLC scan.
+
+`rig` puts the services behind their real gRPC servers. `DirectLoop` leaves the network out,
+which is a hundred times faster and lets a test choose how late the commands arrive.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import time
+from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from typing import cast
 
+import cogniboiler_pb2 as pb2
 import cogniboiler_pb2_grpc as pb2_grpc
 import grpc.aio
 from physics_engine.models import BoilerState
-from physics_engine.runtime import PhysicsRuntime, PhysicsRuntimeConfig
+from physics_engine.plant import PlantSimulator, PlantSnapshot
+from physics_engine.proto_mapping import system_state_to_proto
+from physics_engine.runtime import (
+    PhysicsRuntime,
+    PhysicsRuntimeConfig,
+    RunState,
+    SimulationStatus,
+)
 from physics_engine.scenarios import ScenarioName
 from physics_engine.server import PhysicsServicer
 from plc_controller.client import PhysicsClient, PhysicsClientConfig
 from plc_controller.server import PLCServicer
-from plc_controller.service import PLCService
+from plc_controller.service import PLCService, RuntimeMode
 
 
 @dataclass
@@ -80,3 +94,78 @@ async def rig(
         await plc.close()
         await physics_server.stop(grace=None)
         await runtime.stop()
+
+
+class LatePlant:
+    """A physics client whose commands reach the plant `delay` steps after they are sent.
+
+    At ten times real speed, or on a busy machine, the plant takes several steps while the
+    PLC still works on an older state. Delay 0 is lockstep.
+    """
+
+    def __init__(self, plant: PlantSimulator, delay: int) -> None:
+        self._plant = plant
+        self._delay = delay
+        self._sent: deque[pb2.ControlCommandMsg] = deque()
+
+    async def apply_command(self, command: pb2.ControlCommandMsg) -> pb2.CommandAck:
+        self._sent.append(command)
+        return pb2.CommandAck(accepted=True)
+
+    def deliver(self) -> None:
+        while len(self._sent) > self._delay:
+            command = self._sent.popleft()
+            self._plant.apply_command(
+                fuel_valve=command.fuel_valve,
+                feedwater_valve=command.feedwater_valve,
+                steam_valve=command.steam_valve,
+                spray_valve=command.spray_valve,
+            )
+
+    async def close(self) -> None:
+        return None
+
+
+class DirectLoop:
+    """The deterministic plant and the PLC logic in one process, without any server."""
+
+    def __init__(
+        self, scenario: ScenarioName = ScenarioName.STEADY_STATE, delay: int = 0
+    ) -> None:
+        self.plant = PlantSimulator(scenario=scenario)
+        self._link = LatePlant(self.plant, delay)
+        self.plc = PLCService(
+            physics_client=cast(PhysicsClient, self._link),
+            enable_control_loop=False,
+            enable_alert_publishing=False,
+        )
+
+    @property
+    def tripped(self) -> bool:
+        return self.plc.mode is RuntimeMode.ESTOP
+
+    async def scan(self) -> PlantSnapshot:
+        """The PLC judges the plant as it is now; commands that are due arrive."""
+        snapshot = self.plant.snapshot
+        status = SimulationStatus(
+            run_state=RunState.RUNNING,
+            speed_factor=1.0,
+            simulation_time_s=snapshot.simulation_time_s,
+            step_count=snapshot.step_count,
+            scenario=snapshot.scenario,
+            run_id=snapshot.run_id,
+            step_s=snapshot.step_s,
+        )
+        await self.plc.process_state(system_state_to_proto(snapshot, status))
+        self._link.deliver()
+        return snapshot
+
+    async def run(self, steps: int) -> list[PlantSnapshot]:
+        """Advance the plant step by step and return every snapshot; stop at a trip."""
+        seen = []
+        for _ in range(steps):
+            self.plant.step(1)
+            seen.append(await self.scan())
+            if self.tripped:
+                break
+        return seen

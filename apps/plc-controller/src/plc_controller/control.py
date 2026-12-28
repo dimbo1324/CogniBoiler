@@ -7,6 +7,8 @@ Loops, all in SI units:
                      Fast load response from the heat stored in the drum. A pressure
                      guard stops the valve opening, then closes it, when drum pressure
                      falls well below its setpoint, so the turbine cannot drain the boiler.
+                     The load ramp waits while the guard holds the valve: it goes on from
+                     the output the boiler could carry, not from where it would have been.
 
     Boiler master    drum pressure     → fuel flow demand
                      Feedforward from the ramped load setpoint (the unit heat rate) plus a
@@ -25,6 +27,7 @@ return from MANUAL or after an E-Stop reset — never bumps an actuator.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 from plc_controller.measurements import (
@@ -79,7 +82,21 @@ MAX_CONTROL_DT_S: float = 2.0
 
 @dataclass(frozen=True)
 class ControlTuning:
-    """PID parameters of every loop."""
+    """PID parameters of every loop.
+
+    A command reaches the plant at least one scan after the measurement it answers, and
+    several scans later when the simulation runs fast or the machine is busy. An integral
+    loop around a flow that answers at once stays stable while its loop gain per scan is
+    below 2·sin(π / (2·(2d + 1))) for a dead time of d scans: 1.0 at one scan, 0.35 at
+    four. Both flow loops are therefore tuned to 0.3 (ki x capacity of the valve):
+
+        fuel flow        0.012  x 25 kg/s  = 0.30
+        feedwater flow   0.0008 x 380 kg/s = 0.30
+
+    Steam temperature answers the spray through the metal of the final superheater, a lag
+    of 120 to 200 s with a gain of about 100 K per unit of valve. Its integral time equals
+    that lag and its proportional gain closes the loop in about a minute.
+    """
 
     turbine_power: PIDParameters = field(
         default_factory=lambda: PIDParameters(
@@ -93,7 +110,7 @@ class ControlTuning:
     )
     fuel_flow: PIDParameters = field(
         default_factory=lambda: PIDParameters(
-            kp=0.01, ki=0.05, kd=0.0, output_min=-0.3, output_max=0.3
+            kp=0.01, ki=0.012, kd=0.0, output_min=-0.3, output_max=0.3
         )
     )
     drum_level: PIDParameters = field(
@@ -103,12 +120,12 @@ class ControlTuning:
     )
     feedwater_flow: PIDParameters = field(
         default_factory=lambda: PIDParameters(
-            kp=0.001, ki=0.005, kd=0.0, output_min=-0.3, output_max=0.3
+            kp=0.001, ki=0.0008, kd=0.0, output_min=-0.3, output_max=0.3
         )
     )
     steam_temp: PIDParameters = field(
         default_factory=lambda: PIDParameters(
-            kp=-0.004, ki=-0.004, kd=0.0, output_min=0.0, output_max=1.0
+            kp=-0.02, ki=-0.00015, kd=0.0, output_min=0.0, output_max=1.0
         )
     )
 
@@ -325,10 +342,14 @@ class UnitController:
             )
 
         deficit = pressure_sp - m.pressure_pa
+        guarded = math.inf
         if deficit > PRESSURE_GUARD_CLOSE_PA:
-            valve = min(valve, m.commands.steam - PRESSURE_GUARD_CLOSE_RATE_PER_S * dt)
+            guarded = m.commands.steam - PRESSURE_GUARD_CLOSE_RATE_PER_S * dt
         elif deficit > PRESSURE_GUARD_HOLD_PA:
-            valve = min(valve, m.commands.steam)
+            guarded = m.commands.steam
+        if valve > guarded:
+            valve = guarded
+            self.load.fall_back_to(m.electrical_power_w)
 
         valve = clamp(valve, 0.0, 1.0)
         self._turbine.constrain(valve)
@@ -380,6 +401,9 @@ class UnitController:
         self, m: ProcessMeasurements, steam_temp_sp: float, dt: float
     ) -> float:
         if m.steam_flow_kg_s < SPRAY_MIN_STEAM_FLOW_KG_S:
+            # The steam warms with the boiler meanwhile; the setpoint goes with it, so the
+            # loop later limits the rise from there instead of cooling the steam back.
+            self.steam_temp.track(m.steam_temp_k)
             self._steam_temp.reset(initial_output=0.0)
             return 0.0
         if m.is_bad(SENSOR_STEAM_TEMP):
