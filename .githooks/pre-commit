@@ -1,0 +1,7 @@
+#!/bin/sh
+# -----------
+# entry point
+# -----------
+# Refuses private keys, merge markers and huge new files; formats what is staged.
+# The logic and its tests are in scripts/git_hooks; `install-hooks` turns this on.
+exec uv run --no-sync python -m scripts.git_hooks pre-commit

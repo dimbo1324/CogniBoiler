@@ -1,0 +1,7 @@
+# Known vulnerabilities accepted for a while. Each one says why and expires, so the scan fails
+# again on that day and somebody looks at it anew.
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+effectiveUntil = 2027-03-31T00:00:00Z
+reason = "Pillow has no fixed release yet; only readme-media uses it, on screenshots it took itself, and never ImageMath"

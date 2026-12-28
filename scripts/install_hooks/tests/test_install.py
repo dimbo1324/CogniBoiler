@@ -1,34 +1,40 @@
-"""install-hooks installs pre-commit from the project environment.
-
-Run with:  python -m unittest discover -s scripts -t .
-"""
+"""install-hooks points a clone at the committed hooks."""
 
 from __future__ import annotations
 
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
-from scripts.install_hooks import __main__ as install_hooks
+from scripts.install_hooks import cli as install_hooks
 
 
 class InstallHooksTest(unittest.TestCase):
-    def test_the_hook_comes_from_the_locked_environment(self) -> None:
-        with mock.patch.object(install_hooks, "run_steps", return_value=0) as run_steps:
-            self.assertEqual(install_hooks.main([]), 0)
-        (step,) = run_steps.call_args.args[0]
-        self.assertEqual(
-            step["argv"],
-            [
-                "uv",
-                "run",
-                "--no-sync",
-                "python",
-                "-m",
-                "pre_commit",
-                "install",
-                "--install-hooks",
-            ],
-        )
+    def test_git_finds_the_committed_hooks(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run(["git", "init", "--quiet"], cwd=root, check=True)
+            (root / ".githooks").mkdir()
+            (root / ".githooks" / "pre-commit").write_text("#!/bin/sh\n", encoding="utf-8")
+            with mock.patch.object(install_hooks, "repo_root", return_value=root):
+                self.assertEqual(install_hooks.main([]), 0)
+            answer = subprocess.run(
+                ["git", "config", "core.hooksPath"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        self.assertEqual(answer.stdout.strip(), ".githooks")
+
+    def test_outside_a_repository_it_says_so(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            mock.patch.object(install_hooks, "repo_root", return_value=Path(temp)),
+        ):
+            self.assertEqual(install_hooks.main([]), 1)
 
 
 if __name__ == "__main__":

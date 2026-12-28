@@ -1,0 +1,5 @@
+# What gitleaks looks for in the whole history: its own rules, unchanged. A finding that is
+# harmless goes into .gitleaksignore by its fingerprint, one at a time, never by widening this.
+
+[extend]
+useDefault = true

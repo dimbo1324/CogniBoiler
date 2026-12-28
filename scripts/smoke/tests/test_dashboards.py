@@ -12,7 +12,7 @@ from typing import Any
 from unittest import mock
 
 from scripts._toolkit.config import load_config, repo_root
-from scripts.smoke import __main__ as smoke
+from scripts.smoke import cli as smoke
 from scripts.smoke.dashboards import DashboardOutcome, dashboard_queries, judge
 
 DASHBOARDS = repo_root() / "infrastructure" / "grafana" / "dashboards"

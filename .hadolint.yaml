@@ -1,0 +1,4 @@
+# DL3022 takes `COPY --from=nginx` for a forgotten build stage. It is the build context
+# infrastructure/nginx, which docker-compose.yml and the release workflow name.
+ignored:
+  - DL3022

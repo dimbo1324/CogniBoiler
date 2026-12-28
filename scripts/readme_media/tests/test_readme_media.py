@@ -17,8 +17,8 @@ from unittest import mock
 
 from scripts._toolkit.config import load_config
 from scripts._toolkit.processes import CommandResult
-from scripts.readme_media import __main__ as readme_media
-from scripts.readme_media.__main__ import SCRIPT_DIR, capture_commands
+from scripts.readme_media import cli as readme_media
+from scripts.readme_media.cli import SCRIPT_DIR, capture_commands
 from scripts.readme_media.media import (
     Attempt,
     Frame,
@@ -181,7 +181,7 @@ class TestConfiguration(unittest.TestCase):
             self.assertEqual(widths, sorted(widths, reverse=True))
 
     def test_the_budget_stays_under_the_repository_limit(self) -> None:
-        # pre-commit's check-added-large-files refuses anything over 500 KiB.
+        # The pre-commit hook refuses a new file over 500 KiB.
         self.assertLess(int(self.config["budget_kib"]), 500)
 
     def test_every_output_lands_in_docs_images_with_a_distinct_name(self) -> None:

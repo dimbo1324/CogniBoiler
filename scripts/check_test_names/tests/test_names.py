@@ -12,8 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scripts.check_test_names import __main__ as check
-from scripts.check_test_names.__main__ import clashes, collect_modules, import_name
+from scripts.check_test_names import cli as check
+from scripts.check_test_names.cli import clashes, collect_modules, import_name
 
 SKIP = frozenset({"node_modules", "__pycache__"})
 EXEMPT = frozenset({"__init__.py", "conftest.py"})

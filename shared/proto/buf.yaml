@@ -1,0 +1,22 @@
+# The rules for the contract that every service and all stored telemetry rely on. `breaking` is
+# what turns "add fields, never renumber or reuse a number" from a promise into a check.
+version: v2
+modules:
+  - path: .
+lint:
+  use:
+    - STANDARD
+  # Style that only a rename could satisfy, and a rename breaks the contract. One package for
+  # one plant, enum values without a prefix, and state messages answered by several calls are
+  # how this contract was published.
+  except:
+    - ENUM_VALUE_PREFIX
+    - ENUM_ZERO_VALUE_SUFFIX
+    - PACKAGE_DIRECTORY_MATCH
+    - PACKAGE_VERSION_SUFFIX
+    - RPC_REQUEST_RESPONSE_UNIQUE
+    - RPC_REQUEST_STANDARD_NAME
+    - RPC_RESPONSE_STANDARD_NAME
+breaking:
+  use:
+    - WIRE_JSON

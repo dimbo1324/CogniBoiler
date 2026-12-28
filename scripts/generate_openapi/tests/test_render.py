@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import unittest
 
-from scripts.generate_openapi.__main__ import _normalized, render
+from scripts.generate_openapi.cli import _normalized, render
 
 
 class RenderTest(unittest.TestCase):

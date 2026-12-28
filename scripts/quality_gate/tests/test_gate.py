@@ -8,13 +8,14 @@ Run with:  python -m unittest discover -s scripts -t .
 
 from __future__ import annotations
 
+import itertools
 import tomllib
 import unittest
 from typing import Any
 from unittest import mock
 
 from scripts._toolkit.config import load_config
-from scripts.quality_gate import __main__ as gate
+from scripts.quality_gate import cli as gate
 
 CONFIG = load_config(gate.SCRIPT_DIR, "steps.json")
 
@@ -33,29 +34,30 @@ def _find(steps: list[dict[str, Any]], *argv_part: str) -> dict[str, Any] | None
 
 class StepListTest(unittest.TestCase):
     def test_every_step_has_a_label_an_argv_and_is_required(self) -> None:
-        for name in ("steps", "quick_steps"):
-            for step in CONFIG[name]:
-                with self.subTest(list=name, step=step.get("label")):
-                    self.assertIsInstance(step["label"], str)
-                    self.assertTrue(step["argv"])
-                    self.assertIs(step["required"], True)
+        for step in CONFIG["steps"]:
+            with self.subTest(step=step.get("label")):
+                self.assertIsInstance(step["label"], str)
+                self.assertTrue(step["argv"])
+                self.assertIs(step.get("required", True), True)
 
     def test_labels_are_unique(self) -> None:
-        for name in ("steps", "quick_steps"):
-            labels = _labels(CONFIG[name])
-            self.assertEqual(len(labels), len(set(labels)), name)
+        labels = _labels(CONFIG["steps"])
+        self.assertEqual(len(labels), len(set(labels)))
 
-    def test_the_quick_gate_is_a_subset_of_the_full_gate(self) -> None:
-        full = {step["label"]: step["argv"] for step in CONFIG["steps"]}
-        for step in CONFIG["quick_steps"]:
-            with self.subTest(step=step["label"]):
-                self.assertEqual(full.get(step["label"]), step["argv"])
+    def test_the_environment_is_synchronised_before_anything_runs_beside_it(self) -> None:
+        first = CONFIG["steps"][0]
+        self.assertIn("sync", first["argv"])
+        self.assertNotIn("group", first)
+
+    def test_a_group_is_one_run_of_neighbours(self) -> None:
+        groups = [step["group"] for step in CONFIG["steps"] if "group" in step]
+        self.assertEqual(len([name for name, _ in itertools.groupby(groups)]), len(set(groups)))
 
     def test_the_full_gate_runs_every_kind_of_check(self) -> None:
         steps = CONFIG["steps"]
         for argv_part in (
             ("sync", "--locked"),
-            ("ruff", "format", "--check"),
+            ("scripts.format_code", "--check"),
             ("ruff", "check"),
             ("mypy",),
             ("scripts.check_test_names",),
@@ -69,9 +71,12 @@ class StepListTest(unittest.TestCase):
                 self.assertIsNotNone(_find(steps, *argv_part))
 
     def test_the_quick_gate_skips_the_test_suites(self) -> None:
-        quick = CONFIG["quick_steps"]
+        with mock.patch.object(gate, "run_steps", return_value=0) as run_steps:
+            gate.main(["--quick"])
+        quick = run_steps.call_args.args[0]
         self.assertIsNone(_find(quick, "pytest"))
-        self.assertIsNotNone(_find(quick, "mypy"))
+        for part in ("mypy", "scripts.format_code", "scripts.sync_agents"):
+            self.assertIsNotNone(_find(quick, part), part)
 
     def test_the_scripts_tests_run_in_the_project_environment(self) -> None:
         step = _find(CONFIG["steps"], "unittest", "discover")
@@ -142,7 +147,8 @@ class MainTest(unittest.TestCase):
     def test_quick_selects_the_quick_list(self) -> None:
         run_steps = self._run("--quick")
         self.assertEqual(run_steps.call_args.kwargs["title"], "quality-gate (quick)")
-        self.assertEqual(self._selected(run_steps), set(_labels(CONFIG["quick_steps"])))
+        quick = [step for step in CONFIG["steps"] if step.get("quick")]
+        self.assertEqual(self._selected(run_steps), set(_labels(quick)))
 
 
 if __name__ == "__main__":

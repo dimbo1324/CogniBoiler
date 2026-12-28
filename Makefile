@@ -4,7 +4,7 @@
 PYTHON ?= python
 RUN := $(PYTHON) dev_tools_scripts_runner.py
 
-.PHONY: help install secrets gate gate-quick format format-check agents proto openapi up up-infra status down smoke console-e2e doctor hooks clean selftest web-install web-dev
+.PHONY: help install secrets gate gate-quick ci security format format-check agents proto openapi up up-infra status down smoke console-e2e doctor hooks clean selftest web-install web-dev
 
 .DEFAULT_GOAL := help
 
@@ -28,6 +28,12 @@ gate:
 
 gate-quick:
 	$(RUN) quality-gate --quick
+
+ci:
+	$(RUN) ci
+
+security:
+	$(RUN) security-scan
 
 format:
 	$(RUN) format-code

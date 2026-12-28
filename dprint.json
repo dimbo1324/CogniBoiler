@@ -1,0 +1,40 @@
+{
+  "$schema": "https://dprint.dev/schemas/v0.json",
+  "lineWidth": 100,
+  "indentWidth": 2,
+  "newLineKind": "lf",
+  "markdown": {
+    "textWrap": "maintain",
+    "emphasisKind": "asterisks",
+    "strongKind": "asterisks",
+    "table.cellPadding": "space"
+  },
+  "toml": {},
+  "json": {
+    "trailingCommas": "never"
+  },
+  "yaml": {
+    "printWidth": 100,
+    "quotes": "preferDouble"
+  },
+  "dockerfile": {},
+  "excludes": [
+    "**/node_modules",
+    "**/.venv",
+    "apps/web",
+    "AGENTS.md",
+    "task-checklist.md",
+    ".codex/agents",
+    ".codex/skills",
+    "shared/openapi",
+    "infrastructure/grafana/dashboards",
+    "uv.lock"
+  ],
+  "plugins": [
+    "npm:@dprint/markdown@0.31.1",
+    "npm:@dprint/toml@0.11.3",
+    "npm:@dprint/json@0.28.3",
+    "npm:dprint-plugin-yaml@0.6.0",
+    "npm:@dprint/dockerfile@0.11.0"
+  ]
+}

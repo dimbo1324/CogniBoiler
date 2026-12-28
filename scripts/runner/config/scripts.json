@@ -13,12 +13,33 @@
       "ru": "Запустить полный quality gate проекта."
     },
     "description": {
-      "en": "Checks that the environment matches uv.lock, then runs ruff format --check, ruff check, strict mypy, the check that no two pytest modules share a name, every service test suite with a line-coverage floor, the AGENTS.md sync check, the developer scripts' own tests, and the frontend lint/typecheck/test/build. Every section runs even after an earlier one fails, so one run names every problem. CI runs exactly this, so a green run here means the same thing it means there. Frontend sections are skipped with a notice when apps/web/node_modules is absent, and fail instead when the CI variable is set. --quick skips the test suites and the frontend build: the minimum before a push, never before a merge.",
-      "ru": "Проверяет, что окружение совпадает с uv.lock, затем запускает ruff format --check, ruff check, строгий mypy, проверку уникальности имён модулей pytest, тесты всех сервисов с порогом покрытия строк, проверку синхронности AGENTS.md, тесты самих скриптов и lint/typecheck/test/build фронтенда. Все секции выполняются, даже если предыдущая упала, поэтому один прогон называет все проблемы. CI запускает ровно это, поэтому зелёный прогон здесь значит то же, что и там. Секции фронтенда пропускаются с уведомлением без apps/web/node_modules и падают, если задана переменная CI. --quick пропускает тесты и сборку фронтенда: минимум перед push, но не перед слиянием."
+      "en": "Synchronises the environment with uv.lock, then runs, side by side where nothing depends on each other: every service test suite with a line-coverage floor, the formatting check of every language, ruff, strict mypy, the unique names of pytest modules, the AGENTS.md sync check, the protobuf contract (stubs match, buf's rules, nothing broken since main), the OpenAPI schema and console types, the developer scripts' own tests, and the console's lint, types, tests and build. Every section runs even when an earlier one failed, and the summary says how long each took. --quick leaves out the test suites, the contracts and the build: the minimum before a push, which the pre-push hook runs by itself.",
+      "ru": "Приводит окружение в соответствие с uv.lock, затем выполняет, параллельно там, где шаги не зависят друг от друга: тесты всех сервисов с порогом покрытия строк, проверку форматирования всех языков, ruff, строгий mypy, уникальность имён модулей pytest, синхронность AGENTS.md, контракт protobuf (стабы совпадают, правила buf, с main ничего не сломано), схему OpenAPI и типы консоли, собственные тесты скриптов, а также линт, типы, тесты и сборку консоли. Все разделы выполняются, даже если предыдущий упал; в итоге видно, сколько занял каждый. --quick пропускает тесты, контракты и сборку: это минимум перед push, его сам запускает хук pre-push."
     },
     "examples": [
       "--quick"
     ]
+  },
+  {
+    "title": "ci",
+    "module": "scripts.local_ci",
+    "category": "quality",
+    "aliases": [
+      "local-ci"
+    ],
+    "cadence_ref": "before_merge",
+    "examples": [
+      "--no-stack",
+      "main"
+    ],
+    "summary": {
+      "en": "Check one commit on this computer the way a clean machine would.",
+      "ru": "Проверить один коммит на этом компьютере так, как это сделала бы чистая машина."
+    },
+    "description": {
+      "en": "Clones the commit into .ci/, installs everything from the lock files, runs the quality gate beside the security scan, then builds the images and starts a Compose stack of its own next to yours (other ports, data in memory) for the smoke check, the console's Playwright checks, the image scan, the demo and the log files. The verdict stays in the clone's git directory, and the pre-push hook lets main out only with a green one. After a failure the checkout stays in .ci/ for a look. --no-stack checks the sources only and leaves no verdict.",
+      "ru": "Клонирует коммит в .ci/, ставит всё из lock-файлов, прогоняет quality gate рядом с проверкой безопасности, затем собирает образы и поднимает собственный стек Compose рядом с вашим (другие порты, данные в памяти) для smoke, Playwright-проверок консоли, сканирования образов, демо и файлов логов. Вердикт остаётся в git-каталоге клона, и хук pre-push выпускает main только с зелёным. После падения копия остаётся в .ci/, чтобы посмотреть. --no-stack проверяет только исходники и вердикта не оставляет."
+    }
   },
   {
     "title": "format-code",
@@ -30,12 +51,12 @@
     ],
     "cadence_ref": "before_commit",
     "summary": {
-      "en": "Format Python with ruff and the frontend with Prettier.",
-      "ru": "Отформатировать Python через ruff и фронтенд через Prettier."
+      "en": "Format every source file, each kind with its own tool.",
+      "ru": "Отформатировать все исходники, каждый вид своим инструментом."
     },
     "description": {
-      "en": "Sorts imports and formats every Python file with the ruff version pinned in uv.lock, then runs Prettier over the frontend when its node_modules exist. The pre-commit hook already formats staged Python on every commit; reach for this to format the whole tree at once, or with --check to see what the gate would object to without rewriting anything.",
-      "ru": "Сортирует импорты и форматирует весь Python версией ruff из uv.lock, затем прогоняет Prettier по фронтенду, если есть его node_modules. Pre-commit хук и так форматирует застейдженный Python при каждом коммите; этот скрипт нужен, чтобы отформатировать всё дерево сразу, или с --check — увидеть, к чему придерётся гейт, ничего не переписывая."
+      "en": "ruff formats Python and sorts its imports, Biome the console, dprint Markdown, TOML, JSON, YAML and the Dockerfiles, buf the protobuf contract. The versions come from the lock files. The pre-commit hook already formats what is staged; reach for this to format the whole tree, or with --check to see what the gate would object to.",
+      "ru": "ruff форматирует Python и сортирует импорты, Biome — консоль, dprint — Markdown, TOML, JSON, YAML и Dockerfile, buf — контракт protobuf. Версии берутся из lock-файлов. Pre-commit хук и так форматирует застейдженное; этот скрипт нужен, чтобы отформатировать всё дерево или с --check увидеть, к чему придерётся gate."
     },
     "examples": [
       "--check"
@@ -58,24 +79,26 @@
     "examples": []
   },
   {
-    "title": "audit-deps",
-    "module": "scripts.audit_deps",
+    "title": "security-scan",
+    "module": "scripts.security_scan",
     "category": "quality",
     "aliases": [
-      "audit"
+      "security",
+      "audit",
+      "audit-deps"
     ],
     "cadence_ref": "on_demand",
+    "examples": [
+      "--images"
+    ],
     "summary": {
-      "en": "Audit locked Python and console dependencies for known vulnerabilities.",
-      "ru": "Проверить закреплённые зависимости Python и консоли на известные уязвимости."
+      "en": "Look for secrets, known vulnerabilities and unsafe configuration.",
+      "ru": "Искать секреты, известные уязвимости и небезопасную настройку."
     },
     "description": {
-      "en": "Exports the exact versions of uv.lock (every workspace package, development tools included) and checks them with pip-audit, run through uvx at a pinned version, against the PyPI and OSV advisories; then runs pnpm audit over the console's lock file. Writes both JSON reports to audit-reports/ (ignored by git) and fails when Python has any known vulnerability or the console one at the configured severity or above. It needs the internet, so it is not a gate section: CI runs it in its own job and keeps the reports as artifacts. Fix a finding by upgrading the package in the lock file, then run the gate.",
-      "ru": "Выгружает точные версии uv.lock (все пакеты workspace вместе с инструментами разработки) и проверяет их pip-audit, запущенным через uvx закреплённой версии, по бюллетеням PyPI и OSV; затем запускает pnpm audit по lock-файлу консоли. Пишет оба JSON-отчёта в audit-reports/ (игнорируется git) и падает, если у Python есть хоть одна известная уязвимость, а у консоли — уровня из конфигурации или выше. Нужен интернет, поэтому это не секция gate: CI запускает его отдельным заданием и хранит отчёты как артефакты. Находку исправляют обновлением пакета в lock-файле и прогоном gate."
-    },
-    "examples": [
-      "--report-dir audit-reports"
-    ]
+      "en": "gitleaks reads the whole git history for secrets, osv-scanner both lock files for known vulnerabilities, zizmor the GitHub workflows and hadolint the Dockerfiles. With --images Trivy scans the images of the stack: a HIGH or CRITICAL finding with a fix fails the run in one of ours and is only reported in a third-party one. Every scanner is a container pinned by digest that sees the repository read-only and never gets the Docker socket. An accepted finding is written down with its reason in .gitleaksignore, osv-scanner.toml or .hadolint.yaml. Needs Docker, and the internet for the advisories.",
+      "ru": "gitleaks просматривает всю историю git в поисках секретов, osv-scanner — оба lock-файла на известные уязвимости, zizmor — workflow GitHub, hadolint — Dockerfile. С --images Trivy сканирует образы стека: находка HIGH или CRITICAL, для которой есть исправление, валит прогон в нашем образе и только печатается в стороннем. Каждый сканер — контейнер, закреплённый по digest: видит репозиторий только на чтение и никогда не получает сокет Docker. Принятая находка записывается с причиной в .gitleaksignore, osv-scanner.toml или .hadolint.yaml. Нужен Docker, а для бюллетеней — интернет."
+    }
   },
   {
     "title": "sync-agents",
@@ -317,8 +340,8 @@
       "ru": "Проверить, какие инструменты и настройки есть на машине."
     },
     "description": {
-      "en": "Read-only. Probes git, uv, the Python the project pins, Docker with Compose, Node, pnpm, kubectl and helm, checks the paths the other scripts depend on (.venv, .env, the frontend's node_modules, the installed pre-commit hook) and whether the Docker daemon answers. Exits non-zero only when a required tool is missing; --strict also fails on optional ones.",
-      "ru": "Только чтение. Проверяет git, uv, закреплённую версию Python, Docker с Compose, Node, pnpm, kubectl и helm, наличие путей, от которых зависят другие скрипты (.venv, .env, node_modules фронтенда, установленный pre-commit хук), и отвечает ли демон Docker. Завершается с ошибкой только при отсутствии обязательного инструмента; --strict падает и на необязательных."
+      "en": "Read-only. Probes git, uv, the Python the project pins, Docker with Compose, Node, pnpm, kubectl and helm, checks the paths the other scripts depend on (.venv, .env, the frontend's node_modules, the git hooks) and whether the Docker daemon answers. Exits non-zero only when a required tool is missing; --strict also fails on optional ones.",
+      "ru": "Только чтение. Проверяет git, uv, закреплённую версию Python, Docker с Compose, Node, pnpm, kubectl и helm, наличие путей, от которых зависят другие скрипты (.venv, .env, node_modules фронтенда, git-хуки), и отвечает ли демон Docker. Завершается с ошибкой только при отсутствии обязательного инструмента; --strict падает и на необязательных."
     },
     "examples": [
       "--strict"
@@ -333,12 +356,12 @@
     ],
     "cadence_ref": "once_per_clone",
     "summary": {
-      "en": "Install the pre-commit hook and its environments.",
-      "ru": "Установить pre-commit хук и его окружения."
+      "en": "Point git at the repository's own hooks.",
+      "ru": "Подключить к git собственные хуки репозитория."
     },
     "description": {
-      "en": "Runs pre-commit install --install-hooks from the uv environment, so every commit formats staged Python with the ruff version pinned in uv.lock and checks file hygiene. Lint, strict typing and tests are not commit-time checks: they run in the quality gate.",
-      "ru": "Запускает pre-commit install --install-hooks из окружения uv: каждый коммит форматирует застейдженный Python версией ruff из uv.lock и проверяет гигиену файлов. Линт, строгая типизация и тесты не выполняются при коммите — это делает quality gate."
+      "en": "Sets core.hooksPath to .githooks/, once per clone. pre-commit refuses private keys, merge markers and huge new files and formats what is staged; commit-msg holds the subject line to `type: what and why`; pre-push keeps main whole, asks for a green CI run of exactly that commit and runs the quick gate. The logic is in scripts/git_hooks.",
+      "ru": "Прописывает core.hooksPath на .githooks/, один раз на клон. pre-commit не пропускает приватные ключи, маркеры слияния и огромные новые файлы и форматирует застейдженное; commit-msg держит заголовок в виде `type: что и зачем`; pre-push бережёт main, требует зелёный прогон ci именно этого коммита и запускает быстрый gate. Логика — в scripts/git_hooks."
     },
     "examples": []
   },

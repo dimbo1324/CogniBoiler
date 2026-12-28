@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scripts.clean_caches import __main__ as clean_caches
+from scripts.clean_caches import cli as clean_caches
 
 
 class MainTest(unittest.TestCase):

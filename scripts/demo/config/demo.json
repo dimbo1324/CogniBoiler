@@ -3,6 +3,15 @@
   "base_url": "http://127.0.0.1:8080",
   "env_file": ".env",
   "log_dir": "logs",
+  "logging_services": [
+    "db-roles",
+    "physics-engine",
+    "plc-controller",
+    "historian",
+    "alert-manager",
+    "opcua-server",
+    "api-gateway"
+  ],
   "speed_factor": 10.0,
   "scenario": "steady_state",
   "nominal_load_mw": 250.0,

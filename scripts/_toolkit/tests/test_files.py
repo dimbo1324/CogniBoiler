@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts._toolkit.files import make_private_dir, write_private
+from scripts._toolkit.files import make_private_dir, remove_tree, write_private
 
 
 def _mode(path: Path) -> int:
@@ -72,6 +72,29 @@ class MakePrivateDirTest(unittest.TestCase):
             target = Path(temp) / "backup"
             make_private_dir(target)
             self.assertEqual(_mode(target), 0o700)
+
+
+class RemoveTreeTest(unittest.TestCase):
+    def test_it_removes_read_only_files_too(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            tree = Path(temp) / "tree"
+            (tree / "deep").mkdir(parents=True)
+            stubborn = tree / "deep" / "object"
+            stubborn.write_text("x", encoding="utf-8")
+            stubborn.chmod(0o400)
+            remove_tree(tree, Path(temp))
+            self.assertFalse(tree.exists())
+            remove_tree(tree, Path(temp))
+
+    def test_it_never_leaves_its_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            inside, outside = Path(temp) / "ci", Path(temp) / "other"
+            inside.mkdir()
+            outside.mkdir()
+            for path in (outside, inside, inside / ".." / "other"):
+                with self.subTest(path), self.assertRaises(ValueError):
+                    remove_tree(path, inside)
+            self.assertTrue(outside.exists())
 
 
 if __name__ == "__main__":

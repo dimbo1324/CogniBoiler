@@ -60,6 +60,11 @@ def find_tool(name: str) -> str | None:
     return None
 
 
+def _locate(name: str, cwd: Path) -> str | None:
+    """[`find_tool`], with a name that is a path taken from the command's own directory."""
+    return find_tool(str(cwd / name) if "/" in name else name)
+
+
 def require_tool(name: str, purpose: str) -> str:
     resolved = find_tool(name)
     if resolved is None:
@@ -106,7 +111,7 @@ def run(
     exception, so a caller running several steps can report "this one is missing" in
     the same shape as "this one failed".
     """
-    resolved = find_tool(argv[0])
+    resolved = _locate(argv[0], cwd)
     if echo:
         print(f"$ {' '.join(argv)}", flush=True)
     argv, cwd = in_package(argv, cwd)
@@ -122,6 +127,18 @@ def run(
     return CommandResult(argv=real_argv, returncode=completed.returncode)
 
 
+def run_captured(argv: list[str], cwd: Path) -> tuple[CommandResult, str]:
+    """Like [`run`], with everything the command prints returned instead of streamed.
+
+    For commands that run side by side: their live output would interleave into noise.
+    There is no timeout, for the same reason ``run`` has none.
+    """
+    code, out, err = capture_streams([*argv], cwd, timeout=None, merge=True)
+    if code == NOT_FOUND:
+        err = f"  not found on PATH: {argv[0]}\n"
+    return CommandResult(argv=list(argv), returncode=code), out + err
+
+
 def run_piped(
     argv: list[str],
     cwd: Path,
@@ -135,7 +152,7 @@ def run_piped(
     terminal, so a failing tool explains itself. A missing tool writes nothing and comes
     back as ``NOT_FOUND``.
     """
-    resolved = find_tool(argv[0])
+    resolved = _locate(argv[0], cwd)
     real_argv = [resolved or argv[0], *argv[1:]]
     print(f"$ {' '.join(argv)}", flush=True)
     if resolved is None:
@@ -164,7 +181,11 @@ def capture(
 
 
 def capture_streams(
-    argv: list[str], cwd: Path, *, timeout: float | None = DEFAULT_CAPTURE_TIMEOUT
+    argv: list[str],
+    cwd: Path,
+    *,
+    timeout: float | None = DEFAULT_CAPTURE_TIMEOUT,
+    merge: bool = False,
 ) -> tuple[int, str, str]:
     """Run ``argv`` and return ``(returncode, stdout, stderr)`` kept apart, as text.
 
@@ -174,7 +195,7 @@ def capture_streams(
     Decoding is lossy (``errors="replace"``), which is right for a diagnostic banner and
     wrong for anything whose exact bytes matter. Use [`capture_bytes`] for those.
     """
-    code, out, err = capture_bytes(argv, cwd, timeout=timeout)
+    code, out, err = capture_bytes(argv, cwd, timeout=timeout, merge=merge)
     return (
         code,
         out.decode("utf-8", errors="replace"),
@@ -183,16 +204,21 @@ def capture_streams(
 
 
 def capture_bytes(
-    argv: list[str], cwd: Path, *, timeout: float | None = DEFAULT_CAPTURE_TIMEOUT
+    argv: list[str],
+    cwd: Path,
+    *,
+    timeout: float | None = DEFAULT_CAPTURE_TIMEOUT,
+    merge: bool = False,
 ) -> tuple[int, bytes, bytes]:
     """Run ``argv`` and return its raw output, undecoded.
 
-    The caller decides what a byte sequence that is not valid UTF-8 means.
+    The caller decides what a byte sequence that is not valid UTF-8 means. ``merge`` puts
+    stderr into stdout in the order the command wrote them.
 
     ``TIMED_OUT`` is returned rather than raised so a caller that runs several probes
     reports a hung tool in the same shape as a missing or failing one.
     """
-    resolved = find_tool(argv[0])
+    resolved = _locate(argv[0], cwd)
     argv, cwd = in_package(argv, cwd)
     if resolved is None:
         return NOT_FOUND, b"", b""
@@ -201,7 +227,8 @@ def capture_bytes(
             [resolved, *argv[1:]],
             cwd=cwd,
             check=False,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT if merge else subprocess.PIPE,
             timeout=timeout,
         )
     except subprocess.TimeoutExpired as expired:

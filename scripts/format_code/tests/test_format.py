@@ -8,7 +8,8 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from scripts.format_code import __main__ as format_code
+from scripts._toolkit.config import load_config
+from scripts.format_code import cli as format_code
 
 
 def _run(*argv: str) -> mock.Mock:
@@ -27,6 +28,16 @@ class FormatCodeTest(unittest.TestCase):
         self.assertIn("--fix", argvs[0])
         self.assertTrue(any("format" in argv and "--check" not in argv for argv in argvs))
 
+    def test_every_kind_of_file_has_the_same_tool_in_both_modes(self) -> None:
+        config = load_config(format_code.SCRIPT_DIR, "steps.json")
+        self.assertEqual(
+            [entry["label"] for entry in config["steps"]],
+            [entry["label"] for entry in config["check_steps"]],
+        )
+        tools = " ".join(" ".join(entry["argv"]) for entry in config["check_steps"])
+        for tool in ("ruff format --check", "run format:check", "dprint check", "buf format"):
+            self.assertIn(tool, tools)
+
     def test_check_rewrites_nothing(self) -> None:
         run_steps = _run("--check")
         self.assertEqual(run_steps.call_args.kwargs["title"], "format-code (check only)")
@@ -34,8 +45,8 @@ class FormatCodeTest(unittest.TestCase):
         self.assertTrue(argvs)
         for argv in argvs:
             with self.subTest(argv=argv):
-                self.assertNotIn("--fix", argv)
-                self.assertFalse("format" in argv and "--check" not in argv)
+                self.assertFalse({"--fix", "--write", "fmt"} & set(argv))
+                self.assertFalse(argv[-2:] == ["format", "."])
 
 
 if __name__ == "__main__":

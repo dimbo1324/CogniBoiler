@@ -395,9 +395,6 @@ Package Control.*
 # MODERN PYTHON TOOLS & EXTRA CACHES
 # =========================
 
-# pre-commit
-.pre-commit-cache/
-.cache/pre-commit/
 
 # Modern package managers
 .rye/
@@ -436,12 +433,13 @@ certs/*.key
 .claude/settings.local.json
 .codex/config.local.toml
 
-# Dependency audit reports (audit-deps) and image scan reports (CI Trivy)
-audit-reports/
-image-scan/
+# Image archives while security-scan reads them, and the reports of the release workflow
+/image-scan*/
 
 # Database backups (backup / restore)
 backups/
 
 # What a PLC run from the host remembers: a latched E-Stop
 /state/
+# Checkouts of the local CI run
+/.ci/

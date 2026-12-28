@@ -16,14 +16,15 @@ from pathlib import Path
 from unittest import mock
 
 from scripts._toolkit.gateway import Reply
-from scripts.demo import __main__ as demo_module
-from scripts.demo.__main__ import (
+from scripts.demo import cli as demo_module
+from scripts.demo.cli import (
     Demo,
     audit_line,
     clock,
     error_lines,
     power_mw,
     severities,
+    silent_services,
 )
 
 
@@ -134,6 +135,14 @@ class ErrorLinesTest(unittest.TestCase):
             (logs / "api-gateway.log").write_text("{ not json\n[]\n", encoding="utf-8")
             self.assertEqual(error_lines(logs, "2026-09-20T00:00:00"), [])
             self.assertEqual(error_lines(logs / "missing", "2026-09-20T00:00:00"), [])
+
+    def test_a_service_without_a_log_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            logs = Path(temp)
+            (logs / "historian.log").write_text("{}\n", encoding="utf-8")
+            (logs / "opcua-server.log").touch()
+            names = ["historian", "opcua-server", "api-gateway"]
+            self.assertEqual(silent_services(logs, names), ["opcua-server", "api-gateway"])
 
 
 class DemoNarratorTest(unittest.TestCase):

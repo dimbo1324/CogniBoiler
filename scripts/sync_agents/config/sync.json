@@ -1,7 +1,10 @@
 {
-  "_comment": "Codex reads at most 32 KiB of project instructions; the budget stays below that so the limit is hit here, by name, rather than as silently truncated rules.",
+  "_comment": "Codex reads at most 32 KiB of project instructions; the budget stays below that so the limit is hit here, by name, rather than as silently truncated rules. The mirrors are the Codex side of the agents and skills that are written in .claude/.",
   "target": "AGENTS.md",
-  "groups": ["universal", "project"],
+  "groups": [
+    "universal",
+    "project"
+  ],
   "size_limit_kib": 30.0,
   "banner": [
     "<!--",
@@ -10,11 +13,21 @@
     "Edit a module, then run: python dev_tools_scripts_runner.py sync-agents",
     "-->",
     "",
-    "# CogniBoiler - working notes for Codex",
+    "# CogniBoiler - working notes for AI assistants",
     "",
-    "This file is the Codex entry point. It is assembled from the shared rule modules in",
-    "`.ai/` so Codex and Claude Code always follow identical rules. Later sections override",
-    "earlier ones; an explicit owner instruction in the current conversation overrides",
-    "everything."
-  ]
+    "This file is the entry point of Codex, Gemini and Copilot. It is assembled from the shared",
+    "rule modules in `.ai/`, so every assistant follows the rules Claude Code follows. Later",
+    "sections override earlier ones; an explicit owner instruction in the current conversation",
+    "overrides everything."
+  ],
+  "mirrors": {
+    "agents": {
+      "from": ".claude/agents",
+      "to": ".codex/agents"
+    },
+    "skills": {
+      "from": ".claude/skills",
+      "to": ".codex/skills"
+    }
+  }
 }

@@ -5,7 +5,7 @@ import warnings
 
 import cogniboiler_pb2 as cogniboiler__pb2
 
-GRPC_GENERATED_VERSION = '1.78.0'
+GRPC_GENERATED_VERSION = '1.86.1'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
@@ -25,7 +25,7 @@ if _version_not_supported:
     )
 
 
-class PLCServiceStub(object):
+class PLCServiceStub:
     """─── gRPC Services ───────────────────────────────────────────────────────────
 
     PLCService: receives high-level commands, validates, applies to physics engine
@@ -84,7 +84,7 @@ class PLCServiceStub(object):
                 _registered_method=True)
 
 
-class PLCServiceServicer(object):
+class PLCServiceServicer:
     """─── gRPC Services ───────────────────────────────────────────────────────────
 
     PLCService: receives high-level commands, validates, applies to physics engine
@@ -200,7 +200,7 @@ def add_PLCServiceServicer_to_server(servicer, server):
 
 
  # This class is part of an EXPERIMENTAL API.
-class PLCService(object):
+class PLCService:
     """─── gRPC Services ───────────────────────────────────────────────────────────
 
     PLCService: receives high-level commands, validates, applies to physics engine
@@ -450,7 +450,7 @@ class PLCService(object):
             _registered_method=True)
 
 
-class PhysicsServiceStub(object):
+class PhysicsServiceStub:
     """PhysicsService: owns the live process state and applies validated commands.
     """
 
@@ -527,7 +527,7 @@ class PhysicsServiceStub(object):
                 _registered_method=True)
 
 
-class PhysicsServiceServicer(object):
+class PhysicsServiceServicer:
     """PhysicsService: owns the live process state and applies validated commands.
     """
 
@@ -685,7 +685,7 @@ def add_PhysicsServiceServicer_to_server(servicer, server):
 
 
  # This class is part of an EXPERIMENTAL API.
-class PhysicsService(object):
+class PhysicsService:
     """PhysicsService: owns the live process state and applies validated commands.
     """
 
@@ -1041,7 +1041,7 @@ class PhysicsService(object):
             _registered_method=True)
 
 
-class AlarmServiceStub(object):
+class AlarmServiceStub:
     """AlarmService: alarm lifecycle owned by alert-manager.
     """
 
@@ -1078,7 +1078,7 @@ class AlarmServiceStub(object):
                 _registered_method=True)
 
 
-class AlarmServiceServicer(object):
+class AlarmServiceServicer:
     """AlarmService: alarm lifecycle owned by alert-manager.
     """
 
@@ -1148,7 +1148,7 @@ def add_AlarmServiceServicer_to_server(servicer, server):
 
 
  # This class is part of an EXPERIMENTAL API.
-class AlarmService(object):
+class AlarmService:
     """AlarmService: alarm lifecycle owned by alert-manager.
     """
 

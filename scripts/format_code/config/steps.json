@@ -1,13 +1,70 @@
 {
-  "_comment": "Formatting only: import order and layout. Semantic lint fixes are deliberately not applied here -- a formatter that silently rewrites code would make its own diff unreviewable.",
+  "_comment": "Layout and import order only. Lint fixes are deliberately not applied here: a formatter that silently rewrites code makes its own diff unreviewable. Biome, dprint and buf come from the console's lock file, so without node_modules their files are skipped here and fail under CI.",
   "steps": [
-    { "label": "ruff import sorting", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "check", "--select", "I", "--fix", "."], "required": true },
-    { "label": "ruff format", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "format", "."], "required": true },
-    { "label": "Prettier (frontend)", "argv": ["pnpm", "--dir", "apps/web", "run", "format"], "required": true, "requires_path": "apps/web/node_modules" }
+    {
+      "label": "Python imports (ruff)",
+      "argv": [
+        "uv",
+        "run",
+        "--no-sync",
+        "python",
+        "-m",
+        "ruff",
+        "check",
+        "--select",
+        "I",
+        "--fix",
+        "."
+      ]
+    },
+    {
+      "label": "Python (ruff)",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "format", "."]
+    },
+    {
+      "label": "console (Biome)",
+      "argv": ["pnpm", "--dir", "apps/web", "run", "format"],
+      "requires_path": "apps/web/node_modules"
+    },
+    {
+      "label": "documents and configuration (dprint)",
+      "argv": ["apps/web/node_modules/.bin/dprint", "fmt"],
+      "requires_path": "apps/web/node_modules"
+    },
+    {
+      "label": "protobuf (buf)",
+      "argv": ["apps/web/node_modules/.bin/buf", "format", "--write", "shared/proto"],
+      "requires_path": "apps/web/node_modules"
+    }
   ],
   "check_steps": [
-    { "label": "ruff import sorting --check", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "check", "--select", "I", "."], "required": true },
-    { "label": "ruff format --check", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "format", "--check", "."], "required": true },
-    { "label": "Prettier --check (frontend)", "argv": ["pnpm", "--dir", "apps/web", "run", "format:check"], "required": true, "requires_path": "apps/web/node_modules" }
+    {
+      "label": "Python imports (ruff)",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "check", "--select", "I", "."],
+      "group": "check"
+    },
+    {
+      "label": "Python (ruff)",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "format", "--check", "."],
+      "group": "check"
+    },
+    {
+      "label": "console (Biome)",
+      "argv": ["pnpm", "--dir", "apps/web", "run", "format:check"],
+      "group": "check",
+      "requires_path": "apps/web/node_modules"
+    },
+    {
+      "label": "documents and configuration (dprint)",
+      "argv": ["apps/web/node_modules/.bin/dprint", "check"],
+      "group": "check",
+      "requires_path": "apps/web/node_modules"
+    },
+    {
+      "label": "protobuf (buf)",
+      "argv": ["apps/web/node_modules/.bin/buf", "format", "--diff", "--exit-code", "shared/proto"],
+      "group": "check",
+      "requires_path": "apps/web/node_modules"
+    }
   ]
 }

@@ -1,5 +1,6 @@
 {
-  "_comment": "Generated stubs are committed; services add output_dir to sys.path to import them.",
+  "_comment": "Generated stubs are committed; services add output_dir to sys.path to import them. buf comes from the console's lock file; its rules are in shared/proto/buf.yaml.",
   "proto_dir": "shared/proto",
-  "output_dir": "shared/generated"
+  "output_dir": "shared/generated",
+  "buf": "apps/web/node_modules/.bin/buf"
 }

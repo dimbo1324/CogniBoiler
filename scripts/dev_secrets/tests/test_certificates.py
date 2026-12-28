@@ -10,7 +10,7 @@ import importlib.util
 import unittest
 
 from scripts._toolkit.envfile import EnvFileError
-from scripts.dev_secrets.__main__ import build_generators
+from scripts.dev_secrets.cli import build_generators
 
 HAS_CRYPTOGRAPHY = importlib.util.find_spec("cryptography") is not None
 PROFILES = {

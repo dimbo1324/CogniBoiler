@@ -17,8 +17,8 @@ from pathlib import Path
 from unittest import mock
 
 from scripts._toolkit.processes import NOT_FOUND, CommandResult
-from scripts.backup import __main__ as backup
-from scripts.backup.__main__ import (
+from scripts.backup import cli as backup
+from scripts.backup.cli import (
     directory_size,
     folder_name,
     influx_backup_command,

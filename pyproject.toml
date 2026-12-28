@@ -1,5 +1,5 @@
 [project]
-authors = [{name = "dimbo1324", email = "dimaprihodko180@gmail.com"}]
+authors = [{ name = "dimbo1324", email = "dimaprihodko180@gmail.com" }]
 dependencies = []
 description = "Digital twin of a 300 MW gas-fired steam unit: boiler, turbine and a virtual PLC"
 keywords = [
@@ -8,7 +8,7 @@ keywords = [
   "scada",
   "opc-ua",
 ]
-license = {file = "LICENSE"}
+license = { file = "LICENSE" }
 name = "cogniboiler"
 readme = "README.md"
 requires-python = ">=3.15"
@@ -54,18 +54,46 @@ target-version = "py315"
 #   D100   what is in this file       T20    print() where a log line belongs
 #   ERA    commented-out code         PGH    blanket `type: ignore`
 select = [
-  "E", "W", "F", "I", "N", "UP", "B", "C4", "C90", "ASYNC", "BLE", "D100", "DTZ", "ERA",
-  "FURB", "G", "ISC", "LOG", "PERF", "PGH", "PIE", "PLC", "PLE", "PLR", "PLW", "PTH", "RET",
-  "RUF", "S", "SIM", "T20",
+  "E",
+  "W",
+  "F",
+  "I",
+  "N",
+  "UP",
+  "B",
+  "C4",
+  "C90",
+  "ASYNC",
+  "BLE",
+  "D100",
+  "DTZ",
+  "ERA",
+  "FURB",
+  "G",
+  "ISC",
+  "LOG",
+  "PERF",
+  "PGH",
+  "PIE",
+  "PLC",
+  "PLE",
+  "PLR",
+  "PLW",
+  "PTH",
+  "RET",
+  "RUF",
+  "S",
+  "SIM",
+  "T20",
 ]
 ignore = [
-  "E501",    # the formatter decides where a line ends
+  "E501", # the formatter decides where a line ends
   "PLR0913", # wide constructors here are named, keyword-only wiring
   "PLR0917",
-  "RUF001",  # degrees, times signs and Cyrillic are meant
+  "RUF001", # degrees, times signs and Cyrillic are meant
   "RUF002",
   "RUF003",
-  "S101",    # an assert states what the type checker cannot see
+  "S101", # an assert states what the type checker cannot see
 ]
 
 [tool.ruff.lint.mccabe]
@@ -77,7 +105,18 @@ allow-magic-value-types = ["str", "bytes"]
 allow-dunder-method-names = ["__get_pydantic_core_schema__"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["ASYNC110", "C901", "D100", "N802", "PLC0415", "PLR", "PLW", "RUF012", "S", "SIM117"]
+"**/tests/**" = [
+  "ASYNC110",
+  "C901",
+  "D100",
+  "N802",
+  "PLC0415",
+  "PLR",
+  "PLW",
+  "RUF012",
+  "S",
+  "SIM117",
+]
 "conftest.py" = ["D100"]
 # Developer scripts talk to the terminal and start the tools they are told to.
 "scripts/**" = ["PLC0415", "PLR2004", "S105", "S108", "S310", "S603", "S607", "T20"]

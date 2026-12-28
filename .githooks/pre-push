@@ -1,0 +1,7 @@
+#!/bin/sh
+# -----------
+# entry point
+# -----------
+# Keeps `main` whole and tested, and runs the quick gate.
+# The logic and its tests are in scripts/git_hooks; `install-hooks` turns this on.
+exec uv run --no-sync python -m scripts.git_hooks pre-push "$@"

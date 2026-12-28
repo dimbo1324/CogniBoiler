@@ -1,0 +1,187 @@
+{
+  "_comment": "The phases of a CI run; each step runs in the fresh checkout. `env` reaches every step and turns a skipped check into a failure; `stack_env` reaches the phases marked stack and the teardown, and gives the run a Compose project, images and an override file of its own (docker-compose.ci.yml). Steps of one group run side by side. --no-stack leaves the stack out. The teardown always runs; the stack's data lives in memory, so there is nothing to wipe.",
+  "directory": ".ci",
+  "env": {
+    "CI": "true"
+  },
+  "stack_env": {
+    "COMPOSE_PROJECT_NAME": "cogniboiler-ci",
+    "COGNIBOILER_COMPOSE_OVERRIDE": "docker-compose.ci.yml",
+    "COGNIBOILER_TAG": "ci"
+  },
+  "phases": [
+    {
+      "name": "prepare",
+      "steps": [
+        {
+          "label": "Python workspace from uv.lock",
+          "argv": [
+            "uv",
+            "sync",
+            "--all-packages",
+            "--frozen"
+          ],
+          "group": "install"
+        },
+        {
+          "label": "console packages from pnpm-lock.yaml",
+          "argv": [
+            "pnpm",
+            "--dir",
+            "apps/web",
+            "install",
+            "--frozen-lockfile"
+          ],
+          "group": "install"
+        }
+      ]
+    },
+    {
+      "name": "sources",
+      "keep_going": true,
+      "steps": [
+        {
+          "label": "quality gate",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "quality-gate"
+          ],
+          "group": "sources"
+        },
+        {
+          "label": "security scan of the sources",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "security-scan"
+          ],
+          "group": "sources"
+        }
+      ]
+    },
+    {
+      "name": "stack",
+      "stack": true,
+      "steps": [
+        {
+          "label": "Compose exposure rules",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "stack",
+            "check"
+          ]
+        },
+        {
+          "label": "throwaway secrets",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "dev-secrets"
+          ]
+        },
+        {
+          "label": "images built, stack healthy",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "stack",
+            "up"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "end to end",
+      "stack": true,
+      "keep_going": true,
+      "steps": [
+        {
+          "label": "smoke",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "smoke",
+            "--base-url",
+            "http://127.0.0.1:18080",
+            "--grafana-url",
+            "http://127.0.0.1:13000"
+          ]
+        },
+        {
+          "label": "console in a browser (Playwright)",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "console-e2e",
+            "--url",
+            "http://127.0.0.1:18080"
+          ],
+          "group": "browser"
+        },
+        {
+          "label": "security scan of the images",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "security-scan",
+            "--images"
+          ],
+          "group": "browser"
+        },
+        {
+          "label": "the demo, with every log written and clean",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "demo",
+            "--base-url",
+            "http://127.0.0.1:18080"
+          ]
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "label": "stack stopped",
+      "argv": [
+        "uv",
+        "run",
+        "--no-sync",
+        "python",
+        "dev_tools_scripts_runner.py",
+        "stack",
+        "down"
+      ]
+    }
+  ]
+}

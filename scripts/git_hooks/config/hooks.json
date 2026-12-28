@@ -1,0 +1,42 @@
+{
+  "_comment": "What the pre-commit hook does to staged files. A command gets the files as arguments, relative to `under`, and its program is named from the repository root; `python` is the interpreter of the project environment. `names_key_headers` are tests that spell a PEM header without holding a key.",
+  "max_new_file_kib": 500,
+  "large": ["uv.lock", "apps/web/pnpm-lock.yaml"],
+  "names_key_headers": [
+    "apps/opcua-server/tests/test_security.py",
+    "scripts/git_hooks/tests/test_staged.py"
+  ],
+  "formatters": [
+    {
+      "label": "ruff",
+      "suffixes": [".py", ".pyi"],
+      "not_under": ["shared/generated/"],
+      "commands": [
+        ["python", "-m", "ruff", "check", "--quiet", "--force-exclude", "--select", "I", "--fix"],
+        ["python", "-m", "ruff", "format", "--quiet", "--force-exclude"]
+      ]
+    },
+    {
+      "label": "Biome",
+      "under": "apps/web/",
+      "suffixes": [".ts", ".tsx", ".js", ".css", ".json"],
+      "needs": "apps/web/node_modules",
+      "commands": [
+        [
+          "apps/web/node_modules/.bin/biome",
+          "check",
+          "--linter-enabled=false",
+          "--write",
+          "--no-errors-on-unmatched"
+        ]
+      ]
+    },
+    {
+      "label": "dprint",
+      "not_under": ["apps/web/", "shared/openapi/", "infrastructure/grafana/dashboards/"],
+      "suffixes": [".md", ".toml", ".json", ".yaml", ".yml", "Dockerfile"],
+      "needs": "apps/web/node_modules",
+      "commands": [["apps/web/node_modules/.bin/dprint", "fmt", "--allow-no-files"]]
+    }
+  ]
+}

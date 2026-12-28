@@ -18,7 +18,7 @@ from typing import Any
 from unittest import mock
 
 from scripts._toolkit.processes import NOT_FOUND, CommandResult
-from scripts.smoke import __main__ as smoke
+from scripts.smoke import cli as smoke
 from scripts.smoke.audit_log import (
     Outcome,
     check_append_only,

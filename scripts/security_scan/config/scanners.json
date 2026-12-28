@@ -1,0 +1,60 @@
+{
+  "_comment": "Every scanner is pinned by digest; the tag in front of it is for readers. `network` is given only to a scanner that fetches advisories. Trivy fails on a finding that is HIGH or CRITICAL and has a fix; its vulnerability database is kept in a Docker volume between runs.",
+  "project_name": "cogniboiler",
+  "compose_file": "docker-compose.yml",
+  "own_prefix": "cogniboiler/",
+  "sources": [
+    {
+      "label": "secrets in the whole history (gitleaks)",
+      "image": "zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+      "argv": ["git", ".", "--no-banner", "--no-color", "--redact", "--verbose"]
+    },
+    {
+      "label": "vulnerable dependencies (osv-scanner)",
+      "image": "ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde",
+      "network": true,
+      "argv": [
+        "scan",
+        "source",
+        "--config",
+        "osv-scanner.toml",
+        "--lockfile",
+        "uv.lock",
+        "--lockfile",
+        "apps/web/pnpm-lock.yaml"
+      ]
+    },
+    {
+      "label": "GitHub workflows (zizmor)",
+      "image": "ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516",
+      "argv": ["--offline", "--no-progress", ".github"]
+    },
+    {
+      "label": "Dockerfiles (hadolint)",
+      "image": "hadolint/hadolint:v2.14.0@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e",
+      "argv": [
+        "hadolint",
+        "--no-color",
+        "--config",
+        ".hadolint.yaml",
+        "Dockerfile",
+        "apps/web/Dockerfile"
+      ]
+    }
+  ],
+  "trivy": {
+    "image": "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+    "cache_volume": "cogniboiler-trivy-cache",
+    "argv": [
+      "image",
+      "--quiet",
+      "--severity",
+      "CRITICAL,HIGH",
+      "--ignore-unfixed",
+      "--exit-code",
+      "1",
+      "--format",
+      "table"
+    ]
+  }
+}

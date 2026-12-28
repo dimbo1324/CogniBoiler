@@ -1,30 +1,117 @@
 {
-  "_comment": "The gate CI runs verbatim. uv sync --locked comes first: every later step runs with --no-sync against exactly what uv.lock declares, and a lock file that drifted from pyproject.toml fails here by name. Steps with requires_path are skipped locally when that path is absent and fail under CI. The pytest step measures line coverage of every service and shared package ([tool.coverage.run] source in pyproject.toml) and fails below the floor in --cov-fail-under; --quick has no test step, so it stays fast.",
+  "_comment": "The one list of checks, the same for a developer, the pre-push hook and CI. uv sync --locked comes first and alone: every later step runs with --no-sync against exactly what uv.lock declares, and a lock file that drifted from pyproject.toml fails here by name. Neighbours of one group run side by side; the groups are sized for 16 GB of memory. Steps marked quick are the minimum before a push. A step with requires_path is skipped locally when that path is absent and fails under CI. The pytest step measures line coverage of every service and shared package ([tool.coverage.run] source in pyproject.toml) and fails below its floor.",
   "steps": [
-    { "label": "environment matches uv.lock", "argv": ["uv", "sync", "--all-packages", "--locked"], "required": true },
-    { "label": "ruff format --check", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "format", "--check", "."], "required": true },
-    { "label": "ruff check", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "check", "."], "required": true },
-    { "label": "mypy (strict)", "argv": ["uv", "run", "--no-sync", "python", "-m", "mypy"], "required": true },
-    { "label": "pytest module names are unique", "argv": ["python", "-m", "scripts.check_test_names"], "required": true },
-    { "label": "service test suites (pytest)", "argv": ["uv", "run", "--no-sync", "python", "-m", "pytest", "-q", "--cov", "--cov-report=term-missing", "--cov-fail-under=95"], "required": true },
-    { "label": "protobuf stubs match shared/proto", "argv": ["uv", "run", "--no-sync", "python", "-m", "scripts.generate_proto", "--check"], "required": true },
-    { "label": "OpenAPI schema and console types match the gateway", "argv": ["uv", "run", "--no-sync", "python", "-m", "scripts.generate_openapi", "--check"], "required": true },
-    { "label": "AGENTS.md in sync with .ai/", "argv": ["python", "-m", "scripts.sync_agents", "--check"], "required": true },
-    { "label": "developer scripts' own tests", "argv": ["uv", "run", "--no-sync", "python", "-W", "error", "-m", "unittest", "discover", "-s", "scripts", "-t", "."], "required": true },
-    { "label": "frontend format check", "argv": ["pnpm", "--dir", "apps/web", "run", "format:check"], "required": true, "requires_path": "apps/web/node_modules" },
-    { "label": "frontend lint", "argv": ["pnpm", "--dir", "apps/web", "run", "lint"], "required": true, "requires_path": "apps/web/node_modules" },
-    { "label": "frontend typecheck", "argv": ["pnpm", "--dir", "apps/web", "run", "typecheck"], "required": true, "requires_path": "apps/web/node_modules" },
-    { "label": "frontend tests", "argv": ["pnpm", "--dir", "apps/web", "run", "test"], "required": true, "requires_path": "apps/web/node_modules" },
-    { "label": "frontend build", "argv": ["pnpm", "--dir", "apps/web", "run", "build"], "required": true, "requires_path": "apps/web/node_modules" }
-  ],
-  "quick_steps": [
-    { "label": "environment matches uv.lock", "argv": ["uv", "sync", "--all-packages", "--locked"], "required": true },
-    { "label": "ruff format --check", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "format", "--check", "."], "required": true },
-    { "label": "ruff check", "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "check", "."], "required": true },
-    { "label": "mypy (strict)", "argv": ["uv", "run", "--no-sync", "python", "-m", "mypy"], "required": true },
-    { "label": "pytest module names are unique", "argv": ["python", "-m", "scripts.check_test_names"], "required": true },
-    { "label": "AGENTS.md in sync with .ai/", "argv": ["python", "-m", "scripts.sync_agents", "--check"], "required": true },
-    { "label": "frontend lint", "argv": ["pnpm", "--dir", "apps/web", "run", "lint"], "required": true, "requires_path": "apps/web/node_modules" },
-    { "label": "frontend typecheck", "argv": ["pnpm", "--dir", "apps/web", "run", "typecheck"], "required": true, "requires_path": "apps/web/node_modules" }
+    {
+      "label": "environment matches uv.lock",
+      "argv": ["uv", "sync", "--all-packages", "--locked"],
+      "quick": true
+    },
+    {
+      "label": "service test suites (pytest)",
+      "argv": [
+        "uv",
+        "run",
+        "--no-sync",
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "--numprocesses",
+        "auto",
+        "--maxprocesses",
+        "8",
+        "--dist",
+        "worksteal",
+        "--cov",
+        "--cov-report=term-missing:skip-covered",
+        "--cov-fail-under=95"
+      ],
+      "group": "tests"
+    },
+    {
+      "label": "formatting",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "scripts.format_code", "--check"],
+      "quick": true,
+      "group": "tests"
+    },
+    {
+      "label": "ruff check",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "ruff", "check", "."],
+      "quick": true,
+      "group": "tests"
+    },
+    {
+      "label": "pytest module names are unique",
+      "argv": ["python", "-m", "scripts.check_test_names"],
+      "quick": true,
+      "group": "tests"
+    },
+    {
+      "label": "AGENTS.md in sync with .ai/",
+      "argv": ["python", "-m", "scripts.sync_agents", "--check"],
+      "quick": true,
+      "group": "tests"
+    },
+    {
+      "label": "protobuf contract: stubs match, nothing broken since main",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "scripts.generate_proto", "--check"],
+      "group": "tests"
+    },
+    {
+      "label": "mypy (strict)",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "mypy"],
+      "quick": true,
+      "group": "types"
+    },
+    {
+      "label": "frontend lint",
+      "argv": ["pnpm", "--dir", "apps/web", "run", "lint"],
+      "quick": true,
+      "group": "types",
+      "requires_path": "apps/web/node_modules"
+    },
+    {
+      "label": "frontend typecheck",
+      "argv": ["pnpm", "--dir", "apps/web", "run", "typecheck"],
+      "quick": true,
+      "group": "types",
+      "requires_path": "apps/web/node_modules"
+    },
+    {
+      "label": "OpenAPI schema and console types match the gateway",
+      "argv": ["uv", "run", "--no-sync", "python", "-m", "scripts.generate_openapi", "--check"],
+      "group": "types"
+    },
+    {
+      "label": "developer scripts' own tests",
+      "argv": [
+        "uv",
+        "run",
+        "--no-sync",
+        "python",
+        "-W",
+        "error",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-t",
+        "."
+      ],
+      "group": "types"
+    },
+    {
+      "label": "frontend tests",
+      "argv": ["pnpm", "--dir", "apps/web", "run", "test"],
+      "group": "console",
+      "requires_path": "apps/web/node_modules"
+    },
+    {
+      "label": "frontend build",
+      "argv": ["pnpm", "--dir", "apps/web", "run", "build"],
+      "group": "console",
+      "requires_path": "apps/web/node_modules"
+    }
   ]
 }

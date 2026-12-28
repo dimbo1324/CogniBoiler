@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scripts.dev_secrets import __main__ as dev_secrets
+from scripts.dev_secrets import cli as dev_secrets
 
 HAS_CRYPTOGRAPHY = importlib.util.find_spec("cryptography") is not None
 

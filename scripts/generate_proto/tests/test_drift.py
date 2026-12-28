@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.generate_proto.__main__ import drifted
+from scripts.generate_proto.cli import drifted
 
 
 class DriftTest(unittest.TestCase):

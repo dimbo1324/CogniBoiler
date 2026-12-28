@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.stack.__main__ import build_command, prepare_log_dir
+from scripts.stack.cli import build_command, prepare_log_dir
 
 CONFIG = {
     "project_name": "cogniboiler",

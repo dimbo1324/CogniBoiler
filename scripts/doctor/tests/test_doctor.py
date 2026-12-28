@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from scripts._toolkit.config import ScriptConfigError
-from scripts.doctor import __main__ as doctor
+from scripts.doctor import cli as doctor
 
 HERE = Path(__file__).resolve().parent
 

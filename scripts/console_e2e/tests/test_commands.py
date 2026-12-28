@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import unittest
 
-from scripts.console_e2e.__main__ import build_commands
+from scripts.console_e2e.cli import build_commands
 
 
 class BuildCommandsTest(unittest.TestCase):

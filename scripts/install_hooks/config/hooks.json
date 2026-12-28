@@ -1,0 +1,4 @@
+{
+  "_comment": "The hooks are committed files, so a pull updates them for everybody; git only has to be told where they are.",
+  "directory": ".githooks"
+}

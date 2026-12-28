@@ -12,8 +12,8 @@ import io
 import unittest
 from unittest import mock
 
-from scripts.smoke import __main__ as smoke
-from scripts.smoke.__main__ import FRESH_TELEMETRY_S, Report, history_path
+from scripts.smoke import cli as smoke
+from scripts.smoke.cli import FRESH_TELEMETRY_S, Report, history_path
 
 
 class ReportTest(unittest.TestCase):

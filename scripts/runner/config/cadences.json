@@ -1,7 +1,7 @@
 {
   "before_commit": {
-    "en": "Before every commit — the pre-commit hook formats staged Python automatically once installed.",
-    "ru": "Перед каждым коммитом — после установки хук сам форматирует застейдженный Python."
+    "en": "Before every commit — the pre-commit hook formats staged files by itself once installed.",
+    "ru": "Перед каждым коммитом — после установки хук сам форматирует застейдженные файлы."
   },
   "before_merge": {
     "en": "Before every merge to main; the quick variant is the minimum before a push.",

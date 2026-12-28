@@ -1,0 +1,3 @@
+# The first compose file carried a made-up InfluxDB password for a developer's own machine.
+# It opened nothing else, and since stage S1 every clone generates its own (dev-secrets).
+a5bd1a489e9a9a33c08e93dbd8bf1fd3a7bc101e:docker-compose.yml:generic-api-key:27

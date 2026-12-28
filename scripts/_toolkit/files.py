@@ -10,6 +10,9 @@ are kept there.
 from __future__ import annotations
 
 import os
+import shutil
+import stat
+from collections.abc import Callable
 from pathlib import Path
 
 PRIVATE_FILE = 0o600
@@ -41,3 +44,23 @@ def make_private_dir(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=False)
     if os.name == "posix":
         path.chmod(PRIVATE_DIR)
+
+
+def remove_tree(path: Path, inside: Path) -> None:
+    """Delete a directory this project created, which must lie strictly in ``inside``.
+
+    A link is removed, never followed. Git marks its objects read-only, and Windows then
+    refuses to delete them, so a refused file is made writable and tried once more.
+    """
+    if path.is_symlink() or path.is_junction():
+        path.unlink()
+        return
+    if path.resolve() == inside.resolve() or not path.resolve().is_relative_to(inside.resolve()):
+        raise ValueError(f"{path} is not inside {inside}")
+    if path.exists():
+        shutil.rmtree(path, onexc=_make_writable_and_retry)
+
+
+def _make_writable_and_retry(function: Callable[..., object], name: str, _: BaseException) -> None:
+    Path(name).chmod(stat.S_IRWXU)
+    function(name)

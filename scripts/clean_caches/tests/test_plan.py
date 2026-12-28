@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.clean_caches.__main__ import remove
+from scripts.clean_caches.cli import remove
 from scripts.clean_caches.plan import Rules, plan
 
 RULES = Rules(

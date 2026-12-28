@@ -1,0 +1,35 @@
+# Laid over docker-compose.yml by `ci` (scripts/local_ci), so a check of a commit runs beside a
+# developer's own stack: another project name, other host ports, and data that lives in memory
+# and is gone when the containers stop. Nothing has to be wiped afterwards.
+
+x-in-memory: &in-memory
+  driver: local
+  driver_opts: { type: tmpfs, device: tmpfs }
+
+services:
+  mosquitto:
+    ports: !reset []
+  influxdb:
+    ports: !reset []
+  postgresql:
+    ports: !reset []
+  prometheus:
+    ports: !reset []
+  opcua-server:
+    ports: !reset []
+  grafana:
+    ports: !override
+      - "127.0.0.1:13000:3000"
+  web:
+    ports: !override
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:18443:8443"
+
+volumes:
+  mosquitto_data: *in-memory
+  influxdb_data: *in-memory
+  influxdb_config: *in-memory
+  postgresql_18_data: *in-memory
+  grafana_data: *in-memory
+  prometheus_data: *in-memory
+  plc_state: *in-memory

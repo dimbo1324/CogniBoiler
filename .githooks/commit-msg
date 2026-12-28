@@ -1,0 +1,7 @@
+#!/bin/sh
+# -----------
+# entry point
+# -----------
+# Holds the subject line to `type: what and why`.
+# The logic and its tests are in scripts/git_hooks; `install-hooks` turns this on.
+exec uv run --no-sync python -m scripts.git_hooks commit-msg "$1"

@@ -4,9 +4,9 @@ version = "0.1.0"
 description = "Shared logging, correlation ids and metrics for the CogniBoiler services"
 requires-python = ">=3.15"
 dependencies = [
-    "structlog>=26.1.0",
-    "prometheus-client>=0.27.0",
-    "grpcio>=1.86.1",
+  "structlog>=26.1.0",
+  "prometheus-client>=0.27.0",
+  "grpcio>=1.86.1",
 ]
 
 [build-system]

@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import contextlib
 import io
+import sys
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts._toolkit import steps
 from scripts._toolkit.processes import CommandResult
@@ -16,14 +19,18 @@ _HERE = Path(__file__).resolve().parent
 @contextlib.contextmanager
 def _fake_runs(results: dict[str, int]):
     """Make every step return a canned exit code, keyed by its first argv token."""
-    real = steps.run
-    steps.run = lambda argv, _root: CommandResult(  # type: ignore[assignment]
-        argv=argv, returncode=results.get(argv[0], 0)
-    )
-    try:
+
+    def run(argv: list[str], _root: Path) -> CommandResult:
+        return CommandResult(argv=argv, returncode=results.get(argv[0], 0))
+
+    def run_captured(argv: list[str], root: Path) -> tuple[CommandResult, str]:
+        return run(argv, root), f"output of {argv[0]}\n"
+
+    with (
+        mock.patch.object(steps, "run", run),
+        mock.patch.object(steps, "run_captured", run_captured),
+    ):
         yield
-    finally:
-        steps.run = real  # type: ignore[assignment]
 
 
 def _run(step_list: list[dict], results: dict[str, int]) -> tuple[int, str]:
@@ -83,6 +90,49 @@ class RunStepsTest(unittest.TestCase):
     ) -> None:
         _code, output = _run([{"label": "needs a tool", "argv": ["a"]}], {"a": steps.NOT_FOUND})
         self.assertIn("MISSING", output)
+
+    def test_a_group_reports_every_step_with_its_own_output(self) -> None:
+        code, output = _run(
+            [
+                {"label": "one", "argv": ["a"], "group": "g"},
+                {"label": "two", "argv": ["b"], "group": "g"},
+                {"label": "three", "argv": ["c"], "group": "g"},
+                {"label": "later", "argv": ["d"]},
+            ],
+            {"b": 4},
+        )
+        self.assertEqual(code, 1)
+        for name in ("a", "b", "c"):
+            self.assertIn(f"output of {name}", output)
+        summary = output[output.rindex("test\n") :]
+        self.assertRegex(summary, r"one +ok")
+        self.assertRegex(summary, r"two +FAILED \(4\)")
+        self.assertRegex(summary, r"three +ok")
+        self.assertRegex(summary, r"later +not run")
+
+    def test_a_group_really_runs_side_by_side(self) -> None:
+        nap = [sys.executable, "-c", "import time; time.sleep(1); print('rested')"]
+        buffer = io.StringIO()
+        started = time.perf_counter()
+        with contextlib.redirect_stdout(buffer):
+            code = steps.run_steps(
+                [{"label": f"nap {n}", "argv": nap, "group": "naps"} for n in range(4)],
+                _HERE,
+                title="test",
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(buffer.getvalue().count("rested\n"), 4)
+        self.assertLess(time.perf_counter() - started, 3.5)
+
+    def test_only_neighbours_share_a_group(self) -> None:
+        entries = [{"label": n, "group": g} for n, g in (("a", "g"), ("b", "g"), ("c", None))]
+        self.assertEqual([e["label"] for e in steps._next_batch(entries)], ["a", "b"])
+        self.assertEqual([e["label"] for e in steps._next_batch(entries[2:])], ["c"])
+
+    def test_a_duration_reads_like_one(self) -> None:
+        self.assertEqual(steps.duration(0.4), "0 s")
+        self.assertEqual(steps.duration(59.4), "59 s")
+        self.assertEqual(steps.duration(125.2), "2 min 05 s")
 
 
 if __name__ == "__main__":
