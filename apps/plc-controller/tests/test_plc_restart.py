@@ -131,6 +131,13 @@ class TestAPlcRestartWhileTripped:
                         await scanned(restarted, plant)
                     status = await restarted.get_control_status()
                     snapshot = plant.runtime.snapshot
+                    # How soon the level allows a reset depends on the step at which the
+                    # new PLC opened its stream, so the reset waits for the permission.
+                    for _ in range(RESET_WITHIN_STEPS):
+                        if (await restarted.get_control_status()).reset_permitted:
+                            break
+                        await plant.runtime.step(1)
+                        await scanned(restarted, plant)
                     reset = await restarted.reset_emergency_stop("eng")
                 finally:
                     await restarted.close()

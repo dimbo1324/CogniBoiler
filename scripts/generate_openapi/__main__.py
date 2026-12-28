@@ -47,17 +47,14 @@ def generate_types(root: Path, config: dict[str, Any], schema: Path, out: Path) 
     pnpm = find_tool("pnpm")
     if pnpm is None:
         raise RuntimeError("pnpm is not on PATH; it generates the console types")
-    command = [
-        pnpm,
-        "--dir",
-        str(root / str(config["web_dir"])),
-        "exec",
-        "openapi-typescript",
-        str(schema),
-        "--output",
-        str(out),
-    ]
-    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    # Started inside the package: Corepack takes the pnpm version from there.
+    completed = subprocess.run(
+        [pnpm, "exec", "openapi-typescript", str(schema), "--output", str(out)],
+        cwd=root / str(config["web_dir"]),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if completed.returncode != 0:
         raise RuntimeError(
             completed.stderr.strip()

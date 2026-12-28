@@ -83,8 +83,10 @@ def call(
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return Reply(response.status, _decoded(response.read()))
     except urllib.error.HTTPError as error:
+        with error:
+            raw = error.read()
         try:
-            return Reply(error.code, _decoded(error.read()))
+            return Reply(error.code, _decoded(raw))
         except ValueError:
             return Reply(error.code, None)
     except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
