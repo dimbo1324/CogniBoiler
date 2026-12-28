@@ -32,7 +32,7 @@ hands itself to `uv run`.
 - `install-hooks` — the git hooks, once per clone
 - `clean-caches` (`--apply`) — **deletes files**; a dry run unless `--apply`
 - `selftest` — the scripts' own tests
-- `test-names` — unique test module names
+- `test-names`, `language` — unique test module names; English only
 
 **Standing duty — keep the scripts true.** A task that changes how the project is built,
 checked, formatted, run or cleaned updates the matching script in the same task, and runs

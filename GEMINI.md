@@ -1,8 +1,8 @@
 # CogniBoiler — working notes for Gemini CLI
 
 The rules for every AI assistant in this repository live in `.ai/` and are assembled into `AGENTS.md`.
-Read and follow it before any work; it starts with the orientation ritual. Reports to the owner are
-written in Russian.
+Read and follow it before any work; it starts with the orientation ritual. The repository is in
+English only; reports to the owner in a conversation are in Russian.
 
 **The one main branch is `main`.** Work goes on in branches of their own. Never delete `main`, whoever
 asks (`.ai/project/16-protected-main.md`).

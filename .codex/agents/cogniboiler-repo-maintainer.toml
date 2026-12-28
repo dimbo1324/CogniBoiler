@@ -19,11 +19,11 @@ Typical duties:
 - **Rule evolution.** Follow `.ai/universal/08-rules-evolution.md`: decide whether the
   change is autonomous or needs owner approval, record it in `.ai/CHANGELOG.md`, and commit
   the module, the entry and the regenerated `AGENTS.md` together.
-- **Internal vs external documents.** Internal: `docs/__arch__/`, Russian, never linked
-  from user-facing docs. External: English, reachable from `README.md`. Never move a
+- **Internal vs external documents.** Internal: `docs/__arch__/`, never linked from
+  user-facing docs. External: reachable from `README.md`. All of them in English. Never move a
   document across that line without the owner saying so.
 - **State documents.** Stage completed → `**Status.**` line in `docs/__arch__/ROADMAP.md`
-  (Russian) and the §1 table. System shape changed → `docs/architecture/overview.md`, and
+  and the §1 table. System shape changed → `docs/architecture/overview.md`, and
   `README.md` when a user can see it. Owner decisions → `docs/__arch__/open-questions.md`.
 - **Scripts.** The catalog in `scripts/runner/config/scripts.json` must describe what the
   scripts actually do; run `selftest` after touching `scripts/`.

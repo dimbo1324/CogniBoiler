@@ -38,7 +38,7 @@ python dev_tools_scripts_runner.py selftest      # after touching anything under
 ## State documents
 
 - Stage completed → `**Status.**` line under that stage in `docs/__arch__/ROADMAP.md`
-  (Russian) plus the §1 table.
+  plus the §1 table.
 - System shape changed → `docs/architecture/overview.md`; user-visible → `README.md`.
 - Owner decision → `docs/__arch__/open-questions.md`.
 - New invariant → `docs/architecture/invariants.md`.

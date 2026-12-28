@@ -25,8 +25,8 @@ it. The owner's word is above every assistant.
   `01-workflow.md`. Of all subagents only the reviewers below are started in standard mode; an agent
   that only reads a web page counts as a tool.
 - **Multi-agent mode** starts only when the owner asks for it in the current conversation
-  ("мультиагентный режим", "с субагентами", "multi-agent", "use subagents"). An explicit
-  "single mode" or "without subagents" in the same conversation always wins.
+  ("multi-agent mode", "with subagents", in any language). An explicit "single mode" or "without
+  subagents" in the same conversation always wins.
 
 ## Reviewers
 

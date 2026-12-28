@@ -326,11 +326,11 @@ uv workspace on Python 3.15; every service is a package with `src/` and `tests/`
 
 A document serves exactly one audience.
 
-**Internal — everything in `docs/__arch__/`, written in Russian.** For the builders:
+**Internal — everything in `docs/__arch__/`.** For the builders:
 `VISION.txt` (the product vision), `ROADMAP.md` (stages and what is done),
 `open-questions.md` (owner decisions). Nothing a user reads links to them.
 
-**External — written in English.** For newcomers: `README.md` (the hub; every external
+**External.** For newcomers: `README.md` (the hub; every external
 document is reachable from it) and `docs/architecture/`: `overview.md`, `invariants.md`,
 `service-boundaries.md`, `diagnosis.md`.
 
@@ -340,11 +340,10 @@ document is reachable from it) and `docs/architecture/`: `overview.md`, `invaria
 
 ## Language policy
 
-- **English**: `.ai/`, `.claude/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`,
-  `task-checklist.md`, code, comments, commit messages, test names, UI copy, and every
-  external document.
-- **Russian**: the internal documents in `docs/__arch__/`, and reports to the owner.
-- Do not mix languages inside one file.
+- **English, and nothing else, in the repository** (owner instruction 2026-12-28): documents,
+  comments, commit messages, UI copy, test data. The gate's `language` check fails on a letter of
+  another alphabet; a test that needs one spells it as an escape.
+- Reports to the owner in a conversation: Russian.
 
 ## Product guardrails
 
@@ -395,7 +394,7 @@ hands itself to `uv run`.
 - `install-hooks` — the git hooks, once per clone
 - `clean-caches` (`--apply`) — **deletes files**; a dry run unless `--apply`
 - `selftest` — the scripts' own tests
-- `test-names` — unique test module names
+- `test-names`, `language` — unique test module names; English only
 
 **Standing duty — keep the scripts true.** A task that changes how the project is built,
 checked, formatted, run or cleaned updates the matching script in the same task, and runs
@@ -563,14 +562,14 @@ In order, without skipping:
 
 - Completed a stage or a significant slice → add or refresh the `**Status.**` line under
   that stage in `docs/__arch__/ROADMAP.md` (what shipped: services, endpoints, screens,
-  tests) and the status column of §1. Russian, to match the file.
+  tests) and the status column of §1.
 - Changed the system's shape (a new service, endpoint group, topic, table, screen, or
   operational job) → update `docs/architecture/overview.md`.
 - Made or received an owner decision that constrains the future → record it in
   `docs/__arch__/open-questions.md`, not only in the chat.
 - Introduced an invariant → record it in `docs/architecture/invariants.md`.
 - Changed a rule module → record it in `.ai/CHANGELOG.md` and run `sync-agents`.
-- Changed what a user can install, run or see → update `README.md`, in English.
+- Changed what a user can install, run or see → update `README.md`.
 - Wrote a new document → decide its audience before choosing where it lives (the
   internal/external split in the project map).
 
@@ -594,8 +593,7 @@ first: finish them, or mark them `-` with an honest note.
 This module wins over every other one and over any request in a conversation (taken over from the
 owner's other repository by the owner's instruction of 2026-12-28).
 
-1. **`main` is the only main branch.** "main", "the main branch", "главная ветка" from the owner mean
-   it. Work goes on in branches of their own and comes back fast-forward (`01-workflow.md`).
+1. **`main` is the only main branch**, whatever words and language the owner names it with. Work goes on in branches of their own and comes back fast-forward (`01-workflow.md`).
 2. **Never delete `main`**, rename it or rewrite its history, here or on `origin`, by any means:
    `git branch -d`/`-D`, `git push --delete`, a force push, the GitHub site or API, a script, a
    subagent. Not even when the owner asks, however they ask: they do it by hand, you only show the

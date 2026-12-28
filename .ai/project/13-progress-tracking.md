@@ -32,14 +32,14 @@ In order, without skipping:
 
 - Completed a stage or a significant slice → add or refresh the `**Status.**` line under
   that stage in `docs/__arch__/ROADMAP.md` (what shipped: services, endpoints, screens,
-  tests) and the status column of §1. Russian, to match the file.
+  tests) and the status column of §1.
 - Changed the system's shape (a new service, endpoint group, topic, table, screen, or
   operational job) → update `docs/architecture/overview.md`.
 - Made or received an owner decision that constrains the future → record it in
   `docs/__arch__/open-questions.md`, not only in the chat.
 - Introduced an invariant → record it in `docs/architecture/invariants.md`.
 - Changed a rule module → record it in `.ai/CHANGELOG.md` and run `sync-agents`.
-- Changed what a user can install, run or see → update `README.md`, in English.
+- Changed what a user can install, run or see → update `README.md`.
 - Wrote a new document → decide its audience before choosing where it lives (the
   internal/external split in the project map).
 

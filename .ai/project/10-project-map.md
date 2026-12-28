@@ -38,11 +38,11 @@ uv workspace on Python 3.15; every service is a package with `src/` and `tests/`
 
 A document serves exactly one audience.
 
-**Internal — everything in `docs/__arch__/`, written in Russian.** For the builders:
+**Internal — everything in `docs/__arch__/`.** For the builders:
 `VISION.txt` (the product vision), `ROADMAP.md` (stages and what is done),
 `open-questions.md` (owner decisions). Nothing a user reads links to them.
 
-**External — written in English.** For newcomers: `README.md` (the hub; every external
+**External.** For newcomers: `README.md` (the hub; every external
 document is reachable from it) and `docs/architecture/`: `overview.md`, `invariants.md`,
 `service-boundaries.md`, `diagnosis.md`.
 
@@ -52,11 +52,10 @@ document is reachable from it) and `docs/architecture/`: `overview.md`, `invaria
 
 ## Language policy
 
-- **English**: `.ai/`, `.claude/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`,
-  `task-checklist.md`, code, comments, commit messages, test names, UI copy, and every
-  external document.
-- **Russian**: the internal documents in `docs/__arch__/`, and reports to the owner.
-- Do not mix languages inside one file.
+- **English, and nothing else, in the repository** (owner instruction 2026-12-28): documents,
+  comments, commit messages, UI copy, test data. The gate's `language` check fails on a letter of
+  another alphabet; a test that needs one spells it as an escape.
+- Reports to the owner in a conversation: Russian.
 
 ## Product guardrails
 

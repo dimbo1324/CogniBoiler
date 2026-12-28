@@ -61,7 +61,7 @@ commit then goes through `python dev_tools_scripts_runner.py ci`.
 ## 6. Completion
 
 - Mark checklist items `+`/`-` honestly.
-- Add the `**Status.**` line under the stage in `docs/__arch__/ROADMAP.md` (Russian) and
+- Add the `**Status.**` line under the stage in `docs/__arch__/ROADMAP.md` and
   update the §1 table.
 - Update `docs/architecture/overview.md`, and `README.md` if a user can see the change.
 - If the stage exposed stale or missing rules, apply the `rules-evolution` skill.

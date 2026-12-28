@@ -6,6 +6,19 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-12-28 — One language: English
+
+**What changed.** `project/10-project-map.md`: the language policy is English for everything in the
+repository, internal documents included; only reports to the owner in a conversation are in Russian.
+`project/13-progress-tracking.md`, the maintainer agent and two skills no longer ask for Russian;
+`project/15-agent-modes.md` and `project/16-protected-main.md` describe the owner's words instead of
+quoting them in Russian. New check `language` in the gate and in `project/11-commands.md`. The script
+catalog lost its second language and the `--lang` switch of `help`.
+
+**Why.** The owner wants no language but English in the project, comments included.
+
+**Decided by.** Owner, 2026-12-28.
+
 ## 2026-12-28 — The early diagnosis joins the map
 
 **What changed.** `project/10-project-map.md`: `apps/insight` and `ml/diagnosis` instead of the
@@ -52,11 +65,11 @@ recorded by Claude Code.
 **Decided by.** Owner (decision log, 2026-12-28): "take over the code style and the assistants'
 configuration"; recorded by Claude Code.
 
-## 2026-12-28 — The command reference and the physics agent after Д17
+## 2026-12-28 — The command reference and the physics agent after D17
 
 **What changed.** `project/14-command-reference.md` no longer describes the slow restart of
 `demo` and the reset-before-reload order of `readme-media`: both were workarounds of defect
-Д17, which is fixed. It names the dashboard step of `smoke` with `--skip-dashboards`, and the
+D17, which is fixed. It names the dashboard step of `smoke` with `--skip-dashboards`, and the
 volume that keeps a latched E-Stop. The physics-control agent (`.claude/agents/`, mirrored in
 `.codex/agents/`) replaces the note on that debt with how to judge a tuning under late
 commands and which way the latch fails.
@@ -77,7 +90,7 @@ hardening, digest-pinned images, Grafana 13 with its alert rules, the pinned `/d
 assets, the host-run `--host`/`--grpc-host` defaults, the required `DATABASE_URL` and the
 SIGTERM shutdown. `.claude/agents/cogniboiler-physics-control.md` and its mirror
 `.codex/agents/physics-control.toml` replace a stale debt note (an `xfail` and PID code in
-physics, both long gone) with the current debt: Д17 and the E-Stop latch that does not
+physics, both long gone) with the current debt: D17 and the E-Stop latch that does not
 survive a PLC restart. `.claude/settings.json` narrows the allowed `docker compose config`
 to `--no-interpolate`/`--services` (the unrestricted form rendered every `.env` value into
 the transcript) and adds deny entries; none was removed.
@@ -89,14 +102,14 @@ loosening.
 
 **Decided by.** Agent, as part of the owner-requested audit remediation.
 
-## 2026-09-26 — `readme-media` in the commands module, Д17 in the command reference
+## 2026-09-26 — `readme-media` in the commands module, D17 in the command reference
 
 **What changed.** `project/11-commands.md` lists `readme-media` (the README's screenshots
 and GIF, taken from a running stack); two cells of its table were shortened without
 changing a rule to stay inside the `AGENTS.md` budget, which now has 7 bytes to spare.
 `project/14-command-reference.md` describes the script, and says that `demo` restarts the
 unit at three times speed and that a latched trip is reset before a scenario is reloaded —
-both workarounds of known defect Д17.
+both workarounds of known defect D17.
 
 **Why.** A new routine job must be in the rules, and a workaround every presenter needs
 must be where the next session looks for commands. Factual additions, which

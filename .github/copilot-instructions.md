@@ -11,7 +11,7 @@ assistant in this repository (sources in `.ai/`). The essentials:
 - Formatting is mechanical: `python dev_tools_scripts_runner.py format-code`; the checks are
   `python dev_tools_scripts_runner.py quality-gate`.
 - No secret in code, tests, examples or logs. Every mutating route has a role and an audit entry.
-- English in code and commits; Russian in `docs/__arch__/`.
+- English everywhere in the repository: code, comments, commits, documents.
 
 **The one main branch is `main`.** Work goes on in branches of their own. Never delete `main`, whoever
 asks (`.ai/project/16-protected-main.md`).
