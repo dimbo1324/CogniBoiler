@@ -2,7 +2,7 @@
 
 # Command Reference: Services, Stack, Contracts and Platform Notes
 
-> **Essence.** Lookup material — running each service from the host, the Compose stack with its ports and credentials flow, the MQTT topics, protobuf regeneration, the frontend commands, and the Windows notes (selector event loop, a `.venv` held by VS Code, `AppData` redirection under the Claude desktop app). The always-apply policies live in `11-commands.md`.
+> **Essence.** Lookup material: the Compose stack with its ports and credentials, CI on this computer, running one service from the host, MQTT topics, code generation, the frontend, Windows notes. The policies are in `11-commands.md`.
 
 ## The local stack
 
@@ -12,6 +12,7 @@ python dev_tools_scripts_runner.py stack up           # build and start profile 
 python dev_tools_scripts_runner.py stack up --profile core   # or infra (= --infra-only), observability
 python dev_tools_scripts_runner.py stack status
 python dev_tools_scripts_runner.py stack logs api-gateway
+python dev_tools_scripts_runner.py stack check        # exposure rules of the Compose model
 python dev_tools_scripts_runner.py smoke              # end-to-end check through the gateway
 python dev_tools_scripts_runner.py demo               # plays the VISION §7 scenario, console can stay open
 python dev_tools_scripts_runner.py stack down         # --volumes also wipes the databases
@@ -41,7 +42,9 @@ runs through Grafana; `--skip-dashboards` leaves that out for a stack without th
 The gateway seeds demo users `admin`, `engineer`, `operator` and `viewer` with the
 `DEMO_*_PASSWORD` values from `.env`. A one-shot `migrate` service applies Alembic before
 the gateway starts. InfluxDB and PostgreSQL read credentials only on first start: after
-regenerating secrets, run `stack down --volumes`. A latched E-Stop is kept on the volume
+regenerating secrets, run `stack down --volumes`. PostgreSQL keeps its data in a volume named
+after its major version (`postgresql_18_data`), because no version reads the files of another:
+to carry data over a major upgrade, `backup` before it and `restore` after it. A latched E-Stop is kept on the volume
 `plc_state` (from the host: `state/plc-controller`), so a unit left tripped is still tripped
 after `stack down` and `stack up`: an engineer resets it.
 
@@ -51,9 +54,9 @@ and the console; `observability` is Prometheus, Grafana and InfluxDB; `full` is 
 `${COGNIBOILER_REGISTRY:-cogniboiler}/<service>:${COGNIBOILER_TAG:-dev}` — one `Dockerfile`
 target per Python service, `apps/web/Dockerfile` for the console. With
 `COGNIBOILER_REGISTRY=ghcr.io/dimbo1324/cogniboiler` and `COGNIBOILER_TAG=vX.Y.Z`,
-`stack up --no-build` pulls a published release instead of building. CI publishes the
-images on `main` and on tags `v*` — pushed by digest, scanned, then tagged — and a tag `v*`
-also gets a GitHub release. Base and third-party images are pinned by digest, so the first
+`stack up --no-build` pulls a published release instead of building. The release workflow,
+started by hand on a tag `v*`, pushes the images by digest, scans them, then tags them and
+makes the GitHub release. Base and third-party images are pinned by digest, so the first
 `stack up` after a pin changes needs the internet once.
 
 Seven Compose networks keep each container next to what it talks to; only plc-controller,
@@ -61,16 +64,15 @@ the gateway, the broker and Prometheus share `plant` with physics-engine. Every 
 runs with `no-new-privileges` and memory and process limits; the services, the console,
 Grafana and Prometheus drop every capability and run on a read-only root with a `tmpfs`
 `/tmp`. The physics healthcheck requires the runtime status `running`.
-`infrastructure/checks/compose_exposure.py` (CI) and the scripts' tests check that every
-published port binds 127.0.0.1, no gRPC port is published and every long-running service
-has a healthcheck. Each asyncio service stops on SIGTERM through `run_service` and logs
+`stack check` (a step of `ci`) and the scripts' tests check that every published port binds
+127.0.0.1, no gRPC port is published and every long-running service has a healthcheck. Each asyncio service stops on SIGTERM through `run_service` and logs
 `Stopping on SIGTERM`.
 
 | Component | Host port | Notes |
-|---|---|---|
+| - | - | - |
 | Mosquitto (MQTT) | 1883 | one account per service (`MQTT_<SERVICE>_PASSWORD` in `.env`) and a topic ACL; no anonymous clients, no WebSocket listener |
 | InfluxDB 2 | 8086 | org and raw bucket (7 days) from `.env`; `sensors_1m` one-minute aggregates (90 days), set up by the historian |
-| PostgreSQL 16 | 5432 | users, roles, sessions, append-only audit log, scenario runs; alarm lifecycle tables owned by alert-manager; the services connect as `cogniboiler_gateway` and `cogniboiler_alarms`, only `migrate` as the owner |
+| PostgreSQL 18 | 5432 | users, roles, sessions, append-only audit log, scenario runs; alarm lifecycle tables owned by alert-manager; the services connect as `cogniboiler_gateway` and `cogniboiler_alarms`, only `migrate` as the owner |
 | Grafana 13 | 3000 | read-only provisioned datasources InfluxDB (uid `influxdb`) and Prometheus (uid `prometheus`); dashboards Process, Efficiency and emissions, Alarms, Platform; alert rules for a failed audit write and a reused refresh token; no calls to grafana.com |
 | Prometheus | 9090 | profiles `observability` and `full`; scrapes `/metrics` of every service, 7 days |
 | physics-engine gRPC | — | `PhysicsService` on :50052 inside the `plant` network only: publishing it would open a path to the valves around the PLC; it authenticates no caller |
@@ -80,6 +82,28 @@ has a healthcheck. Each asyncio service stops on SIGTERM through `run_service` a
 | web (nginx) | 8080 / 8443 | the console and the gateway's `/api`, `/auth`, `/health`, `/ready`, `/ws`, `/docs`; HTTPS with the self-signed `WEB_TLS_*` certificate; strict CSP without `unsafe-inline`; `/docs` and `/redoc` load pinned CDN files with SRI and need the internet |
 | api-gateway | — | :8000 inside the network only (and its `/metrics`); reach it through nginx |
 | web console | 5173 (dev) | Vite dev server on 127.0.0.1 proxies `/api`, `/auth`, `/health` and `/ws` to the gateway |
+
+## CI on this computer
+
+```powershell
+python dev_tools_scripts_runner.py ci              # HEAD; or a branch, a tag, a commit
+python dev_tools_scripts_runner.py ci --no-stack   # the sources only, no verdict
+```
+
+`ci` clones the commit into `.ci/<commit>/`, installs both lock files there and runs, phase by
+phase, what `scripts/local_ci/config/ci.json` lists: the gate beside `security-scan`; then the
+images, `stack check` and a stack of its own; then `smoke`, the Playwright checks beside the scan
+of the images, `demo`, and the log files of every service. Its stack is the Compose project
+`cogniboiler-ci` with `docker-compose.ci.yml` laid over the usual file: console on 18080, Grafana
+on 13000, no other port, all data in memory, images tagged `ci`. So it runs beside a developer's
+stack and leaves nothing to wipe; two stacks at once need about 5 GB of memory. The verdict is
+`.git/cogniboiler-ci/<commit>.json`. A failed run leaves its checkout in `.ci/`, with `logs/` and
+Playwright's report. `COMPOSE_PROJECT_NAME` and `COGNIBOILER_COMPOSE_OVERRIDE` do the same for any
+script by hand.
+
+`security-scan` needs Docker and, for the advisories, the internet. Its scanners are pinned by
+digest in `scripts/security_scan/config/scanners.json`; Trivy keeps its database in the volume
+`cogniboiler-trivy-cache`.
 
 ## Running a service from the host
 
@@ -108,8 +132,8 @@ metadata and comes back in the response header.
 A host-run service signs in to the broker with `MQTT_USERNAME` (default: its name) and
 `MQTT_PASSWORD` from its environment; the gateway reads `.env` for its settings and needs
 `DATABASE_URL` (there is no default). Host runs listen on 127.0.0.1 unless told otherwise:
-physics-engine `--grpc-host`, plc-controller and the gateway `--host`; Compose passes
-`0.0.0.0` inside its private networks. A host-run
+physics-engine `--grpc-host`, opcua-server `--opc-host`, plc-controller and the gateway `--host`;
+Compose passes `0.0.0.0` inside its private networks. A host-run
 gateway listens on :8000, so point the console at it with `GATEWAY_URL=http://127.0.0.1:8000`. alert-manager refuses to
 start until the migrations have created its tables (`stack up --infra-only` runs `migrate`
 only with the full stack; from the host, apply `alembic upgrade head` first).
@@ -122,7 +146,7 @@ stable `code`.
 ## MQTT topics
 
 | Topic | Payload | Publisher → subscribers |
-|---|---|---|
+| - | - | - |
 | `sensors/plant` | protobuf `PlantStatusMsg`, first in each step | physics-engine → historian, opcua-server |
 | `sensors/boiler` | protobuf `BoilerStateMsg` (measured values) | physics-engine → historian, opcua-server |
 | `sensors/turbine` | protobuf `TurbineStateMsg` (measured values) | physics-engine → historian, opcua-server |
@@ -135,7 +159,9 @@ stable `code`.
 
 ## Contracts and code generation
 
-- Edit `shared/proto/cogniboiler.proto`, then `generate-proto`; commit both together.
+- Edit `shared/proto/cogniboiler.proto`, then `generate-proto`; commit both together. Its
+  `--check` also has buf lint the contract (`shared/proto/buf.yaml`) and compare it with `main`:
+  a field that is renumbered, retyped or removed fails the gate.
 - Change a gateway route or schema, then `generate-openapi`: it rewrites
   `shared/openapi/api-gateway.json` and the console types `apps/web/src/api/schema.gen.ts`;
   commit them with the change. The console never declares a gateway shape by hand.
@@ -183,8 +209,12 @@ or nginx in the stack).
   recreate `.venv` while VS Code is open. Close VS Code for the rebuild (found 2026-09-14).
   A rebuild that races VS Code can also leave `.venv` without `pyvenv.cfg`: the
   interpreter then runs as the base Python, and the commit hook fails with
-  `No module named pre_commit` although `uv sync` reports nothing to do. Close VS Code
+  `No module named ruff` although `uv sync` reports nothing to do. Close VS Code
   and run `uv sync --all-packages` again (found 2026-09-19).
+- **`localhost` is slow on Windows.** A client that tries `::1` first waits about two seconds
+  before it falls back to IPv4, so scripts and configuration say `127.0.0.1` (found 2026-12-28).
+- **Corepack picks pnpm by the working directory.** `pnpm --dir apps/web …` from the root runs
+  whatever version was used last; the scripts start pnpm inside the package (found 2026-12-28).
 - **Claude desktop app on Windows.** Commands an agent runs from the desktop app write to
   `%APPDATA%` and `%LOCALAPPDATA%` inside the app's package container, invisible outside
   it. Per-user tooling therefore goes outside AppData (`UV_PYTHON_INSTALL_DIR`,
@@ -200,4 +230,5 @@ or nginx in the stack).
   added later should do the same (found 2026-09-24).
 - **Git Bash path conversion.** `git show origin/branch:path` gets mangled into a Windows
   path; prefix the command with `MSYS_NO_PATHCONV=1`.
-- **Line endings.** The repository normalizes to LF (pre-commit `mixed-line-ending`).
+- **Line endings.** The repository normalizes to LF (`.gitattributes`, `.editorconfig`, and every
+  formatter).

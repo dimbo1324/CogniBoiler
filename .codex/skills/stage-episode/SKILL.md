@@ -24,8 +24,6 @@ first.
 
 ## 2. Planning
 
-For a large or unfamiliar stage, delegate to the `cogniboiler-stage-planner` subagent.
-
 Define: boundaries, the owning service for each piece of behavior, every contract touched
 (proto, MQTT, REST, WebSocket, tables), risks to invariants, and acceptance criteria.
 
@@ -42,9 +40,9 @@ git checkout -b feat/<stage>-short-description
 
 ## 4. Implementation
 
-Delegate to the specialists where it helps: `cogniboiler-physics-control`,
-`cogniboiler-backend`, `cogniboiler-frontend`, `cogniboiler-platform`,
-`cogniboiler-security`. Contract changes follow the `contract-change` skill.
+When the owner asked for subagents, the specialists are `cogniboiler-physics-control`,
+`cogniboiler-backend`, `cogniboiler-frontend` and `cogniboiler-platform`
+(`.ai/project/15-agent-modes.md`). Contract changes follow the `contract-change` skill.
 
 ## 5. Verification
 
@@ -57,8 +55,8 @@ Exercise the stage's acceptance criteria against the running stack, not only in 
 tests. If the stage changed how the project is built, checked, run or cleaned, update the
 matching script in this same task and run `selftest`.
 
-Run the `code-review` skill or the `cogniboiler-quality-reviewer` subagent before
-finalizing.
+Run the `code-review` skill before finalizing; it says when the reviewers are started. The last
+commit then goes through `python dev_tools_scripts_runner.py ci`.
 
 ## 6. Completion
 
@@ -67,5 +65,5 @@ finalizing.
   update the §1 table.
 - Update `docs/architecture/overview.md`, and `README.md` if a user can see the change.
 - If the stage exposed stale or missing rules, apply the `rules-evolution` skill.
-- Fast-forward merge into `main` only with a green gate.
+- Fast-forward merge into `main` only with a green `ci` of the last commit.
 - Write the final report: what was done, what was verified, what was not done.

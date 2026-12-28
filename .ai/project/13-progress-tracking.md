@@ -1,22 +1,19 @@
 # Project Progress Tracking
 
-Purpose: any assistant, in any session, on any model, can locate exactly where the
-project stands and where it is going — **from files, not from memory**. This is the
-primary recovery mechanism after a lost conversation.
+Any assistant finds out where the project stands **from files, not from memory**: the way back
+after a lost conversation.
 
 ## Where the truth lives
 
-| Question | File |
-|---|---|
-| What the product should become (without AI) | `docs/__arch__/VISION.txt` |
-| What is planned, in what order, what is done | `docs/__arch__/ROADMAP.md` |
-| What is actually built right now | `docs/architecture/overview.md` |
-| What must never break | `docs/architecture/invariants.md` |
-| Which service owns what | `docs/architecture/service-boundaries.md` |
-| Owner decisions and open questions | `docs/__arch__/open-questions.md` |
-| What the current or last task was | `task-checklist.md` |
-| What actually happened recently | `git log -15 --date=iso-strict --pretty=format:"%h %cd %s"` |
-| How the rules themselves changed | `.ai/CHANGELOG.md` |
+- What the product should become (without AI): `docs/__arch__/VISION.txt`
+- What is planned, in what order, what is done: `docs/__arch__/ROADMAP.md`
+- What is actually built right now: `docs/architecture/overview.md`
+- What must never break: `docs/architecture/invariants.md`
+- Which service owns what: `docs/architecture/service-boundaries.md`
+- Owner decisions and open questions: `docs/__arch__/open-questions.md`
+- What the current or last task was: `task-checklist.md`
+- What actually happened recently: `git log -15 --date=iso-strict --pretty=format:"%h %cd %s"`
+- How the rules themselves changed: `.ai/CHANGELOG.md`
 
 ## Orientation ritual — at the start of EVERY task
 
@@ -55,5 +52,4 @@ Stale documentation is worse than no documentation.
 ## Unfinished-task rule
 
 If `task-checklist.md` still holds open `[ ]` items from a previous session, resolve them
-first: finish them, or mark them `-` with an honest note. Starting a new task on top of a
-silently abandoned one is a violation.
+first: finish them, or mark them `-` with an honest note.

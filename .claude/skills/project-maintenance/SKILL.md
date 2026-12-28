@@ -12,20 +12,21 @@ Use the project's automation instead of hand-rolled command sequences.
 ```powershell
 python dev_tools_scripts_runner.py list          # the catalog, machine-readable
 python dev_tools_scripts_runner.py doctor        # what this host can and cannot do
-python dev_tools_scripts_runner.py format-code   # ruff + Prettier
+python dev_tools_scripts_runner.py format-code   # ruff, Biome, dprint, buf
 python dev_tools_scripts_runner.py quality-gate  # --quick before a push
-python dev_tools_scripts_runner.py sync-agents   # regenerate AGENTS.md from .ai/
+python dev_tools_scripts_runner.py ci            # one commit in a clean clone, before main
+python dev_tools_scripts_runner.py security-scan # secrets, advisories, workflows, Dockerfiles
+python dev_tools_scripts_runner.py sync-agents   # AGENTS.md and .codex/ from their sources
 python dev_tools_scripts_runner.py selftest      # after touching anything under scripts/
 ```
 
 ## Rules
 
-- `AGENTS.md` is **generated** and never hand-edited. Edit the module in `.ai/`, then run
+- `AGENTS.md`, `.codex/agents/` and `.codex/skills/` are **generated** and never hand-edited.
+  Edit the module in `.ai/`, or the agent or skill in `.claude/`, then run
   `sync-agents`. The budget is 30 KiB: tighten a module, or mark a situational one
   `<!-- tier: extended -->` with an `> **Essence.**` line.
 - Rule changes follow the `rules-evolution` skill, including the `.ai/CHANGELOG.md` entry.
-- `.claude/agents|skills` and `.codex/agents|skills` are name-for-name mirrors; change both
-  in the same task.
 - `.claude/settings.json`: extending the allowlist is fine; removing a deny entry needs
   explicit owner approval.
 - **Scripts are infrastructure.** A task that changes how the project is built, checked,
@@ -46,4 +47,4 @@ python dev_tools_scripts_runner.py selftest      # after touching anything under
 ## Publishing
 
 Push to `main` only when the owner explicitly asked in the current task, and only with a
-green gate.
+green `ci` of that commit; `pre-push` checks it.

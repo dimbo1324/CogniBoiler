@@ -13,7 +13,8 @@ description: Use when a local check or CI job is failing — reproduce, find the
    python dev_tools_scripts_runner.py quality-gate --quick
    ```
 
-   Or one section: `uv sync --all-packages --locked`, `uv run ruff format --check .`,
+   Or one section: `uv sync --all-packages --locked`,
+   `python dev_tools_scripts_runner.py format-code --check`,
    `uv run ruff check .`, `uv run mypy`, `uv run pytest apps/<service>/tests`,
    `python dev_tools_scripts_runner.py sync-agents --check`,
    `python dev_tools_scripts_runner.py generate-proto --check`,
@@ -24,6 +25,10 @@ description: Use when a local check or CI job is failing — reproduce, find the
 3. **Find the cause, not the symptom.** A failing test usually means a code defect.
 4. **Apply the minimal fix** without expanding scope.
 5. **Re-verify** with the same command, then with the full gate.
+
+A failed `ci` keeps its checkout in `.ci/<commit>/`: the stack's log files are in `logs/`, the
+browser checks' report in `apps/web/e2e-report/`. Work there reproduces the failure exactly; the
+fix goes into the repository, and the next run starts from a fresh clone.
 
 ## Forbidden
 
@@ -41,6 +46,7 @@ description: Use when a local check or CI job is failing — reproduce, find the
   first on Windows).
 - Windows asyncio: MQTT code needs the selector event loop.
 - Frontend sections skip locally without `apps/web/node_modules` but fail under `CI`.
+- A file that exists only in the working tree: `ci` sees commits, not files.
 - Timing-dependent tests pass on a fast machine and fail on a runner.
 
 ## Report

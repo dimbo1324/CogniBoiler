@@ -29,7 +29,8 @@ Rules:
 - Demo passwords are entered in a browser only by Playwright, which reads them from
   `.env`; an assistant never types a password into a page.
 
-Verify with `pnpm --dir apps/web run lint`, `typecheck`, `test` and `build`, and by
+Biome formats and lints (`format`, `lint`). Verify with `pnpm --dir apps/web run lint`,
+`typecheck`, `test` and `build`, and by
 exercising the screen against the running stack: `stack up`, then
 `python dev_tools_scripts_runner.py console-e2e` (Playwright, screenshots in
 `apps/web/e2e-results`).

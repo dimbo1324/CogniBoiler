@@ -1,17 +1,14 @@
-## What was done?
+## What and why
 
-## Related Issue
-Closes #
+<!-- One paragraph: the change and the reason for it. The owner merges locally; see CONTRIBUTING.md. -->
 
-## Type of Change
-- [ ] feat: new feature
-- [ ] fix: bug fix
-- [ ] refactor: code refactor
-- [ ] docs: documentation only
-- [ ] test: adding tests
-- [ ] chore: infrastructure / config
+## Checks
 
-## Checklist
-- [ ] Code works locally
-- [ ] `python dev_tools_scripts_runner.py quality-gate` is green
-- [ ] Documentation updated (if needed)
+- [ ] `python dev_tools_scripts_runner.py ci` is green for the last commit
+- [ ] New behaviour and fixed bugs have tests
+- [ ] Contracts (protobuf, MQTT, REST, WebSocket, tables) are unchanged, or the change is named below
+- [ ] `docs/architecture/overview.md` and `README.md` are updated if affected
+
+## Risks and follow-ups
+
+<!-- Safety, security, compatibility; anything not done. -->

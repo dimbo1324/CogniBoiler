@@ -1,19 +1,16 @@
 # Task Checklist and Definition of Done
 
-Purpose: every task is planned before it starts and honestly accounted for after it
-ends, in a file any reviewer can read without the conversation.
-
 ## task-checklist.md protocol
 
-A file named `task-checklist.md` lives in the repository root and is always tracked by
-git (never in `.gitignore`).
+A file named `task-checklist.md` lives where the project map says (default: the
+repository root) and is always tracked by git (never in `.gitignore`).
 
 Before starting a task:
 
 1. Clear or recreate `task-checklist.md` for the new task.
 2. Write the main stages, checks, and expected outcomes as `[ ]` items, grouped into
    short sections (preparation / implementation / verification / completion).
-   Moderate detail — stages, not keystrokes.
+   Stages, not keystrokes.
 3. Commit the checklist BEFORE doing the main work.
 
 After finishing the task:

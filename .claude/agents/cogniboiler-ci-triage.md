@@ -15,6 +15,7 @@ Procedure:
    from `python dev_tools_scripts_runner.py quality-gate` and narrow to one section:
    `uv run ruff check .`, `uv run mypy`, `uv run pytest apps/<service>/tests`,
    `python dev_tools_scripts_runner.py sync-agents --check`, `generate-proto --check`.
+   A failed `ci` leaves its checkout in `.ci/<commit>/`, with `logs/` and Playwright's report.
 2. **Localize.** Which layer broke: formatting, lint, types, a test, the lock file, a
    generated artifact, the frontend, or a platform difference.
 3. **Find the cause, not the symptom.** A failing test usually means a code defect.
@@ -34,7 +35,7 @@ Strictly forbidden:
 Common local-versus-CI differences: line endings (LF), Windows event loop (selector vs
 proactor), a `.venv` built for another Python, `uv.lock` out of date (`uv sync --locked`
 fails by name), missing `apps/web/node_modules` (skipped locally, fails under `CI`), and
-tests that depend on machine speed.
+a file that was never committed, and tests that depend on machine speed.
 
 Report: the reproduction command, the root cause, the fix, and the re-run result. If the
 cause was not found, say so and list what was ruled out.

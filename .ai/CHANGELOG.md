@@ -6,6 +6,39 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-12-28 — The rules and workspaces of the owner's other repository
+
+**What changed.**
+
+- The portable modules `universal/01`–`09` are the newer versions from the owner's sample
+  repository. New in `03`: formatting is the formatters' work; a file opens with what is in it;
+  no number without a name; important lines say why; a file a task edits is brought to these
+  rules whole; an entry point has at most ten lines and a marker. New in `05`: assistants never
+  read SSH keys or other secret files; a clean clone must build. `04`, `08` and `09` moved to
+  the extended tier to make room in `AGENTS.md`; they bind as before.
+- `project/15-agent-modes.md`: Claude Code is the main assistant; two read-only reviewers check
+  finished code without asking; other subagents only when the owner asks; models and effort.
+- `project/16-protected-main.md`: `main` is never deleted, renamed or rewritten, whoever asks.
+- `project/11-commands.md`: CI is the local command `ci`, and `pre-push` asks for its verdict;
+  `security-scan` replaces `audit-deps`; accepted findings carry a reason. The rule that GitHub's
+  `main` stays closed to force pushes is now part of module 16.
+- `project/12-domain-rules.md`: Python 3.15, a reason in every `# noqa`, arguments and wiring in
+  `cli.py`, Biome. `project/14-command-reference.md`: the CI run, `stack check`, PostgreSQL 18
+  with a volume of its own, two Windows notes.
+- `.claude/agents` and `.claude/skills` are the only source; `sync-agents` writes
+  `.codex/agents/*.toml` and `.codex/skills` from them, and the gate compares. The security
+  agent became a read-only reviewer. New entry points: `GEMINI.md`,
+  `.github/copilot-instructions.md`.
+- `.claude/settings.json`: all deny entries stay, and each now holds for PowerShell too. New
+  ones: going around a hook, `git stash`, deleting or renaming `main`, reading `.env`, keys and
+  `~/.ssh`. New `ask` list: installing foreign code, `restore`, `clean-caches --apply`. More
+  read-only commands are allowed.
+
+**Why.** The owner wants one way of working in both repositories.
+
+**Decided by.** Owner (decision log, 2026-12-28): "take over the code style and the assistants'
+configuration"; recorded by Claude Code.
+
 ## 2026-12-28 — The command reference and the physics agent after Д17
 
 **What changed.** `project/14-command-reference.md` no longer describes the slow restart of

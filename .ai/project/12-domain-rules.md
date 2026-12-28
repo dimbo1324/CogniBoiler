@@ -4,10 +4,12 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 ## Python code
 
-- Python 3.14 with full type hints; `mypy --strict` over `apps/` and `shared/` is a gate
-  section. A `# type: ignore` carries its error code.
-- A module past roughly 700 lines is split by meaning. `__main__.py` entry points hold
-  argument parsing and wiring only.
+- Python 3.15 with full type hints; `mypy --strict` over `apps/` and `shared/` is a gate
+  section. A `# type: ignore` or `# noqa` carries its code, and a `# noqa` its reason.
+- A module opens with a docstring that says what is in it. A number with a meaning has a name,
+  and a number of the plant or the PLC also its unit and its physical reason.
+- A module past roughly 700 lines is split by meaning. `__main__.py` holds the entry point only;
+  arguments and wiring live in `cli.py`.
 - A service never imports another service's internals — talk over gRPC, MQTT or the
   database contract instead. Tests may run another service in-process as a fixture
   (`plc-controller` tests use the physics runtime), through a development dependency only.
@@ -65,14 +67,13 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 ## Frontend (`apps/web`)
 
-- React + TypeScript in strict mode + Vite. The browser talks only to the API gateway
-  (REST and WebSocket) — never to MQTT, gRPC or a database.
+- React + TypeScript in strict mode + Vite, formatted and linted by Biome. The browser talks
+  only to the API gateway (REST and WebSocket) — never to MQTT, gRPC or a database.
 - Unit conversion and formatting live in one presentation module; business rules stay in
   the backend. The console is minimal and functional unless a task is about appearance.
 
 ## Assistant workspaces
 
-- `.claude/agents|skills` and `.codex/agents|skills` are name-for-name mirrors.
-- `.claude/settings.json` allowlists routine read and verification commands and denies
-  destructive git and Docker volume operations. Extend the allowlist rather than routing
-  around it; never remove a deny entry without explicit owner approval.
+- `.claude/agents` and `.claude/skills` are the source; `sync-agents` writes `.codex/` from them.
+- `.claude/settings.json`: extend the allowlist rather than routing around it; never remove a deny
+  entry without explicit owner approval.

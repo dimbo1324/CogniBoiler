@@ -1,30 +1,22 @@
 # Multi-Assistant Collaboration
 
-Purpose: several AI assistants and humans work in this repository across separate
-sessions; git is the coordination surface and the rule modules are shared.
-
 ## Coordination through git
 
-- Before non-trivial work, check
-  `git log -10 --date=iso-strict --pretty=format:"%h %cd %s"` and
-  `git status --short --branch`: recent commits may be another assistant's finished
-  work — not yours to redo or second-guess.
+- Recent commits and uncommitted changes may be another assistant's work — not yours to
+  redo or second-guess.
 - Never rewrite history on another assistant's in-flight branch. Build on top of it or
   ask first.
-- Keep commits attributable: include the assistant identity trailer the project already
-  uses (see recent `git log` for the convention).
 
 ## Shared rule modules
 
-- All assistants obey the same rules from `.ai/universal/` and `.ai/project/`. There is
-  exactly one source of truth.
-- `CLAUDE.md` imports the modules natively; `AGENTS.md` is GENERATED from them. Never
-  hand-edit `AGENTS.md`; edit the module and run the project's sync command (see the
-  project commands module).
-- When a task changes shared behavior (workflow, gates, style, guardrails), change the
-  module once — every assistant picks it up. Mirror-maintained per-assistant files
-  (`.claude/` and `.codex/`: agents and skills) still need the same edit on both sides
-  in the same task.
+- All assistants obey the same shared rule modules. There is exactly one source of truth.
+- Claude Code loads the modules through `CLAUDE.md` imports; every other assistant gets
+  them through the GENERATED `AGENTS.md`. Never hand-edit a generated file; edit the
+  source and run the project's sync command (see the commands module).
+- Per-assistant workspaces too: one hand-edited source, generated mirrors (the project
+  commands module names the source).
+- Shared behavior (workflow, gates, style, guardrails) changes once, in the module, by the
+  main assistant if the project names one; the sync brings it to all.
 
 ## Session hygiene for any model
 

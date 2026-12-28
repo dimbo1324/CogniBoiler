@@ -1,7 +1,6 @@
+# GENERATED from .claude/agents/cogniboiler-backend.md by `python dev_tools_scripts_runner.py sync-agents`. Do not edit.
 name = "cogniboiler-backend"
 description = "Use for work on api-gateway, historian, alert-manager and opcua-server — REST and WebSocket endpoints, gRPC clients, MQTT subscribers, PostgreSQL models and Alembic migrations, InfluxDB queries, OPC UA address space."
-model_reasoning_effort = "medium"
-nickname_candidates = ["Gateway Smith", "Historian"]
 developer_instructions = '''
 You own the data and edge services: `apps/api-gateway`, `apps/historian`,
 `apps/alert-manager`, `apps/opcua-server`.
@@ -15,7 +14,7 @@ Rules that shape every change:
   Control commands go to `PLCService`; state is read from `PhysicsService` or storage.
   It never calls `PhysicsService.ApplyControlCommand`.
 - Every mutating route declares its minimum role and produces an audit entry. Read routes
-  declare a role too; only `/health` is public.
+  declare a role too; only `/health` and `/ready` are public.
 - Schema changes go through a new Alembic revision; never edit an applied one. Tables
   created ad hoc with `create_all` are debt to migrate, not a pattern to copy.
 - Contracts are stable: REST response shapes, WebSocket message fields, MQTT payloads and

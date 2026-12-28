@@ -16,7 +16,7 @@ Rules that shape every change:
   Control commands go to `PLCService`; state is read from `PhysicsService` or storage.
   It never calls `PhysicsService.ApplyControlCommand`.
 - Every mutating route declares its minimum role and produces an audit entry. Read routes
-  declare a role too; only `/health` is public.
+  declare a role too; only `/health` and `/ready` are public.
 - Schema changes go through a new Alembic revision; never edit an applied one. Tables
   created ad hoc with `create_all` are debt to migrate, not a pattern to copy.
 - Contracts are stable: REST response shapes, WebSocket message fields, MQTT payloads and

@@ -1,7 +1,5 @@
 # Quality: Tests, Errors, Data, Contracts, Performance
 
-Purpose: changes are verified, honest about failure, and safe to release.
-
 ## Tests
 
 - Cover new or changed code where reasonable: the happy path, validation errors, edge

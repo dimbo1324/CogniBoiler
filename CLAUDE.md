@@ -8,6 +8,10 @@ then run `python dev_tools_scripts_runner.py sync-agents`).
 Later modules override earlier ones; an explicit owner instruction in the current
 conversation overrides everything.
 
+**Claude Code is the main assistant of this repository** (`@.ai/project/15-agent-modes.md`): it
+keeps the rules and the configuration, and the other assistants leave the merge into `main` to it
+or the owner.
+
 ## Starting a fresh session
 
 Sessions often begin with no context. Before any work, run the **orientation ritual**
@@ -45,6 +49,8 @@ to change them, and `.ai/CHANGELOG.md` for what changed so far.
 - @.ai/project/12-domain-rules.md
 - @.ai/project/13-progress-tracking.md
 - @.ai/project/14-command-reference.md
+- @.ai/project/15-agent-modes.md
+- @.ai/project/16-protected-main.md
 
 ## Claude Code workspace
 

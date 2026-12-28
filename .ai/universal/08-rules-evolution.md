@@ -21,7 +21,9 @@ the existing rule or leave it unfinished with an honest note.
 
 ## When you MUST propose a rule change
 
-Proposing is mandatory, not optional, when any of these happen:
+Proposing is mandatory, not optional, when any of these happen. Where the project keeps a backlog,
+the proposal is a line there, not a talk in the conversation. Two exceptions: an instruction of the
+owner is written into a module at once, and a rule that blocks the task is raised at once.
 
 - **A rule is factually false.** A command, path, package, or file name in a module no
   longer matches reality.
@@ -38,7 +40,7 @@ Proposing is mandatory, not optional, when any of these happen:
 
 ## What you may change autonomously
 
-Without asking, you may make the rules **more accurate** or **more clear**:
+Without asking, and within your task, you may make the rules **more accurate** or **more clear**:
 
 - correcting a stale path, command, package name, or file reference;
 - fixing a contradiction between two modules by making them agree with the code;
@@ -72,10 +74,10 @@ Never hand-edit the generated entry point. If it drifts, regenerate — do not p
 
 ## Review cadence
 
-- **End of every task:** if the task surfaced friction, a stale fact, or a new
-  constraint, fix the module now. Deferring is how rules rot.
-- **End of every stage or milestone:** re-read the project modules against the code.
-  Anything that no longer matches reality gets corrected or deleted.
+- **End of every task:** fix now what the task itself made false, and write down a new constraint
+  of the owner. Any other friction or stale fact goes to the project's backlog when it keeps one.
+- **End of every stage or milestone:** re-read the project modules against the code. What your task
+  made false gets corrected; the rest goes to the project's backlog, or is corrected when there is none.
 - **On stage transition:** commands, layout, and gates usually change; the commands and
   project map modules almost always need an update.
 
@@ -97,5 +99,5 @@ in the modules so the next agent does not face the same ambiguity.
 ## Rule debt
 
 Rule problems you notice but cannot fix in the current task are recorded like any other
-debt: named in the final report, and, if significant, added to the decisions log as an
-open question. Silently ignoring a known-wrong rule is a violation.
+debt: in the project's backlog, or in the final report when there is none. Silently ignoring a
+known-wrong rule is a violation.

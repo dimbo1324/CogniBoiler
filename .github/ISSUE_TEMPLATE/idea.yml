@@ -1,0 +1,16 @@
+name: Idea
+description: Something the platform could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem it solves
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What you would build, and how one would know it works
+    validations:
+      required: true

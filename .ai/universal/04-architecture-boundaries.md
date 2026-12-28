@@ -1,5 +1,9 @@
 # Architecture Boundaries, Workarounds, Tech Debt
 
+<!-- tier: extended -->
+
+> **Essence.** Follow the existing layering (no business logic in handlers or UI, no storage access around repositories, no circular dependencies); propose a structural change instead of hacking around it; every workaround and tech-debt item is recorded explicitly, never hidden.
+
 Purpose: respect the project's layering; make every shortcut visible.
 
 ## Boundaries
@@ -25,5 +29,5 @@ Purpose: respect the project's layering; make every shortcut visible.
 
 - Debt found during a task that cannot be fixed now is recorded explicitly (in the
   final report at minimum), never disguised as a normal solution.
-- Debt touching security, data integrity, performance, or stability is priority debt —
+- Debt touching security, data integrity, performance, or stability is priority debt –
   call it out loudly.

@@ -4,7 +4,7 @@
 
 > **Essence.** Read and report every date at full precision — hours, minutes, seconds, zone. For git use `--date=iso-strict` (`git log --pretty=format:"%h %cd %s"`); `--oneline`, `--date=short` and "2 days ago" never answer *when*.
 
-Purpose: a date without a time cannot order two things that happened on the same day —
+Purpose: a date without a time cannot order two things that happened on the same day –
 and on a project where several commits land in one day, that is precisely the question
 being asked. Owner instruction, 2026-08-05.
 

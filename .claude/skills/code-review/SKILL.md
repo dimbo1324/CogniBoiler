@@ -11,10 +11,11 @@ Run this **before** merging and before the final report.
 
 ```powershell
 git status --short --branch
-git diff
+git diff main...HEAD
+python dev_tools_scripts_runner.py quality-gate --quick
 ```
 
-For an independent pass, delegate to the `cogniboiler-quality-reviewer` subagent.
+A red quick gate ends the review: fix that first.
 
 ## Mandatory checklist
 
@@ -33,7 +34,17 @@ For an independent pass, delegate to the `cogniboiler-quality-reviewer` subagent
 8. **Documents.** Shape changed → `docs/architecture/overview.md`; stage completed →
    `**Status.**` line; rule module changed → `.ai/CHANGELOG.md` and `sync-agents`; run
    instructions changed → `README.md`.
-9. **Leftovers.** Debug output, temp files, commented-out code.
+9. **Style.** A changed file opens with what is in it; numbers with a meaning have names;
+   important lines say why; an entry point only starts.
+10. **Leftovers.** Debug output, temp files, commented-out code.
+
+## The reviewers
+
+Then start the reviewers with the task and the diff, without asking the owner
+(`.ai/project/15-agent-modes.md`): `cogniboiler-quality-reviewer` when code changed, and also
+`cogniboiler-security` when the task touched sign-in, roles, the audit log, secrets or the path to
+an actuator. Where subagents may not be started, this checklist is the review, and the report says
+so. Check every finding yourself: a reviewer can be wrong.
 
 ## Handling findings
 

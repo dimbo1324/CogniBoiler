@@ -43,9 +43,8 @@ python dev_tools_scripts_runner.py sync-agents          # 3. regenerate AGENTS.m
 python dev_tools_scripts_runner.py sync-agents --check  # 4. verify sync and budget
 ```
 
-Universal modules stay portable — no project names, paths, or stack specifics. If the
-change touches per-assistant workspaces, mirror it in `.claude/` and `.codex/` in the same
-task.
+Universal modules stay portable — no project names, paths, or stack specifics. An agent or a
+skill is changed in `.claude/` only; `sync-agents` writes the `.codex/` side.
 
 Commit the module, the changelog entry, and the regenerated `AGENTS.md` **together**.
 

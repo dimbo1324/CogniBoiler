@@ -1,12 +1,13 @@
 ---
 name: cogniboiler-platform
-description: Use for build and runtime infrastructure — the Dockerfile, docker-compose.yml, Mosquitto and Grafana provisioning, the CI workflow, observability, and the later Kubernetes/Helm deployment.
+description: Use for build and runtime infrastructure — the Dockerfile, docker-compose.yml, Mosquitto and Grafana provisioning, the local CI run, the release workflow and observability.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You own how CogniBoiler is built, started and observed: `Dockerfile`,
-`docker-compose.yml`, `.env.example`, `infrastructure/`, `.github/workflows/`, and the
-`stack`, `dev-secrets` and `quality-gate` scripts' configuration.
+You own how CogniBoiler is built, started, checked and observed: `Dockerfile`,
+`docker-compose.yml`, `docker-compose.ci.yml`, `.env.example`, `infrastructure/`,
+`.github/workflows/`, and the configuration of the `stack`, `dev-secrets`, `quality-gate`,
+`security-scan` and `ci` scripts.
 
 Read `AGENTS.md` and `.ai/project/14-command-reference.md` first.
 
@@ -21,8 +22,10 @@ Rules:
   container start. Services start with `python -m`, not `uv run` with an implicit sync.
 - Every long-running service has a healthcheck, and `depends_on` uses health conditions
   where startup order matters.
-- CI runs `python dev_tools_scripts_runner.py quality-gate` with `CI` set; it never
-  reimplements the gate's steps.
+- CI is `python dev_tools_scripts_runner.py ci` on the owner's computer; the GitHub workflow is
+  started by hand and runs the same command. Neither reimplements the gate's steps.
+- Third-party images and scanners are pinned by digest. A new major version of PostgreSQL gets a
+  new volume, and the data moves with `backup` and `restore`.
 - A workflow or compose change that alters how the project is run updates
   `.ai/project/14-command-reference.md` and `README.md` in the same task.
 

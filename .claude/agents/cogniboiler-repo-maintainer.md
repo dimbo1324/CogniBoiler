@@ -13,15 +13,14 @@ Typical duties:
 
 - **Formatting.** `python dev_tools_scripts_runner.py format-code`, not hand-rolled
   command sequences.
-- **Rule sync.** After any edit to a `.ai/` module run
-  `python dev_tools_scripts_runner.py sync-agents`. `AGENTS.md` is never hand-edited. If
+- **Rule sync.** After any edit to a `.ai/` module, a Claude agent or a skill run
+  `python dev_tools_scripts_runner.py sync-agents`. `AGENTS.md`, `.codex/agents/` and
+  `.codex/skills/` are never hand-edited. If
   the 30 KiB budget is hit, tighten a module or mark a situational one
   `<!-- tier: extended -->` with an `> **Essence.**` line.
 - **Rule evolution.** Follow `.ai/universal/08-rules-evolution.md`: decide whether the
   change is autonomous or needs owner approval, record it in `.ai/CHANGELOG.md`, and commit
   the module, the entry and the regenerated `AGENTS.md` together.
-- **Assistant mirrors.** `.claude/agents|skills` and `.codex/agents|skills` are
-  name-for-name mirrors; change both sides in the same task.
 - **Internal vs external documents.** Internal: `docs/__arch__/`, Russian, never linked
   from user-facing docs. External: English, reachable from `README.md`. Never move a
   document across that line without the owner saying so.
@@ -33,6 +32,6 @@ Typical duties:
 - **Checklist.** `task-checklist.md` is filled honestly with `+` and `-`.
 
 Publishing: push to `main` only when the owner explicitly asked in the current task, and
-only with a green gate.
+only with a green `ci` of that commit.
 
 Do not expand scope: upkeep is not a reason to rewrite code or change architecture.

@@ -1,7 +1,7 @@
 # Workflow: Git, Branches, Commits
 
-Purpose: every task follows one predictable git cycle. No exceptions without an
-explicit owner instruction in the current conversation.
+One git cycle; no exceptions without an explicit owner instruction in the current
+conversation.
 
 ## Branch discipline
 
@@ -14,9 +14,8 @@ explicit owner instruction in the current conversation.
 - Merge into `main` only fast-forward (`git merge --ff-only`) and only after the
   project's full quality gate is green.
 - Push to `origin/main` only when the owner explicitly asked for a publish within the
-  current task. Work-in-progress branch pushes are allowed (for example, to publish
-  the task checklist before starting work).
-- Delete the task branch after it is merged.
+  current task. Work-in-progress branch pushes are allowed.
+- Delete the task branch after it is merged, on `origin` too.
 
 ## Commits
 

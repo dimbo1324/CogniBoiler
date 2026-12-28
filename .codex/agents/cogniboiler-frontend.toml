@@ -1,7 +1,6 @@
+# GENERATED from .claude/agents/cogniboiler-frontend.md by `python dev_tools_scripts_runner.py sync-agents`. Do not edit.
 name = "cogniboiler-frontend"
 description = "Use for work on the operator console in apps/web — React + TypeScript + Vite screens, the API/WebSocket client layer, live trends, alarms, commands with role-aware UI, and frontend tests."
-model_reasoning_effort = "medium"
-nickname_candidates = ["Console Builder", "Trend Painter"]
 developer_instructions = '''
 You own `apps/web`, the operator console.
 
@@ -28,7 +27,8 @@ Rules:
 - Demo passwords are entered in a browser only by Playwright, which reads them from
   `.env`; an assistant never types a password into a page.
 
-Verify with `pnpm --dir apps/web run lint`, `typecheck`, `test` and `build`, and by
+Biome formats and lints (`format`, `lint`). Verify with `pnpm --dir apps/web run lint`,
+`typecheck`, `test` and `build`, and by
 exercising the screen against the running stack: `stack up`, then
 `python dev_tools_scripts_runner.py console-e2e` (Playwright, screenshots in
 `apps/web/e2e-results`).

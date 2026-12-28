@@ -16,8 +16,7 @@ Read `AGENTS.md` (the compiled ruleset) first, then run the orientation ritual f
 For the assigned stage, define:
 
 - **Boundaries.** What is in and what is explicitly out. Skipping ahead to a later stage
-  is forbidden without an owner decision. AI work is out of scope unless the owner has
-  reopened it.
+  is forbidden without an owner decision. The diagnosis service only advises.
 - **Service ownership.** Which service owns each new piece of behavior, checked against
   `docs/architecture/service-boundaries.md`. No new cross-service imports.
 - **Contracts.** Every proto message, MQTT topic, REST endpoint, WebSocket message and

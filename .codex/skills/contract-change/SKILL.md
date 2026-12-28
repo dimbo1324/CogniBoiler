@@ -12,7 +12,7 @@ unit test of the producer can see.
 ## 1. Name every consumer first
 
 | Contract | Where consumers are listed |
-|---|---|
+| - | - |
 | `shared/proto/cogniboiler.proto` | `docs/architecture/service-boundaries.md`, gRPC clients under `apps/*/src/*/client*.py` |
 | MQTT topics and payloads | the topic table in `docs/architecture/overview.md` |
 | REST and WebSocket | `apps/api-gateway/src/api_gateway/routers/`, the client layer in `apps/web` |

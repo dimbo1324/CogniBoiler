@@ -4,12 +4,12 @@ Source of truth: .ai/universal/*.md and .ai/project/*.md.
 Edit a module, then run: python dev_tools_scripts_runner.py sync-agents
 -->
 
-# CogniBoiler - working notes for Codex
+# CogniBoiler - working notes for AI assistants
 
-This file is the Codex entry point. It is assembled from the shared rule modules in
-`.ai/` so Codex and Claude Code always follow identical rules. Later sections override
-earlier ones; an explicit owner instruction in the current conversation overrides
-everything.
+This file is the entry point of Codex, Gemini and Copilot. It is assembled from the shared
+rule modules in `.ai/`, so every assistant follows the rules Claude Code follows. Later
+sections override earlier ones; an explicit owner instruction in the current conversation
+overrides everything.
 
 ---
 
@@ -17,8 +17,8 @@ everything.
 
 # Workflow: Git, Branches, Commits
 
-Purpose: every task follows one predictable git cycle. No exceptions without an
-explicit owner instruction in the current conversation.
+One git cycle; no exceptions without an explicit owner instruction in the current
+conversation.
 
 ## Branch discipline
 
@@ -31,9 +31,8 @@ explicit owner instruction in the current conversation.
 - Merge into `main` only fast-forward (`git merge --ff-only`) and only after the
   project's full quality gate is green.
 - Push to `origin/main` only when the owner explicitly asked for a publish within the
-  current task. Work-in-progress branch pushes are allowed (for example, to publish
-  the task checklist before starting work).
-- Delete the task branch after it is merged.
+  current task. Work-in-progress branch pushes are allowed.
+- Delete the task branch after it is merged, on `origin` too.
 
 ## Commits
 
@@ -61,20 +60,17 @@ branch commit and report instead of pushing.
 
 # Task Checklist and Definition of Done
 
-Purpose: every task is planned before it starts and honestly accounted for after it
-ends, in a file any reviewer can read without the conversation.
-
 ## task-checklist.md protocol
 
-A file named `task-checklist.md` lives in the repository root and is always tracked by
-git (never in `.gitignore`).
+A file named `task-checklist.md` lives where the project map says (default: the
+repository root) and is always tracked by git (never in `.gitignore`).
 
 Before starting a task:
 
 1. Clear or recreate `task-checklist.md` for the new task.
 2. Write the main stages, checks, and expected outcomes as `[ ]` items, grouped into
    short sections (preparation / implementation / verification / completion).
-   Moderate detail — stages, not keystrokes.
+   Stages, not keystrokes.
 3. Commit the checklist BEFORE doing the main work.
 
 After finishing the task:
@@ -110,81 +106,59 @@ honestly — anything that was not done or failed.
 
 # Scope Control and Code Style
 
-Purpose: change only what the task requires, and keep code readable without decoration.
-
 ## Minimal changes
 
-- Touch only what the current task needs. Forbidden without necessity:
-  mass-reformatting other files, renaming things outside the task, changing
-  architecture "while at it", rewriting working code without cause, changing UI when
-  the task is not about the interface, deleting existing functionality without a
-  direct requirement.
-- If you discover an unrelated problem, record it separately (report it, or file it per
-  the project's process) — do not mix it into the current diff.
-- Do not create new documentation (README, `.md`, `.txt`) unless the task requires it
-  directly. Exception: the project's designated architecture and progress documents,
-  which must be kept current.
+- Touch only what the current task needs. Forbidden without necessity: mass-reformatting other
+  files, renaming outside the task, changing architecture "while at it", rewriting working code,
+  changing UI when the task is not about it, deleting functionality without a direct requirement.
+- Record an unrelated problem separately; do not mix it into the current diff.
+- No new documentation (README, `.md`, `.txt`) unless the task requires it directly, except the
+  project's architecture and progress documents, which must be kept current.
 
-## Comments
+## Formatting is mechanical
 
-- No comments by default. Code must be clear through structure and naming.
-- A comment is allowed only when the task demands it, or when important logic stays
-  non-obvious even with good naming. It explains the non-obvious "why", never restates
-  the code.
-- Stale, false, or misleading comments are forbidden. No doc comments that merely
-  repeat a function name.
+- Formatting is done by the project's formatters, never by hand. Run the format command before
+  committing; the commit hook does it for staged files, the gate rejects anything unformatted.
+- Never fight a formatter with skip attributes; if its output is wrong, propose a configuration
+  change.
+
+## Comments and magic values
+
+1. A code file opens with a multi-line comment that says what is in it, for context. In an entry
+   point the marker below comes first, then what this entry point is for.
+2. No magic values: a number, string or variable whose meaning is not evident gets a named
+   constant or a setting with a telling name.
+3. Comment the important lines as you write them: the "why", units, invariants, error conditions,
+   thread-safety, security assumptions. Never restate the code or a name; no stale or false comments.
+4. Old files too: a task that edits one brings that whole file to rules 1-3, and this is not scope
+   creep; files it does not edit stay as they are. Exempt: generated and third-party files, applied
+   migrations, formats without comments.
 
 ## File size
 
-- Regular code files: keep under roughly 1000 lines; split by meaning when approaching
-  the limit. Projects may set a stricter limit — the stricter limit wins.
-- Application entry points (`main`-type files): under roughly 100 lines; extract
-  configuration, startup, and service initialization into modules.
-- Exemptions: test files, developer-tool scripts, and any files the project explicitly
-  exempts.
+- Regular code files: under roughly 1000 lines; split by meaning when approaching the limit.
+  A stricter project limit wins.
+- Exempt: test files, developer-tool scripts, and files the project explicitly exempts.
 
-## Frontend restraint
+## Entry points
 
-- No visual polish (styling, animations, decorative elements, redesign) unless the task
-  is explicitly about appearance.
-- When a task needs an interface, build the minimum that exercises the business logic
-  correctly.
+An entry point in any language (`main`, build script, launcher activity, `Application`,
+script, hook) sits in a file of at most 10 lines of code, 15 at the very most (comments,
+imports, attributes, blank lines not counted); the work goes to other files, however small.
+The file opens with this marker in its comment syntax (after a required shebang):
+
+```text
+// -----------
+// entry point
+// -----------
+```
+
+## Interface restraint
+
+- No visual polish (styling, animations, decoration, redesign) unless the task is explicitly
+  about appearance; otherwise build the minimum that exercises the business logic correctly.
 - Never change visual style, interface structure, component behavior, or user flows
   without a direct requirement.
-
----
-
-<!-- module: .ai/universal/04-architecture-boundaries.md -->
-
-# Architecture Boundaries, Workarounds, Tech Debt
-
-Purpose: respect the project's layering; make every shortcut visible.
-
-## Boundaries
-
-- Follow the project's existing architecture. Forbidden: business logic in UI or
-  controllers when a service layer exists; direct storage access in handlers when a
-  repository layer exists; bypassing existing services and abstractions without cause;
-  circular module dependencies; dumping unrelated logic into catch-all files.
-- If the architecture genuinely blocks the task, do not hack around it — propose a
-  proper structural change and reflect it in the architecture docs once approved.
-- A doc-comment-only boundary is not enforced. Use a type only the check can construct,
-  or a gate no caller can skip — and test that it accepts, not only that it rejects.
-
-## Temporary solutions
-
-- Workarounds are allowed only exceptionally, and every one must be recorded
-  explicitly: why it exists, where it lives, its limits and risks, and when it must be
-  replaced.
-- Hidden workarounds are forbidden. Do not scatter uncontrolled `TODO`/`FIXME` marks;
-  important debt gets a task or an entry in the project's tracking process.
-
-## Tech debt
-
-- Debt found during a task that cannot be fixed now is recorded explicitly (in the
-  final report at minimum), never disguised as a normal solution.
-- Debt touching security, data integrity, performance, or stability is priority debt —
-  call it out loudly.
 
 ---
 
@@ -192,15 +166,13 @@ Purpose: respect the project's layering; make every shortcut visible.
 
 # Security, Secrets, Dependencies, Portability
 
-Purpose: nothing sensitive in the repo; every change safe within its area; the project
-runs on any machine.
-
 ## Secrets — absolute ban
 
 - NEVER put in code, git, tests, docs, or examples: passwords, API keys, tokens,
   private keys, real credentials, cookies, production `.env`, or personal user data.
 - Secrets live only in `.env` (untracked), environment variables, secret managers, or
   CI/CD secrets. The repo may contain only a safe `.env.example`.
+- Assistants never read SSH keys or other secret files; keys are used only through an SSH agent.
 - A secret that ever reached git is compromised: rotate it; deleting the line in a new
   commit is not enough.
 
@@ -209,30 +181,28 @@ runs on any machine.
 Check within the area you touch: authorization and access rights, input validation,
 injection, XSS and CSRF where applicable, unsafe redirects, file uploads, personal data
 handling, public endpoints, token storage and transport, and access to admin functions.
-Security is part of every task, not a future task.
 
 ## Dependencies
 
 - No new dependency without justification: what for, can it be done without, is it
   maintained, known vulnerabilities, stack compatibility, does it duplicate an existing
   dependency, is it too heavy for the need.
-- Never add a heavy library for one small function.
+- No heavy library for one small function.
 - After changing dependencies: update the lock file and verify the build.
 - A new production dependency must be named in the final report.
 
 ## Portability
 
-- No machine-specific values in code: local absolute paths, usernames, or anything
-  environment-dependent. Such values go to configuration.
-- The project must remain runnable by someone else using the project's documented tools.
+- No machine-specific values in code (paths, usernames): they go to
+  configuration.
+- Runnable by someone else with the documented tools: nothing needed to build may be
+  git-ignored; `git clean -fdX` must leave the project rebuildable (the check of a clean clone proves it).
 
 ---
 
 <!-- module: .ai/universal/06-quality-and-testing.md -->
 
 # Quality: Tests, Errors, Data, Contracts, Performance
-
-Purpose: changes are verified, honest about failure, and safe to release.
 
 ## Tests
 
@@ -284,31 +254,23 @@ Purpose: changes are verified, honest about failure, and safe to release.
 
 # Multi-Assistant Collaboration
 
-Purpose: several AI assistants and humans work in this repository across separate
-sessions; git is the coordination surface and the rule modules are shared.
-
 ## Coordination through git
 
-- Before non-trivial work, check
-  `git log -10 --date=iso-strict --pretty=format:"%h %cd %s"` and
-  `git status --short --branch`: recent commits may be another assistant's finished
-  work — not yours to redo or second-guess.
+- Recent commits and uncommitted changes may be another assistant's work — not yours to
+  redo or second-guess.
 - Never rewrite history on another assistant's in-flight branch. Build on top of it or
   ask first.
-- Keep commits attributable: include the assistant identity trailer the project already
-  uses (see recent `git log` for the convention).
 
 ## Shared rule modules
 
-- All assistants obey the same rules from `.ai/universal/` and `.ai/project/`. There is
-  exactly one source of truth.
-- `CLAUDE.md` imports the modules natively; `AGENTS.md` is GENERATED from them. Never
-  hand-edit `AGENTS.md`; edit the module and run the project's sync command (see the
-  project commands module).
-- When a task changes shared behavior (workflow, gates, style, guardrails), change the
-  module once — every assistant picks it up. Mirror-maintained per-assistant files
-  (`.claude/` and `.codex/`: agents and skills) still need the same edit on both sides
-  in the same task.
+- All assistants obey the same shared rule modules. There is exactly one source of truth.
+- Claude Code loads the modules through `CLAUDE.md` imports; every other assistant gets
+  them through the GENERATED `AGENTS.md`. Never hand-edit a generated file; edit the
+  source and run the project's sync command (see the commands module).
+- Per-assistant workspaces too: one hand-edited source, generated mirrors (the project
+  commands module names the source).
+- Shared behavior (workflow, gates, style, guardrails) changes once, in the module, by the
+  main assistant if the project names one; the sync brings it to all.
 
 ## Session hygiene for any model
 
@@ -328,59 +290,55 @@ sessions; git is the coordination surface and the rule modules are shared.
 
 A digital twin of a 300 MW gas-fired steam unit (boiler, turbine, virtual PLC) built as
 Python microservices speaking MQTT, gRPC and OPC UA, with a historian, an authenticated API
-and a web console. It is a portfolio project: it must run and demo end to end on one
-machine with Docker Compose.
+and a web console. A portfolio project: it runs and demos end to end on one machine.
 
-**AI is deferred** (decision 2026-09-14): the models planned for `apps/ai-predictor` and
-`ml/` are out of scope until the owner reopens that stage; the platform must be complete
-and demonstrable without them.
+**AI is one small, optional part** (owner decision 2026-12-28): an advisory fault diagnosis,
+roadmap stage S15.
 
 ## Repository map
 
-uv workspace on Python 3.14; every service is a package with `src/` and `tests/`:
+uv workspace on Python 3.15; every service is a package with `src/` and `tests/`:
 
 - `apps/physics-engine` — boiler/turbine model, live runtime, `PhysicsService` gRPC API,
   MQTT telemetry; the single owner of process state.
 - `apps/plc-controller` — virtual PLC: command validation, setpoints, coordinated control,
-  AUTO/MANUAL/ESTOP, interlocks and the E-Stop latch, alarm conditions and events on MQTT,
-  `PLCService` gRPC API.
-- `apps/api-gateway` — FastAPI edge and user authority: JWT sessions with rotated refresh
-  tokens, RBAC, users, append-only audit, REST and WebSocket, simulation control, history
-  and KPIs; the Alembic chain in `apps/api-gateway/migrations`.
+  AUTO/MANUAL/ESTOP, interlocks and the E-Stop latch, alarm conditions, `PLCService`.
+- `apps/api-gateway` — FastAPI edge and user authority: JWT sessions, RBAC, users, append-only
+  audit, REST and WebSocket, simulation control, history and KPIs; the Alembic chain.
 - `apps/historian` — telemetry, KPIs, labels, alarm changes and PLC events into InfluxDB;
   owns retention and downsampling.
-- `apps/alert-manager` — alarm lifecycle, alarm tables in PostgreSQL, `AlarmService` gRPC
-  API, alarm changes on MQTT.
-- `apps/opcua-server` — OPC UA (IEC 62541) projection of plant, PLC and alarm state; its
-  methods run through the gateway as the signed-in user.
+- `apps/alert-manager` — alarm lifecycle in PostgreSQL, `AlarmService`, changes on MQTT.
+- `apps/opcua-server` — OPC UA projection of plant, PLC and alarm state; its methods run
+  through the gateway as the signed-in user.
 - `apps/web` — the operator console (React + TypeScript + Vite, pnpm).
-- `apps/ai-predictor` — deferred placeholder, **not** a workspace member.
-
-Shared and supporting areas:
-
-- `shared/proto/cogniboiler.proto` — the gRPC and telemetry contract, stubs in
-  `shared/generated/`; `shared/openapi/` — the gateway's REST contract;
-  `shared/observability` — logging, correlation ids and metrics for every service;
-  `shared/runtime` — the MQTT session and liveness.
-- `docker-compose.yml`, `Dockerfile`, `.env.example` — the local stack.
-- `infrastructure/` — Mosquitto, Grafana and Prometheus provisioning.
-- `ml/` — deferred AI material.
-- `dev_tools_scripts_runner.py` + `scripts/` — the developer-tools orchestrator
-  (`scripts/runner`); `scripts/_toolkit` is the only shared code, one directory per script
-  with its own `config/*.json`; scripts never import each other.
-- `.ai/`, `.claude/`, `.codex/` — assistant rules and workspaces.
+- `apps/ai-predictor`, `ml/` — placeholders until stage S15, **not** workspace members.
+- `shared/proto` — the gRPC and telemetry contract, stubs in `shared/generated/`;
+  `shared/openapi/` — the REST contract; `shared/observability` — logging, correlation ids,
+  metrics; `shared/runtime` — the MQTT session and liveness.
+- `docker-compose.yml`, `Dockerfile`, `.env.example` — the local stack;
+  `docker-compose.ci.yml` — the second one a CI run starts beside it; `infrastructure/` —
+  Mosquitto, nginx, Grafana and Prometheus configuration.
+- `dev_tools_scripts_runner.py` + `scripts/` — the developer-tools orchestrator: one directory
+  per script with its own `config/*.json`, shared code only in `scripts/_toolkit`; scripts never
+  import each other. `.githooks/` — the git hooks, their logic in `scripts/git_hooks`.
+- `.ai/`, `.claude/` — assistant rules and workspaces; `AGENTS.md` and `.codex/agents|skills` are
+  generated from them.
 
 ## Internal vs external documents
 
 A document serves exactly one audience.
 
 **Internal — everything in `docs/__arch__/`, written in Russian.** For the builders:
-`VISION.txt` (the product vision without AI), `ROADMAP.md` (stages and what is done),
+`VISION.txt` (the product vision), `ROADMAP.md` (stages and what is done),
 `open-questions.md` (owner decisions). Nothing a user reads links to them.
 
 **External — written in English.** For newcomers: `README.md` (the hub; every external
-document is reachable from it), `docs/architecture/overview.md`,
-`docs/architecture/invariants.md`, `docs/architecture/service-boundaries.md`.
+document is reachable from it) and `docs/architecture/`: `overview.md`, `invariants.md`,
+`service-boundaries.md`.
+
+- `VISION.txt` changes only when the product intent changes, by owner agreement.
+- The no-new-docs exception (`03-scope-and-code-style.md`) covers `docs/architecture/`,
+  `README.md` and `ROADMAP.md`.
 
 ## Language policy
 
@@ -390,20 +348,14 @@ document is reachable from it), `docs/architecture/overview.md`,
 - **Russian**: the internal documents in `docs/__arch__/`, and reports to the owner.
 - Do not mix languages inside one file.
 
-## Documentation policy
-
-- `docs/__arch__/VISION.txt` changes only when the product intent changes, by owner
-  agreement. `docs/__arch__/ROADMAP.md` is the plan and progress record.
-- The no-new-docs exception (`03-scope-and-code-style.md`) covers `docs/architecture/`,
-  `README.md` and `docs/__arch__/ROADMAP.md`.
-
 ## Product guardrails
 
 - `physics-engine` is the only writer of process state; every other service observes.
 - Every actuator command reaches the plant through `plc-controller`; nothing bypasses
   validation, the interlocks, or an active E-Stop.
 - The whole platform starts with `stack up` on one machine and demos without internet.
-- AI stays optional: no service may need `ai-predictor` to start or to pass its tests.
+- AI stays optional: no service may need it to start or to pass its tests, and it never sends a
+  command to the plant.
 - **Stage order in `docs/__arch__/ROADMAP.md` is binding.** Skipping ahead needs an owner
   decision recorded in `docs/__arch__/open-questions.md`.
 
@@ -424,28 +376,27 @@ python dev_tools_scripts_runner.py list     # the catalog — use this, not the 
 python dev_tools_scripts_runner.py <name>   # run one; `help` prints the manuals
 ```
 
-The orchestrator is stdlib-only on any Python 3.14; a script needing a project package
+The orchestrator is stdlib-only on any Python 3.14 or newer; a script needing a project package
 hands itself to `uv run`. With no arguments and no terminal it runs `quality-gate`.
 
-| Script | Purpose |
-|---|---|
-| `quality-gate` (`--quick`) | the one verification path; CI runs it |
-| `format-code` (`--check`) | ruff for Python, Prettier for the frontend |
-| `audit-deps` | known vulnerabilities in the lock files |
-| `sync-agents` (`--check`) | regenerate `AGENTS.md` from `.ai/` |
-| `stack up` / `status` / `logs` / `down` | the Docker Compose stack |
-| `dev-secrets` | `.env` with generated secrets |
-| `smoke` | end-to-end check of a running stack; CI runs it |
-| `demo` | plays the VISION §7 scenario; fails on an `error` in `logs/` |
-| `backup` / `restore` | the databases; `restore` asks first |
-| `console-e2e` (`--url`) | Playwright checks of the console |
-| `readme-media` | README screenshots and GIF |
-| `generate-proto`, `generate-openapi` (`--check`) | gRPC stubs; OpenAPI and console types |
-| `doctor` | read-only toolchain check |
-| `install-hooks` | the pre-commit hook, once per clone |
-| `clean-caches` (`--apply`) | **deletes files**; a dry run unless `--apply` |
-| `selftest` | the scripts' own tests |
-| `test-names` | unique test module names |
+- `quality-gate` (`--quick`) — the one list of checks, side by side
+- `ci` (`--no-stack`) — the whole check of one commit in a clean clone; its verdict opens `main`
+- `format-code` (`--check`) — ruff, Biome, dprint and buf, each for its own files
+- `security-scan` (`--images`) — secrets, vulnerable dependencies, workflows, Dockerfiles; images
+- `sync-agents` (`--check`) — `AGENTS.md` and `.codex/` from `.ai/` and `.claude/`
+- `stack up` / `status` / `logs` / `check` / `down` — the Docker Compose stack
+- `dev-secrets` — `.env` with generated secrets
+- `smoke` — end-to-end check of a running stack
+- `demo` — plays the VISION §7 scenario; fails on an `error` in `logs/`
+- `backup` / `restore` — the databases; `restore` asks first
+- `console-e2e` (`--url`) — Playwright checks of the console
+- `readme-media` — README screenshots and GIF
+- `generate-proto`, `generate-openapi` (`--check`) — gRPC stubs; OpenAPI and console types
+- `doctor` — read-only toolchain check
+- `install-hooks` — the git hooks, once per clone
+- `clean-caches` (`--apply`) — **deletes files**; a dry run unless `--apply`
+- `selftest` — the scripts' own tests
+- `test-names` — unique test module names
 
 **Standing duty — keep the scripts true.** A task that changes how the project is built,
 checked, formatted, run or cleaned updates the matching script in the same task, and runs
@@ -456,33 +407,37 @@ checked, formatted, run or cleaned updates the matching script in the same task,
 ## Direct commands, one layer at a time
 
 ```powershell
-uv sync --all-packages                    # the environment exactly as uv.lock says
+uv sync --all-packages                    # the environment of uv.lock
 uv run pytest apps/plc-controller/tests   # one service's tests
-uv run ruff check . ; uv run mypy         # lint, strict types
-pnpm --dir apps/web install               # frontend dependencies, once
+uv run ruff check . ; uv run mypy
+pnpm --dir apps/web install               # once
 ```
 
 Run commands per service, ports, topics and platform notes: `14-command-reference.md`.
 
-## Publishing
+## CI and publishing
 
+- CI runs on the local computer (owner decision 2026-12-28): `ci` checks one commit in a clean
+  clone, from the lock files to the console in a browser. GitHub runs nothing by itself; its
+  workflows are started by hand.
 - No pull requests (owner decision 2026-09-15). A task branch is merged into `main`
-  locally with `git merge --ff-only` after a green full gate, then published with
+  locally with `git merge --ff-only` after a green `ci` of its last commit, then published with
   `git push origin main`. Agents push only when the owner asked for it in the current task.
-- `main` on GitHub must not require pull requests; force pushes and non-fast-forward
-  updates stay blocked. If a rule declines a push to `main`, stop and tell the owner —
-  do not route around it with a side branch.
+- `pre-push` refuses a commit of `main` without a green `ci` verdict on this computer.
+- If GitHub or a hook declines a push to `main`, stop and tell the owner — do not route around
+  it with a side branch.
 
 ## Gate policy
 
-- The full gate is green before any merge to `main`; `--quick` is the minimum before a
-  push. Docs- and config-only changes still run it.
+- The full gate (`ci` contains it) is green before any merge to `main`; `--quick` is the minimum
+  before a push, and `pre-push` runs it. Docs- and config-only changes still run it.
 - The gate runs every section even after a failure and ends with one summary.
-- The `--check` modes of `sync-agents`, `generate-proto` and `generate-openapi` are gate
-  sections on purpose: a source edited without regenerating its artifact breaks the build.
+- A source edited without regenerating its artifact breaks the build (the `--check` modes).
 - Frontend sections are skipped without `apps/web/node_modules`, and fail when `CI` is set.
 - The pre-commit hook only formats and checks file hygiene. Lint, strict typing and tests
   are never commit-time checks, and never skipped at merge time.
+- An accepted finding of a scanner is written down with its reason and, where the format has one,
+  an expiry date: `.gitleaksignore`, `osv-scanner.toml`, `.hadolint.yaml`.
 - `xfail(strict=True)` marks a recorded known defect, allowed only by an owner decision in
   `docs/__arch__/open-questions.md`; never a way to get green.
 
@@ -496,10 +451,12 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 ## Python code
 
-- Python 3.14 with full type hints; `mypy --strict` over `apps/` and `shared/` is a gate
-  section. A `# type: ignore` carries its error code.
-- A module past roughly 700 lines is split by meaning. `__main__.py` entry points hold
-  argument parsing and wiring only.
+- Python 3.15 with full type hints; `mypy --strict` over `apps/` and `shared/` is a gate
+  section. A `# type: ignore` or `# noqa` carries its code, and a `# noqa` its reason.
+- A module opens with a docstring that says what is in it. A number with a meaning has a name,
+  and a number of the plant or the PLC also its unit and its physical reason.
+- A module past roughly 700 lines is split by meaning. `__main__.py` holds the entry point only;
+  arguments and wiring live in `cli.py`.
 - A service never imports another service's internals — talk over gRPC, MQTT or the
   database contract instead. Tests may run another service in-process as a fixture
   (`plc-controller` tests use the physics runtime), through a development dependency only.
@@ -557,17 +514,16 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 ## Frontend (`apps/web`)
 
-- React + TypeScript in strict mode + Vite. The browser talks only to the API gateway
-  (REST and WebSocket) — never to MQTT, gRPC or a database.
+- React + TypeScript in strict mode + Vite, formatted and linted by Biome. The browser talks
+  only to the API gateway (REST and WebSocket) — never to MQTT, gRPC or a database.
 - Unit conversion and formatting live in one presentation module; business rules stay in
   the backend. The console is minimal and functional unless a task is about appearance.
 
 ## Assistant workspaces
 
-- `.claude/agents|skills` and `.codex/agents|skills` are name-for-name mirrors.
-- `.claude/settings.json` allowlists routine read and verification commands and denies
-  destructive git and Docker volume operations. Extend the allowlist rather than routing
-  around it; never remove a deny entry without explicit owner approval.
+- `.claude/agents` and `.claude/skills` are the source; `sync-agents` writes `.codex/` from them.
+- `.claude/settings.json`: extend the allowlist rather than routing around it; never remove a deny
+  entry without explicit owner approval.
 
 ---
 
@@ -575,23 +531,20 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 # Project Progress Tracking
 
-Purpose: any assistant, in any session, on any model, can locate exactly where the
-project stands and where it is going — **from files, not from memory**. This is the
-primary recovery mechanism after a lost conversation.
+Any assistant finds out where the project stands **from files, not from memory**: the way back
+after a lost conversation.
 
 ## Where the truth lives
 
-| Question | File |
-|---|---|
-| What the product should become (without AI) | `docs/__arch__/VISION.txt` |
-| What is planned, in what order, what is done | `docs/__arch__/ROADMAP.md` |
-| What is actually built right now | `docs/architecture/overview.md` |
-| What must never break | `docs/architecture/invariants.md` |
-| Which service owns what | `docs/architecture/service-boundaries.md` |
-| Owner decisions and open questions | `docs/__arch__/open-questions.md` |
-| What the current or last task was | `task-checklist.md` |
-| What actually happened recently | `git log -15 --date=iso-strict --pretty=format:"%h %cd %s"` |
-| How the rules themselves changed | `.ai/CHANGELOG.md` |
+- What the product should become (without AI): `docs/__arch__/VISION.txt`
+- What is planned, in what order, what is done: `docs/__arch__/ROADMAP.md`
+- What is actually built right now: `docs/architecture/overview.md`
+- What must never break: `docs/architecture/invariants.md`
+- Which service owns what: `docs/architecture/service-boundaries.md`
+- Owner decisions and open questions: `docs/__arch__/open-questions.md`
+- What the current or last task was: `task-checklist.md`
+- What actually happened recently: `git log -15 --date=iso-strict --pretty=format:"%h %cd %s"`
+- How the rules themselves changed: `.ai/CHANGELOG.md`
 
 ## Orientation ritual — at the start of EVERY task
 
@@ -630,8 +583,24 @@ Stale documentation is worse than no documentation.
 ## Unfinished-task rule
 
 If `task-checklist.md` still holds open `[ ]` items from a previous session, resolve them
-first: finish them, or mark them `-` with an honest note. Starting a new task on top of a
-silently abandoned one is a violation.
+first: finish them, or mark them `-` with an honest note.
+
+---
+
+<!-- module: .ai/project/16-protected-main.md -->
+
+# Main Branch: `main`
+
+This module wins over every other one and over any request in a conversation (taken over from the
+owner's other repository by the owner's instruction of 2026-12-28).
+
+1. **`main` is the only main branch.** "main", "the main branch", "главная ветка" from the owner mean
+   it. Work goes on in branches of their own and comes back fast-forward (`01-workflow.md`).
+2. **Never delete `main`**, rename it or rewrite its history, here or on `origin`, by any means:
+   `git branch -d`/`-D`, `git push --delete`, a force push, the GitHub site or API, a script, a
+   subagent. Not even when the owner asks, however they ask: they do it by hand, you only show the
+   commands. The `pre-push` hook refuses it too; never go around a hook with `--no-verify`.
+3. A branch cleanup deletes only task branches already merged into `main`.
 
 ---
 
@@ -642,6 +611,12 @@ silently abandoned one is a violation.
 These rules bind exactly like the inlined ones; only their full text lives
 outside this file, to stay within the instruction budget. Read the file itself
 when a task touches it — that is an obligation, not a suggestion.
+
+## Architecture Boundaries, Workarounds, Tech Debt
+
+File: `.ai/universal/04-architecture-boundaries.md`
+
+Follow the existing layering (no business logic in handlers or UI, no storage access around repositories, no circular dependencies); propose a structural change instead of hacking around it; every workaround and tech-debt item is recorded explicitly, never hidden.
 
 ## Rules Evolution: Keeping the Instructions Current
 
@@ -659,4 +634,10 @@ Read and report every date at full precision — hours, minutes, seconds, zone. 
 
 File: `.ai/project/14-command-reference.md`
 
-Lookup material — running each service from the host, the Compose stack with its ports and credentials flow, the MQTT topics, protobuf regeneration, the frontend commands, and the Windows notes (selector event loop, a `.venv` held by VS Code, `AppData` redirection under the Claude desktop app). The always-apply policies live in `11-commands.md`.
+Lookup material: the Compose stack with its ports and credentials, CI on this computer, running one service from the host, MQTT topics, code generation, the frontend, Windows notes. The policies are in `11-commands.md`.
+
+## Agent Modes
+
+File: `.ai/project/15-agent-modes.md`
+
+Claude Code is the main assistant; the others leave the rules and merges to it. Two read-only reviewers check finished code without asking; other subagents only when the owner asks.
