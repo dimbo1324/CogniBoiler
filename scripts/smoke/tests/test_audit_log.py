@@ -187,6 +187,7 @@ class SmokeMainTest(unittest.TestCase):
         with (
             mock.patch.object(smoke, "load_env", return_value={}),
             mock.patch.object(smoke, "run_checks", return_value=smoke.Report()),
+            mock.patch.object(smoke, "check_dashboards", return_value=[]),
             mock.patch.object(
                 smoke, "check_append_only", return_value=outcomes
             ) as checked,

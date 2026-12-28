@@ -1,13 +1,17 @@
-"""The API gateway client `smoke` and `demo` share: stdlib urllib, JSON in and out.
+"""The HTTP client `smoke` and `demo` share: stdlib urllib, JSON in and out.
 
 Both scripts talk to the gateway the way the console does and sign in with the demo
 accounts from `.env`. One copy here keeps a change to timeouts, headers or error handling
 from being made twice — the two copies had already drifted, and one of them threw away
 the reason of every refusal.
+
+Configured URLs say 127.0.0.1, where the stack's ports are published. `localhost` works too,
+but Windows tries ::1 first and gives up only after two seconds, on every request.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import urllib.error
 import urllib.request
@@ -56,11 +60,15 @@ def call(
     path: str,
     *,
     token: str | None = None,
+    basic: tuple[str, str] | None = None,
     payload: dict[str, Any] | None = None,
     timeout: float = 10.0,
 ) -> Reply:
     """One request. An HTTP error is a ``Reply`` that keeps its body (the problem
-    details say why); no answer at all raises ``GatewayUnreachableError``."""
+    details say why); no answer at all raises ``GatewayUnreachableError``.
+
+    The gateway takes a bearer ``token``; Grafana takes a ``basic`` user and password.
+    """
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(f"{base_url}{path}", data=data, method=method)
     request.add_header("Accept", "application/json")
@@ -68,6 +76,9 @@ def call(
         request.add_header("Content-Type", "application/json")
     if token is not None:
         request.add_header("Authorization", f"Bearer {token}")
+    elif basic is not None:
+        pair = base64.b64encode(":".join(basic).encode("utf-8")).decode("ascii")
+        request.add_header("Authorization", f"Basic {pair}")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return Reply(response.status, _decoded(response.read()))

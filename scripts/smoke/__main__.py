@@ -4,6 +4,10 @@ Every check runs even after one fails, and each names the data path it proves. T
 write is a setpoint update with nominal values, which the PLC accepts idempotently.
 Credentials are read from .env, the same file the stack was started with.
 
+Then every query of every Grafana dashboard is run through Grafana (dashboards.py): a panel
+with a broken query draws nothing and says so to nobody. ``--skip-dashboards`` leaves it out
+when the stack runs without the ``observability`` profile.
+
 The last step reads PostgreSQL directly, through docker compose: the gateway role must be
 refused any rewrite of the audit log, and the append-only triggers must refuse even the
 owner (audit_log.py; everything there is rolled back). ``--skip-database`` leaves it out
@@ -30,6 +34,7 @@ from scripts._toolkit.gateway import (
     sign_in,
 )
 from scripts.smoke.audit_log import check_append_only
+from scripts.smoke.dashboards import check_dashboards
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
@@ -210,6 +215,12 @@ def main(argv: list[str]) -> int:
         help="how long to wait for the first telemetry in InfluxDB",
     )
     parser.add_argument(
+        "--skip-dashboards",
+        action="store_true",
+        help="do not run the queries of the Grafana dashboards "
+        "(for a stack without the observability profile)",
+    )
+    parser.add_argument(
         "--skip-database",
         action="store_true",
         help="do not check the audit log on PostgreSQL through docker compose "
@@ -238,6 +249,12 @@ def main(argv: list[str]) -> int:
     except GatewayUnreachableError as error:
         report = Report()
         report.record("gateway reachable", False, str(error))
+
+    if args.skip_dashboards:
+        report.rows.append(("Grafana dashboard queries", "skipped"))
+    else:
+        for board in check_dashboards(config, root, env):
+            report.record(f"Grafana dashboard {board.name}", board.passed, board.detail)
 
     if args.skip_database:
         report.rows.append(("audit log append-only on PostgreSQL", "skipped"))

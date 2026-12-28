@@ -128,6 +128,11 @@ class CallTest(unittest.TestCase):
         self.assertEqual(reply, Reply(200, {"status": "running"}))
         self.assertEqual(_Handler.seen[0]["authorization"], "Bearer t-1")
 
+    def test_a_user_and_password_are_sent_as_basic_authorization(self) -> None:
+        with gateway() as base_url:
+            call(base_url, "GET", "/health", basic=("admin", "pa:ss"))
+        self.assertEqual(_Handler.seen[0]["authorization"], "Basic YWRtaW46cGE6c3M=")
+
     def test_an_empty_answer_has_no_body(self) -> None:
         with gateway() as base_url:
             self.assertEqual(call(base_url, "GET", "/empty"), Reply(204, None))

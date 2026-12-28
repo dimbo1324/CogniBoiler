@@ -1,6 +1,6 @@
 {
-  "_comment": "Users are the demo accounts the gateway seeds from DEMO_*_PASSWORD. The setpoints are the PLC defaults, so the one write this check makes changes nothing. The audit-log step runs psql in postgres_service through docker compose (project and file as in stack.json) and proves gateway_role cannot rewrite audit_table; it is rolled back.",
-  "base_url": "http://localhost:8080",
+  "_comment": "Users are the demo accounts the gateway seeds from DEMO_*_PASSWORD. The setpoints are the PLC defaults, so the one write this check makes changes nothing. The audit-log step runs psql in postgres_service through docker compose (project and file as in stack.json) and proves gateway_role cannot rewrite audit_table; it is rolled back. The dashboard step runs every query of dashboards_dir through Grafana; in dashboards_with_data a query that finds nothing is a failure too, because telemetry is always there.",
+  "base_url": "http://127.0.0.1:8080",
   "env_file": ".env",
   "history_wait_s": 60,
   "project_name": "cogniboiler",
@@ -8,6 +8,9 @@
   "postgres_service": "postgresql",
   "gateway_role": "cogniboiler_gateway",
   "audit_table": "audit_log",
+  "grafana_url": "http://127.0.0.1:3000",
+  "dashboards_dir": "infrastructure/grafana/dashboards",
+  "dashboards_with_data": ["process.json", "efficiency-emissions.json"],
   "users": {
     "admin": { "username": "admin", "password_env": "DEMO_ADMIN_PASSWORD" },
     "engineer": { "username": "engineer", "password_env": "DEMO_ENGINEER_PASSWORD" },
