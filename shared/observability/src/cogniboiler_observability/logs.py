@@ -45,9 +45,7 @@ class ServiceLogFile(RotatingFileHandler):
 
 
 def _stamp(service: str) -> Any:
-    def add_context(
-        _: Any, __: str, event: MutableMapping[str, Any]
-    ) -> MutableMapping[str, Any]:
+    def add_context(_: Any, __: str, event: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
         event.setdefault("service", service)
         event.setdefault("correlation_id", current_correlation_id())
         return event
@@ -58,9 +56,7 @@ def _stamp(service: str) -> Any:
 def _masked(value: Any) -> Any:
     if isinstance(value, Mapping):
         return {
-            key: REDACTED
-            if isinstance(key, str) and SENSITIVE_KEY.search(key)
-            else _masked(item)
+            key: REDACTED if isinstance(key, str) and SENSITIVE_KEY.search(key) else _masked(item)
             for key, item in value.items()
         }
     if isinstance(value, list | tuple):
@@ -68,9 +64,7 @@ def _masked(value: Any) -> Any:
     return value
 
 
-def redact_sensitive(
-    _: Any, __: str, event: MutableMapping[str, Any]
-) -> MutableMapping[str, Any]:
+def redact_sensitive(_: Any, __: str, event: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
     """Mask the value of every key that names a password, token, secret or cookie."""
     for key, value in event.items():
         if SENSITIVE_KEY.search(key):
@@ -81,9 +75,7 @@ def redact_sensitive(
 
 
 _CONTROL_ESCAPES = {
-    code: f"\\x{code:02x}"
-    for code in (*range(0x00, 0x20), *range(0x7F, 0xA0))
-    if code != ord("\t")
+    code: f"\\x{code:02x}" for code in (*range(0x20), *range(0x7F, 0xA0)) if code != ord("\t")
 } | {ord("\n"): "\\n", ord("\r"): "\\r"}
 
 
@@ -156,9 +148,7 @@ def configure_logging(
     ]
     console = fmt_name == "console"
     json_renderer = structlog.processors.JSONRenderer(ensure_ascii=False)
-    renderer: Any = (
-        structlog.dev.ConsoleRenderer(colors=False) if console else json_renderer
-    )
+    renderer: Any = structlog.dev.ConsoleRenderer(colors=False) if console else json_renderer
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(_formatter(shared, renderer, console=console))
     handlers: list[logging.Handler] = [handler]

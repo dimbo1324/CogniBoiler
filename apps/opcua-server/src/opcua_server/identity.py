@@ -50,9 +50,7 @@ class _Activation:
     signed_in: User | None = None
 
 
-_ACTIVATION: ContextVar[_Activation | None] = ContextVar(
-    "opcua_activation", default=None
-)
+_ACTIVATION: ContextVar[_Activation | None] = ContextVar("opcua_activation", default=None)
 
 
 def peer_address(name: object) -> str | None:
@@ -164,9 +162,7 @@ class _UserAwareSession(InternalSession):
     ) -> ua.ActivateSessionResult:
         token = parameters.UserIdentityToken
         if sends_password_in_clear(token, peer_certificate):
-            logger.warning(
-                "OPC UA sign-in refused: a password sent in clear on an open channel"
-            )
+            logger.warning("OPC UA sign-in refused: a password sent in clear on an open channel")
             raise ServiceError(StatusCodes.BadIdentityTokenRejected)
         if uses_refused_password_encryption(token):
             logger.warning(
@@ -177,9 +173,7 @@ class _UserAwareSession(InternalSession):
         # Part 4 §5.6.3: a later activation, possibly on a new SecureChannel, must come
         # with the certificate of the channel the session was first activated on.
         if self.is_activated() and peer_certificate != self._channel_certificate:
-            logger.warning(
-                "OPC UA session re-activation refused: another channel certificate"
-            )
+            logger.warning("OPC UA session re-activation refused: another channel certificate")
             raise ServiceError(StatusCodes.BadSecurityChecksFailed)
         first_activation = not self.is_activated()
         previous = self.user
@@ -229,9 +223,7 @@ _CLOSING: set[asyncio.Task[None]] = set()
 def _schedule_sign_out(user: User | None) -> None:
     if not isinstance(user, GatewayUser) or user.session is None:
         return
-    closing = asyncio.get_running_loop().create_task(
-        user.session.close(), name="opcua-sign-out"
-    )
+    closing = asyncio.get_running_loop().create_task(user.session.close(), name="opcua-sign-out")
     _CLOSING.add(closing)
     closing.add_done_callback(_signed_out)
 
@@ -242,9 +234,7 @@ def _signed_out(task: asyncio.Task[None]) -> None:
         return
     error = task.exception()
     if error is not None:
-        logger.warning(
-            "Gateway sign-out failed: %s", type(error).__name__, exc_info=error
-        )
+        logger.warning("Gateway sign-out failed: %s", type(error).__name__, exc_info=error)
 
 
 async def drain_sign_outs(timeout_s: float) -> None:
@@ -274,4 +264,4 @@ def install_identity(server: Server, gateway: GatewayClient) -> None:
             external=external,
         )
 
-    setattr(iserver, "create_session", create_session)  # noqa: B010
+    setattr(iserver, "create_session", create_session)  # noqa: B010 - a method, to mypy

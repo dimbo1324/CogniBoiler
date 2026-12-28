@@ -36,12 +36,8 @@ def _ratio(numerator: float | None, denominator: float | None) -> float | None:
 async def get_kpis(
     _: ViewerUser,
     historian: HistorianClient,
-    start_ms: int | None = Query(
-        default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"
-    ),
-    end_ms: int | None = Query(
-        default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"
-    ),
+    start_ms: int | None = Query(default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"),
+    end_ms: int | None = Query(default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"),
 ) -> KpiResponse:
     """KPIs of the unit over a range: the last 15 minutes by default, at most 90 days."""
     start, end = resolve_range(start_ms, end_ms)
@@ -54,9 +50,7 @@ async def get_kpis(
         return values.get((field, "mean"))
 
     power = mean("electrical_power_w")
-    generating = (
-        power if power is not None and power >= MIN_GENERATING_POWER_W else None
-    )
+    generating = power if power is not None and power >= MIN_GENERATING_POWER_W else None
     fuel = mean("fuel_heat_input_w")
     heat_to_cycle = mean("heat_to_cycle_w")
     return KpiResponse(

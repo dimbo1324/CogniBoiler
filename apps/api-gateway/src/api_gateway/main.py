@@ -72,9 +72,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     app.state.physics_client = PhysicsGatewayClient(
         PhysicsGatewayConfig(target=settings.physics_grpc_target)
     )
-    app.state.plc_client = PLCGatewayClient(
-        PLCGatewayConfig(target=settings.plc_grpc_target)
-    )
+    app.state.plc_client = PLCGatewayClient(PLCGatewayConfig(target=settings.plc_grpc_target))
     app.state.alarm_client = AlarmGatewayClient(
         AlarmGatewayConfig(target=settings.alarm_grpc_target)
     )
@@ -88,18 +86,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             raw_retention_days=settings.influx_raw_retention_days,
         )
     )
-    hub = RealtimeHub(
-        queue_size=settings.ws_send_queue_size, max_rate_hz=settings.ws_max_rate_hz
-    )
+    hub = RealtimeHub(queue_size=settings.ws_send_queue_size, max_rate_hz=settings.ws_max_rate_hz)
     app.state.realtime_hub = hub
     sources = [
         asyncio.create_task(
             run_telemetry(hub, app.state.physics_client), name="realtime-telemetry"
         ),
         asyncio.create_task(
-            run_plc_status(
-                hub, app.state.plc_client, settings.ws_plc_status_interval_s
-            ),
+            run_plc_status(hub, app.state.plc_client, settings.ws_plc_status_interval_s),
             name="realtime-plc-status",
         ),
         asyncio.create_task(

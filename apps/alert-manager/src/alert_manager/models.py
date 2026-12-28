@@ -45,9 +45,7 @@ class AlarmEvent(Base):
             "state IN ('ACTIVE_UNACK', 'ACTIVE_ACK', 'CLEARED_UNACK', 'CLEARED')",
             name="ck_alarm_events_state",
         ),
-        CheckConstraint(
-            "severity IN ('warning', 'critical')", name="ck_alarm_events_severity"
-        ),
+        CheckConstraint("severity IN ('warning', 'critical')", name="ck_alarm_events_severity"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

@@ -22,19 +22,14 @@ BANNER = "<!-- banner -->"
 
 class RenderTest(unittest.TestCase):
     def test_an_inline_module_is_embedded_in_full(self) -> None:
-        rendered = render(
-            [Module(".ai/universal/01-a.md", "# Alpha\n\nBody text.")], BANNER
-        )
+        rendered = render([Module(".ai/universal/01-a.md", "# Alpha\n\nBody text.")], BANNER)
         self.assertIn("Body text.", rendered)
         self.assertIn("<!-- module: .ai/universal/01-a.md -->", rendered)
         self.assertTrue(rendered.startswith(BANNER))
         self.assertTrue(rendered.endswith("\n"))
 
     def test_an_extended_module_contributes_only_its_essence(self) -> None:
-        body = (
-            "<!-- tier: extended -->\n\n# Beta\n\n"
-            "> **Essence.** Short summary.\n\nLong body."
-        )
+        body = "<!-- tier: extended -->\n\n# Beta\n\n> **Essence.** Short summary.\n\nLong body."
         rendered = render([Module(".ai/universal/02-b.md", body)], BANNER)
         self.assertIn("Short summary.", rendered)
         self.assertIn("File: `.ai/universal/02-b.md`", rendered)
@@ -49,9 +44,7 @@ class RenderTest(unittest.TestCase):
             Module(".ai/project/10-b.md", "# B\n\nInline body."),
         ]
         rendered = render(modules, BANNER)
-        self.assertLess(
-            rendered.index("Inline body."), rendered.index("Modules loaded on demand")
-        )
+        self.assertLess(rendered.index("Inline body."), rendered.index("Modules loaded on demand"))
 
     def test_title_and_essence_are_extracted(self) -> None:
         module = Module(

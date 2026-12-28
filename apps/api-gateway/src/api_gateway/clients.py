@@ -85,9 +85,7 @@ class PhysicsGatewayClient:
             yield item
 
     async def get_simulation_status(self) -> pb2.SimulationStatusMsg:
-        return await self._stub.GetSimulationStatus(
-            pb2.Empty(), timeout=self.config.timeout_s
-        )
+        return await self._stub.GetSimulationStatus(pb2.Empty(), timeout=self.config.timeout_s)
 
     async def pause(self, operator_id: str) -> pb2.SimulationAck:
         return await self._stub.PauseSimulation(
@@ -101,13 +99,9 @@ class PhysicsGatewayClient:
             timeout=self.config.timeout_s,
         )
 
-    async def set_speed(
-        self, speed_factor: float, operator_id: str
-    ) -> pb2.SimulationAck:
+    async def set_speed(self, speed_factor: float, operator_id: str) -> pb2.SimulationAck:
         return await self._stub.SetSimulationSpeed(
-            pb2.SimulationSpeedRequest(
-                speed_factor=speed_factor, operator_id=operator_id
-            ),
+            pb2.SimulationSpeedRequest(speed_factor=speed_factor, operator_id=operator_id),
             timeout=self.config.timeout_s,
         )
 
@@ -119,9 +113,7 @@ class PhysicsGatewayClient:
         )
 
     async def list_scenarios(self) -> pb2.ScenarioListMsg:
-        return await self._stub.ListScenarios(
-            pb2.Empty(), timeout=self.config.timeout_s
-        )
+        return await self._stub.ListScenarios(pb2.Empty(), timeout=self.config.timeout_s)
 
     async def load_scenario(self, name: str, operator_id: str) -> pb2.SimulationAck:
         # Loading solves an operating point before it answers.
@@ -158,9 +150,7 @@ class PLCGatewayClient:
         return await self._stub.SendCommand(command, timeout=self.config.timeout_s)
 
     async def update_setpoints(self, setpoints: pb2.SetpointsMsg) -> pb2.CommandAck:
-        return await self._stub.UpdateSetpoints(
-            setpoints, timeout=self.config.timeout_s
-        )
+        return await self._stub.UpdateSetpoints(setpoints, timeout=self.config.timeout_s)
 
     async def get_control_status(self) -> pb2.PLCStatusMsg:
         return await self._stub.GetControlStatus(
@@ -223,8 +213,6 @@ class AlarmGatewayClient:
         self, operator_id: str, comment: str, severity: str
     ) -> pb2.AcknowledgeResult:
         return await self._stub.AcknowledgeAll(
-            pb2.AcknowledgeAllRequest(
-                operator_id=operator_id, comment=comment, severity=severity
-            ),
+            pb2.AcknowledgeAllRequest(operator_id=operator_id, comment=comment, severity=severity),
             timeout=self.config.timeout_s,
         )

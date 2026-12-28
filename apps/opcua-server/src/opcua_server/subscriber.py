@@ -186,7 +186,7 @@ class MQTTOPCBridge:
             self._skip(SKIP_MALFORMED)
             logger.warning("Protobuf decode error on %s: %s", topic, exc)
             return
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - one bad message must not end the bridge
             self._defect(topic, exc)
             return
 
@@ -225,7 +225,7 @@ class MQTTOPCBridge:
                     )
                 except KeyError:
                     logger.warning("OPC UA node %d not found", node_id)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - one bad message must not end the bridge
             self._defect(topic, exc)
             return
         self._messages_mapped += 1
@@ -237,10 +237,7 @@ class MQTTOPCBridge:
             await asyncio.sleep(interval)
             now = self._clock()
             for topic, parsed in list(self._pending.items()):
-                if (
-                    now - self._last_applied.get(topic, float("-inf"))
-                    >= self._interval_s
-                ):
+                if now - self._last_applied.get(topic, float("-inf")) >= self._interval_s:
                     await self._apply(topic, parsed, now)
 
     def _skip(self, reason: str) -> None:

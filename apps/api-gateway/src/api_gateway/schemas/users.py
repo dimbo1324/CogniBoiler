@@ -16,9 +16,7 @@ USERNAME_PATTERN = r"^[A-Za-z0-9._-]{3,64}$"
 class UserResponse(BaseModel):
     id: int
     username: str
-    role: RoleNameField | None = Field(
-        ..., description="None if the account has no role."
-    )
+    role: RoleNameField | None = Field(..., description="None if the account has no role.")
     is_active: bool
     created_at_ms: int
     last_login_at_ms: int | None
@@ -34,9 +32,7 @@ class UserPageResponse(BaseModel):
 
 class UserCreateRequest(BaseModel):
     username: str = Field(..., pattern=USERNAME_PATTERN, examples=["shift.operator"])
-    password: str = Field(
-        ..., min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
-    )
+    password: str = Field(..., min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
     role: RoleNameField
 
 
@@ -54,9 +50,7 @@ class UserUpdateRequest(BaseModel):
 
 
 class PasswordResetRequest(BaseModel):
-    new_password: str = Field(
-        ..., min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
-    )
+    new_password: str = Field(..., min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
 
 
 class SessionsRevokedResponse(BaseModel):

@@ -210,9 +210,7 @@ class TestSnapshot:
             ({"source_service": "plc", "active_keys": []}, "timestamp_ms"),
         ],
     )
-    def test_a_broken_snapshot_is_refused(
-        self, payload: dict[str, Any], problem: str
-    ) -> None:
+    def test_a_broken_snapshot_is_refused(self, payload: dict[str, Any], problem: str) -> None:
         with pytest.raises(ContractError, match=problem):
             AlarmSnapshotMessage.parse(json.dumps(payload).encode())
 

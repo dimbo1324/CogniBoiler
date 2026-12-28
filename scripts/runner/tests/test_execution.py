@@ -26,9 +26,7 @@ class SplitArgumentsTest(unittest.TestCase):
         )
 
     def test_a_quoted_argument_stays_one_token_without_its_quotes(self) -> None:
-        self.assertEqual(
-            split_arguments('--label "two words"'), ["--label", "two words"]
-        )
+        self.assertEqual(split_arguments('--label "two words"'), ["--label", "two words"])
 
     # The Windows rules are selected explicitly, so these run on the Linux CI too
     # instead of being skipped everywhere but a developer's Windows machine.
@@ -52,9 +50,7 @@ class SplitArgumentsTest(unittest.TestCase):
 
     def test_the_platform_picks_the_rules_by_default(self) -> None:
         raw = r"--out C:\Users\dev"
-        self.assertEqual(
-            split_arguments(raw), split_arguments(raw, windows=os.name == "nt")
-        )
+        self.assertEqual(split_arguments(raw), split_arguments(raw, windows=os.name == "nt"))
 
 
 if __name__ == "__main__":

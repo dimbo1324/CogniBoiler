@@ -235,11 +235,7 @@ class TurbineModel:
         admission pressure the flow implies, and with the isentropic efficiency of that
         flow.
         """
-        p_out = (
-            exhaust_pressure
-            if exhaust_pressure is not None
-            else self.params.exhaust_pressure
-        )
+        p_out = exhaust_pressure if exhaust_pressure is not None else self.params.exhaust_pressure
         p_in = max(admission_pressure(steam_pressure_in, steam_flow), p_out * 1.01)
         efficiency = part_load_efficiency(self.params.isentropic_efficiency, steam_flow)
         expansion = _expand(enthalpy_in, p_in, p_out, efficiency)

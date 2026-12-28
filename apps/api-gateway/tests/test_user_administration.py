@@ -41,9 +41,7 @@ async def user_id(app: FastAPI, username: str) -> int:
 
 
 async def login(client: AsyncClient, username: str, password: str) -> int:
-    response = await client.post(
-        "/auth/login", json={"username": username, "password": password}
-    )
+    response = await client.post("/auth/login", json={"username": username, "password": password})
     return response.status_code
 
 
@@ -75,9 +73,7 @@ class TestListing:
         self, client: AsyncClient, admin_tokens: dict[str, str]
     ) -> None:
         response = await client.get("/api/v1/users", headers=bearer(admin_tokens))
-        sessions = {
-            item["username"]: item["open_sessions"] for item in response.json()["items"]
-        }
+        sessions = {item["username"]: item["open_sessions"] for item in response.json()["items"]}
         assert sessions["admin1"] == 1
         assert sessions["viewer1"] == 0
 
@@ -275,9 +271,7 @@ class TestRoleAndBlocking:
     ) -> None:
         target = await user_id(app, "viewer1")
         async with database(app) as db:
-            await db.execute(
-                update(User).where(User.id == target).values(is_active=False)
-            )
+            await db.execute(update(User).where(User.id == target).values(is_active=False))
             await db.commit()
         unblocked = await client.patch(
             f"/api/v1/users/{target}",
@@ -289,9 +283,7 @@ class TestRoleAndBlocking:
             reasons = set(
                 (
                     await db.scalars(
-                        select(RefreshToken.revoked_reason).where(
-                            RefreshToken.user_id == target
-                        )
+                        select(RefreshToken.revoked_reason).where(RefreshToken.user_id == target)
                     )
                 ).all()
             )
@@ -393,17 +385,13 @@ class TestRaces:
     these tests pin the parts that make that enforcement possible.
     """
 
-    async def test_the_database_refuses_a_name_differing_only_in_case(
-        self, app: FastAPI
-    ) -> None:
+    async def test_the_database_refuses_a_name_differing_only_in_case(self, app: FastAPI) -> None:
         async with database(app) as db:
             db.add(User(username="OPERATOR1", hashed_password="x", created_at_ms=1))
             with pytest.raises(IntegrityError):
                 await db.commit()
 
-    async def test_a_name_differing_in_more_than_case_is_accepted(
-        self, app: FastAPI
-    ) -> None:
+    async def test_a_name_differing_in_more_than_case_is_accepted(self, app: FastAPI) -> None:
         async with database(app) as db:
             db.add(User(username="operator2", hashed_password="x", created_at_ms=1))
             await db.commit()
@@ -508,9 +496,7 @@ class TestPasswordsAndSessions:
     ) -> None:
         assert await login(client, "viewer1", "viewer_password") == 200
         target = await user_id(app, "viewer1")
-        response = await client.get(
-            f"/api/v1/users/{target}", headers=bearer(admin_tokens)
-        )
+        response = await client.get(f"/api/v1/users/{target}", headers=bearer(admin_tokens))
         assert response.json()["last_login_at_ms"] > 1
 
 

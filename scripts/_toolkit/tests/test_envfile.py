@@ -47,9 +47,7 @@ class HandEditTest(unittest.TestCase):
 
     def test_a_comment_after_a_quoted_value_ends_it(self) -> None:
         text = 'PASSWORD="s3cret" # rotated monthly\nNEXT=1\nLAST="x"\n'
-        self.assertEqual(
-            values(parse(text)), {"PASSWORD": "s3cret", "NEXT": "1", "LAST": "x"}
-        )
+        self.assertEqual(values(parse(text)), {"PASSWORD": "s3cret", "NEXT": "1", "LAST": "x"})
 
     def test_a_quoted_multiline_value_may_carry_a_comment_after_it(self) -> None:
         text = f'KEY="{PEM}"  # the gateway key\nNEXT=1\n'
@@ -113,9 +111,7 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_an_empty_secret_is_generated(self) -> None:
-        text, generated, _ = merge(
-            self.template, {}, {"POSTGRES_PASSWORD": self._generate}
-        )
+        text, generated, _ = merge(self.template, {}, {"POSTGRES_PASSWORD": self._generate})
         self.assertIn("POSTGRES_PASSWORD=fresh-secret", text)
         self.assertEqual(generated, ["POSTGRES_PASSWORD"])
 

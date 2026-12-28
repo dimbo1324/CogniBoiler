@@ -76,11 +76,7 @@ class MenuRenderer:
     def print_top_menu(self, lang: Lang) -> None:
         default = self._registry.default_script()
         print(f"\n{_RULE}")
-        print(
-            "CogniBoiler dev tools"
-            if lang == "en"
-            else "CogniBoiler: инструменты разработки"
-        )
+        print("CogniBoiler dev tools" if lang == "en" else "CogniBoiler: инструменты разработки")
         print(_RULE)
         print(f"  {self._root_dir}")
         print(f"  python {sys.version.split()[0]} on {sys.platform}")
@@ -181,9 +177,7 @@ class MenuRenderer:
             print(_THIN)
             print("  Examples:" if lang == "en" else "  Примеры:")
             for example in script.examples:
-                print(
-                    f"    python dev_tools_scripts_runner.py {script.title} {example}"
-                )
+                print(f"    python dev_tools_scripts_runner.py {script.title} {example}")
         note = platform_note(script, lang)
         if note:
             print(_THIN)

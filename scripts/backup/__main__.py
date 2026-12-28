@@ -31,7 +31,7 @@ from scripts._toolkit.processes import NOT_FOUND, run, run_piped
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
-CONTAINER_TEMP = "/tmp/cogniboiler-backup"  # noqa: S108 — inside the container, not here
+CONTAINER_TEMP = "/tmp/cogniboiler-backup"
 
 
 def folder_name(moment: datetime) -> str:
@@ -104,9 +104,7 @@ def main(argv: list[str]) -> int:
         prog="backup",
         description="Back up PostgreSQL and InfluxDB of the running stack.",
     )
-    parser.add_argument(
-        "--into", help="where the backup folders live (default: backups)"
-    )
+    parser.add_argument("--into", help="where the backup folders live (default: backups)")
     args = parser.parse_args(argv)
 
     root = repo_root()
@@ -131,9 +129,7 @@ def main(argv: list[str]) -> int:
         return NOT_FOUND
     size = dump.stat().st_size if dump.exists() else 0
     postgres_ok = dumped.ok and size > 0
-    rows.append(
-        ("PostgreSQL dump", f"{size / 1024:.0f} KiB" if postgres_ok else "FAILED")
-    )
+    rows.append(("PostgreSQL dump", f"{size / 1024:.0f} KiB" if postgres_ok else "FAILED"))
     if postgres_ok:
         ok(f"PostgreSQL dumped into {dump.name}")
     else:
@@ -147,9 +143,7 @@ def main(argv: list[str]) -> int:
     run(influx_cleanup_command(config), root)
     influx_size = directory_size(influx_dir) if influx_dir.is_dir() else 0
     influx_ok = influx_ok and influx_size > 0
-    rows.append(
-        ("InfluxDB backup", f"{influx_size / 1024:.0f} KiB" if influx_ok else "FAILED")
-    )
+    rows.append(("InfluxDB backup", f"{influx_size / 1024:.0f} KiB" if influx_ok else "FAILED"))
     if influx_ok:
         ok(f"InfluxDB backed up into {influx_dir.name}/")
     else:
@@ -165,9 +159,7 @@ def main(argv: list[str]) -> int:
         manifest(moment, config, {"postgres.sql": size, "influxdb": influx_size}),
         encoding="utf-8",
     )
-    info(
-        f"restore it with: python dev_tools_scripts_runner.py restore --from {target.name}"
-    )
+    info(f"restore it with: python dev_tools_scripts_runner.py restore --from {target.name}")
     summary("backup", rows)
     return 0
 

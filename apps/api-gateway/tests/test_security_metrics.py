@@ -49,9 +49,7 @@ class TestAuditWrites:
         await write_audit_entry(app, entry())
         assert sample(AUDIT_WRITE_FAILURES) == before
 
-    async def test_a_record_that_cannot_be_stored_is_counted(
-        self, app: FastAPI
-    ) -> None:
+    async def test_a_record_that_cannot_be_stored_is_counted(self, app: FastAPI) -> None:
         async def broken_database() -> AsyncGenerator[Any]:
             raise ConnectionError("database is down")
             yield None
@@ -95,9 +93,7 @@ class TestSecurityCounters:
         assert sample(LOGIN_FAILURES, reason="invalid_credentials") == invalid + 1
         assert sample(LOGIN_FAILURES, reason="throttled") == throttled + 1
 
-    async def test_a_successful_sign_in_counts_no_failure(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_a_successful_sign_in_counts_no_failure(self, client: AsyncClient) -> None:
         before = sample(LOGIN_FAILURES, reason="invalid_credentials")
         response = await client.post(
             "/auth/login", json={"username": "viewer1", "password": "viewer_password"}
@@ -119,9 +115,7 @@ class TestSecurityCounters:
         assert (await client.post("/auth/refresh", json=body)).status_code == 401
         assert sample(REFRESH_REJECTIONS, code="auth.refresh_reused") == reused + 1
 
-    async def test_a_refresh_without_a_token_is_counted(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_a_refresh_without_a_token_is_counted(self, client: AsyncClient) -> None:
         missing = sample(REFRESH_REJECTIONS, code="auth.refresh_missing")
         assert (await client.post("/auth/refresh")).status_code == 401
         assert sample(REFRESH_REJECTIONS, code="auth.refresh_missing") == missing + 1

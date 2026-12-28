@@ -35,9 +35,7 @@ def main(argv: list[str]) -> int:
         prog="clean-caches",
         description="List tool caches and build output; delete them with --apply.",
     )
-    parser.add_argument(
-        "--apply", action="store_true", help="actually delete what the plan lists"
-    )
+    parser.add_argument("--apply", action="store_true", help="actually delete what the plan lists")
     args = parser.parse_args(argv)
 
     root = repo_root()

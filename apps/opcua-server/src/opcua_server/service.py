@@ -27,7 +27,7 @@ SIGN_OUT_DRAIN_S = 5.0
 
 async def main(args: argparse.Namespace) -> None:
     opc_server = CogniBoilerOPCServer(
-        endpoint_url("0.0.0.0", args.opc_port),
+        endpoint_url(args.opc_host, args.opc_port),
         gateway_url=args.gateway_url,
         certificate=certificate_from_environment(),
     )
@@ -61,9 +61,7 @@ async def main(args: argparse.Namespace) -> None:
             bridge.run(),
             bridge.flush_pending(),
             run_plc_projection(opc_server, plc, args.plc_interval_s),
-            run_alarm_projection(
-                opc_server, alarms, args.alarm_interval_s, alarms_changed
-            ),
+            run_alarm_projection(opc_server, alarms, args.alarm_interval_s, alarms_changed),
         )
     ]
     try:

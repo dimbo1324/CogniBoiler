@@ -52,9 +52,7 @@ class TestUnits:
             ("rpm", "rpm"),
         ],
     )
-    def test_a_unit_without_a_code_keeps_its_name(
-        self, unit: str, description: str
-    ) -> None:
+    def test_a_unit_without_a_code_keeps_its_name(self, unit: str, description: str) -> None:
         info = engineering_units(unit)
         assert info is not None
         assert info.UnitId == -1
@@ -78,9 +76,7 @@ class TestProjections:
             ),
             active_faults=[pb.FaultMsg(label="z"), pb.FaultMsg(label="a")],
             sensors=[
-                pb.SensorStatusMsg(
-                    sensor_id="drum_level", quality=pb.SensorQuality.BAD
-                ),
+                pb.SensorStatusMsg(sensor_id="drum_level", quality=pb.SensorQuality.BAD),
                 pb.SensorStatusMsg(sensor_id="unknown", quality=pb.SensorQuality.GOOD),
             ],
         )
@@ -96,12 +92,8 @@ class TestProjections:
     def test_instrument_qualities_reach_only_known_nodes(self) -> None:
         message = pb.PlantStatusMsg(
             sensors=[
-                pb.SensorStatusMsg(
-                    sensor_id="drum_level", quality=pb.SensorQuality.BAD
-                ),
-                pb.SensorStatusMsg(
-                    sensor_id="stack_camera", quality=pb.SensorQuality.BAD
-                ),
+                pb.SensorStatusMsg(sensor_id="drum_level", quality=pb.SensorQuality.BAD),
+                pb.SensorStatusMsg(sensor_id="stack_camera", quality=pb.SensorQuality.BAD),
             ]
         )
         assert sensor_qualities(message) == {2101: pb.SensorQuality.BAD}
@@ -110,9 +102,7 @@ class TestProjections:
         status = pb.PLCStatusMsg(
             mode=pb.ControlMode.ESTOP,
             emergency_stop_active=True,
-            active_trip=pb.SafetyEventMsg(
-                parameter="pressure_pa", value=190e5, threshold=185e5
-            ),
+            active_trip=pb.SafetyEventMsg(parameter="pressure_pa", value=190e5, threshold=185e5),
             reset_blockers=["pressure high"],
             setpoints=pb.SetpointsMsg(pressure_pa=140e5),
             warning_count=4,
@@ -291,9 +281,7 @@ class TestGatewayClient:
             ("POST", "/api/v1/commands/load")
         ]
 
-    async def test_proxy_variables_are_ignored(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_proxy_variables_are_ignored(self, monkeypatch: pytest.MonkeyPatch) -> None:
         for name in ("NO_PROXY", "no_proxy"):
             monkeypatch.delenv(name, raising=False)
         for name in ("HTTP_PROXY", "http_proxy"):
@@ -305,20 +293,15 @@ class TestGatewayClient:
         assert len(script.calls) == 1
         # urllib's default ProxyHandler is the one that reads the environment.
         assert not any(
-            isinstance(handler, urllib.request.ProxyHandler)
-            for handler in client._opener.handlers
+            isinstance(handler, urllib.request.ProxyHandler) for handler in client._opener.handlers
         )
 
-    async def test_an_oversized_reply_is_dropped(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    async def test_an_oversized_reply_is_dropped(self, caplog: pytest.LogCaptureFixture) -> None:
         padding = "x" * gateway.MAX_REPLY_BYTES
         with gateway_server() as (url, script):
             script.raw_command_body = json.dumps({"reason": padding}).encode()
             with caplog.at_level(logging.WARNING, logger="opcua_server.gateway"):
-                reply = await GatewayClient(url).request(
-                    "POST", "/api/v1/commands/load"
-                )
+                reply = await GatewayClient(url).request("POST", "/api/v1/commands/load")
         assert (reply.status, reply.body) == (200, {})
         assert "larger than" in caplog.text
 
@@ -328,9 +311,7 @@ class TestGatewayClient:
                 "POST", "/api/v1/commands/load", {"load_w": math.nan}, None
             )
 
-    @pytest.mark.parametrize(
-        "url", ["file:///etc/passwd", "ftp://gateway", "api-gateway:8000"]
-    )
+    @pytest.mark.parametrize("url", ["file:///etc/passwd", "ftp://gateway", "api-gateway:8000"])
     def test_only_an_http_gateway_url_is_accepted(self, url: str) -> None:
         with pytest.raises(ValueError, match="http"):
             GatewayClient(url)
@@ -345,16 +326,12 @@ class TestGatewayClient:
             {},
             {"access_token": "a"},
             {
-                **dict.fromkeys(
-                    ["access_token", "refresh_token", "username", "role"], "x"
-                ),
+                **dict.fromkeys(["access_token", "refresh_token", "username", "role"], "x"),
                 "access_expires_at_ms": "soon",
             },
         ],
     )
-    def test_incomplete_token_answers_are_rejected(
-        self, body: dict[str, object]
-    ) -> None:
+    def test_incomplete_token_answers_are_rejected(self, body: dict[str, object]) -> None:
         assert gateway._tokens(body) is None
 
 
@@ -383,9 +360,7 @@ class FakeClient:
         self.addresses.append(client_address)
         return self.refreshed
 
-    async def logout(
-        self, refresh_token: str, client_address: str | None = None
-    ) -> None:
+    async def logout(self, refresh_token: str, client_address: str | None = None) -> None:
         if self.logout_fails:
             raise GatewayUnavailableError("gateway down")
         self.logouts.append(refresh_token)
@@ -393,7 +368,7 @@ class FakeClient:
 
 
 def signed_in(
-    result: GatewayTokens | None | Exception,
+    result: GatewayTokens | Exception | None,
 ) -> asyncio.Task[GatewayTokens | None]:
     async def login() -> GatewayTokens | None:
         if isinstance(result, Exception):

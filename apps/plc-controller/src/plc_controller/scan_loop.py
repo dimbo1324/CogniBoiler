@@ -60,10 +60,8 @@ class ScanLoop:
         if task is None:
             return
         task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await task
-        except asyncio.CancelledError:
-            pass
         self._task = None
 
     async def _run(self) -> None:
@@ -79,7 +77,7 @@ class ScanLoop:
                 raise ConnectionError("physics state stream ended")
             except LINK_ERRORS as exc:
                 self._stream_failed(link_error(exc))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - the PLC keeps scanning after a defect
                 self._stream_failed(type(exc).__name__)
                 self._log_fault_once("PLC scan stream broke", exc)
             await asyncio.sleep(self._retry_delay_s)
@@ -88,7 +86,7 @@ class ScanLoop:
         started = time.perf_counter()
         try:
             await self._scan(state)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the PLC keeps scanning after a defect
             self.scan_failures += 1
             self.error = f"scan failed: {type(exc).__name__}"
             self._log_fault_once(

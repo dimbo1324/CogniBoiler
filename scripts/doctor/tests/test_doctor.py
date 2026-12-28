@@ -37,9 +37,7 @@ class CheckToolsTest(unittest.TestCase):
             return doctor._check_tools({"tools": tools}, HERE)
 
     def test_missing_tools_are_sorted_by_whether_they_are_required(self) -> None:
-        missing = self._check(
-            [_tool("git", True), _tool("uv", True), _tool("helm", False)]
-        )
+        missing = self._check([_tool("git", True), _tool("uv", True), _tool("helm", False)])
         self.assertEqual(missing, (["uv"], ["helm"]))
 
     def test_version_arguments_must_be_a_list(self) -> None:

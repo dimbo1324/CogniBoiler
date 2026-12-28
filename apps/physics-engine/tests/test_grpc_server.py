@@ -62,9 +62,7 @@ class TestState:
         response = await plant.stub.Health(pb2.Empty())
         assert (response.status, response.service) == ("running", "physics-engine")
 
-    async def test_get_system_state_is_the_published_snapshot(
-        self, plant: Plant
-    ) -> None:
+    async def test_get_system_state_is_the_published_snapshot(self, plant: Plant) -> None:
         response = await plant.stub.GetSystemState(pb2.Empty())
         snapshot = plant.runtime.snapshot
         assert response.boiler.pressure_pa == pytest.approx(snapshot.boiler.pressure)
@@ -83,9 +81,7 @@ class TestState:
 
 
 class TestCommands:
-    async def test_a_valve_command_changes_the_plant_on_the_next_steps(
-        self, plant: Plant
-    ) -> None:
+    async def test_a_valve_command_changes_the_plant_on_the_next_steps(self, plant: Plant) -> None:
         before = await plant.stub.GetSystemState(pb2.Empty())
         ack = await plant.stub.ApplyControlCommand(
             pb2.ControlCommandMsg(
@@ -102,9 +98,7 @@ class TestCommands:
         assert after.actuators.steam_valve_command == 0.0
         assert after.turbine.electrical_power_w < before.turbine.electrical_power_w
 
-    async def test_the_spray_valve_command_reaches_the_plant(
-        self, plant: Plant
-    ) -> None:
+    async def test_the_spray_valve_command_reaches_the_plant(self, plant: Plant) -> None:
         sent = await plant.stub.ApplyControlCommand(
             pb2.ControlCommandMsg(
                 fuel_valve=0.5, feedwater_valve=0.5, steam_valve=0.5, spray_valve=0.25
@@ -129,9 +123,7 @@ class TestCommands:
     ) -> None:
         before = plant.runtime.snapshot.controls
         ack = await plant.stub.ApplyControlCommand(
-            pb2.ControlCommandMsg(
-                fuel_valve=0.5, feedwater_valve=value, steam_valve=0.5
-            )
+            pb2.ControlCommandMsg(fuel_valve=0.5, feedwater_valve=value, steam_valve=0.5)
         )
         assert not ack.accepted and "feedwater_valve" in ack.reason
         await plant.runtime.step(1)
@@ -161,9 +153,7 @@ class TestRefusals:
         self, plant: Plant, caplog: pytest.LogCaptureFixture
     ) -> None:
         before = refusals("ApplyControlCommand")
-        bad = pb2.ControlCommandMsg(
-            fuel_valve=float("nan"), feedwater_valve=0.5, steam_valve=0.5
-        )
+        bad = pb2.ControlCommandMsg(fuel_valve=float("nan"), feedwater_valve=0.5, steam_valve=0.5)
         with caplog.at_level(logging.WARNING, logger="physics_engine.server"):
             for _ in range(5):
                 assert not (await plant.stub.ApplyControlCommand(bad)).accepted
@@ -174,9 +164,7 @@ class TestRefusals:
         self, plant: Plant, caplog: pytest.LogCaptureFixture
     ) -> None:
         with caplog.at_level(logging.INFO, logger="physics_engine.server"):
-            ack = await plant.stub.StepSimulation(
-                pb2.StepRequest(steps=2, operator_id="eng")
-            )
+            ack = await plant.stub.StepSimulation(pb2.StepRequest(steps=2, operator_id="eng"))
         assert ack.accepted
         assert "2 steps requested by eng" in caplog.text
 
@@ -192,9 +180,7 @@ class TestRefusals:
         monkeypatch.setattr(plant.runtime, "_timed_step", broken)
         with caplog.at_level(logging.ERROR, logger="physics_engine.server"):
             with pytest.raises(grpc.aio.AioRpcError) as failed:
-                await plant.stub.StepSimulation(
-                    pb2.StepRequest(steps=1, operator_id="eng")
-                )
+                await plant.stub.StepSimulation(pb2.StepRequest(steps=1, operator_id="eng"))
         assert failed.value.code() == grpc.StatusCode.INTERNAL
         assert "secret" not in (failed.value.details() or "")
         assert "StepSimulation failed for eng" in caplog.text
@@ -246,12 +232,8 @@ class TestTimedStream:
             await stream.read()
         assert refused.value.code() == grpc.StatusCode.INVALID_ARGUMENT
 
-    async def test_a_timed_stream_ends_when_the_runtime_stops(
-        self, plant: Plant
-    ) -> None:
-        stream = plant.stub.StreamSystemState(
-            pb2.StreamRequest(interval_s=MIN_STREAM_INTERVAL_S)
-        )
+    async def test_a_timed_stream_ends_when_the_runtime_stops(self, plant: Plant) -> None:
+        stream = plant.stub.StreamSystemState(pb2.StreamRequest(interval_s=MIN_STREAM_INTERVAL_S))
         first = await stream.read()
         assert first.simulation.run_id == plant.runtime.snapshot.run_id
         await plant.runtime.stop()

@@ -13,9 +13,7 @@ async def test_a_caller_correlation_id_is_adopted_and_returned(
 
 
 async def test_an_unsafe_correlation_id_is_replaced(client: AsyncClient) -> None:
-    response = await client.get(
-        "/health", headers={"X-Correlation-ID": 'bad "id" with spaces'}
-    )
+    response = await client.get("/health", headers={"X-Correlation-ID": 'bad "id" with spaces'})
     returned = response.headers["X-Correlation-ID"]
     assert returned != 'bad "id" with spaces'
     assert len(returned) == 32

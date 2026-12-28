@@ -34,20 +34,12 @@ class TestSaturation:
     def test_inputs_are_clamped_to_the_saturation_line(self) -> None:
         assert st.saturation_temp(1.0e9) == pytest.approx(st.saturation_temp(22.064e6))
         assert st.saturation_temp(1.0) == pytest.approx(st.saturation_temp(611.7))
-        assert st.saturation_pressure(200.0) == pytest.approx(
-            st.saturation_pressure(273.16)
-        )
-        assert st.saturation_pressure(900.0) == pytest.approx(
-            st.saturation_pressure(647.0)
-        )
+        assert st.saturation_pressure(200.0) == pytest.approx(st.saturation_pressure(273.16))
+        assert st.saturation_pressure(900.0) == pytest.approx(st.saturation_pressure(647.0))
 
     def test_numpy_scalars_are_accepted(self) -> None:
-        assert st.saturation_temp(np.float64(ATMOSPHERE_PA)) == pytest.approx(
-            373.124, abs=0.01
-        )
-        assert st.saturation_temp(np.array([ATMOSPHERE_PA])) == pytest.approx(
-            373.124, abs=0.01
-        )
+        assert st.saturation_temp(np.float64(ATMOSPHERE_PA)) == pytest.approx(373.124, abs=0.01)
+        assert st.saturation_temp(np.array([ATMOSPHERE_PA])) == pytest.approx(373.124, abs=0.01)
 
 
 class TestLiquid:
@@ -92,9 +84,7 @@ class TestSteam:
 
     def test_wet_exhaust_is_at_the_condenser_saturation_temperature(self) -> None:
         wet = float(saturated(7_000.0, 0.9).h) * 1000.0
-        assert st.exhaust_temp(wet, 7_000.0) == pytest.approx(
-            st.saturation_temp(7_000.0), abs=0.01
-        )
+        assert st.exhaust_temp(wet, 7_000.0) == pytest.approx(st.saturation_temp(7_000.0), abs=0.01)
 
     def test_superheated_exhaust_is_hotter_than_saturation(self) -> None:
         dry = float(saturated(7_000.0, 1.0).h) * 1000.0 + 200e3
@@ -184,7 +174,5 @@ class TestFallbacks:
 
 
 def fallbacks(function: str) -> float:
-    value = REGISTRY.get_sample_value(
-        "physics_property_fallbacks_total", {"function": function}
-    )
+    value = REGISTRY.get_sample_value("physics_property_fallbacks_total", {"function": function})
     return value or 0.0

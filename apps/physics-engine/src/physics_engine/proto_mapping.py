@@ -244,9 +244,7 @@ def scenario_to_proto(definition: ScenarioDefinition) -> pb.ScenarioMsg:
     )
 
 
-def system_state_to_proto(
-    snapshot: PlantSnapshot, status: SimulationStatus
-) -> pb.SystemStateMsg:
+def system_state_to_proto(snapshot: PlantSnapshot, status: SimulationStatus) -> pb.SystemStateMsg:
     """Full plant state as the PhysicsService returns it."""
     return pb.SystemStateMsg(
         boiler=boiler_to_proto(snapshot),
@@ -257,8 +255,7 @@ def system_state_to_proto(
         condenser=condenser_to_proto(snapshot),
         health=health_to_proto(snapshot),
         active_faults=[
-            fault_to_proto(fault, snapshot.simulation_time_s)
-            for fault in snapshot.faults
+            fault_to_proto(fault, snapshot.simulation_time_s) for fault in snapshot.faults
         ],
         sensors=[sensor_to_proto(reading) for reading in snapshot.sensors],
         simulation=simulation_status_to_proto(status),
@@ -266,17 +263,14 @@ def system_state_to_proto(
     )
 
 
-def plant_status_to_proto(
-    snapshot: PlantSnapshot, status: SimulationStatus
-) -> pb.PlantStatusMsg:
+def plant_status_to_proto(snapshot: PlantSnapshot, status: SimulationStatus) -> pb.PlantStatusMsg:
     """The plant telemetry that is neither boiler nor turbine state."""
     return pb.PlantStatusMsg(
         emissions=emissions_to_proto(snapshot),
         condenser=condenser_to_proto(snapshot),
         health=health_to_proto(snapshot),
         active_faults=[
-            fault_to_proto(fault, snapshot.simulation_time_s)
-            for fault in snapshot.faults
+            fault_to_proto(fault, snapshot.simulation_time_s) for fault in snapshot.faults
         ],
         sensors=[sensor_to_proto(reading) for reading in snapshot.sensors],
         simulation=simulation_status_to_proto(status),

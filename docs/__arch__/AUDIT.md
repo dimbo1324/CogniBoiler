@@ -514,7 +514,7 @@ Grouped so that each step is a coherent branch. Within a step, order by the tabl
 - **Problem:** Telemetry frames, events and control replies share one queue. When the queue is full, `offer_frame` removes the head of the queue, whatever type of frame it is:
   ```python
   if self.queue.full():
-      self.queue.get_nowait()      # may be an alarm change, a PLC event or a control reply
+      self.queue.get_nowait()  # may be an alarm change, a PLC event or a control reply
       self.dropped_frames += 1
   self.queue.put_nowait(frame)
   ```

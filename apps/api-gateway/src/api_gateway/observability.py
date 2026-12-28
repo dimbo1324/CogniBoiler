@@ -139,9 +139,7 @@ class ObservabilityMiddleware:
                 method = _method(scope)
                 route = _route(scope)
                 HTTP_REQUESTS.labels(method, route, str(status)).inc()
-                HTTP_SECONDS.labels(method, route).observe(
-                    time.perf_counter() - started
-                )
+                HTTP_SECONDS.labels(method, route).observe(time.perf_counter() - started)
 
 
 def observe_app(app: FastAPI) -> None:

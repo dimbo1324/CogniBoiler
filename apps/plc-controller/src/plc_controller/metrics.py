@@ -64,9 +64,7 @@ class PlcCollector(Collector):
             counter.add_metric([], float(stats[key]))
             yield counter
 
-        mode = GaugeMetricFamily(
-            "plc_mode", "1 for the PLC's current mode.", labels=["mode"]
-        )
+        mode = GaugeMetricFamily("plc_mode", "1 for the PLC's current mode.", labels=["mode"])
         current = self._service.mode.value
         for value in RuntimeMode:
             mode.add_metric([value], 1.0 if value == current else 0.0)
@@ -84,9 +82,7 @@ class PlcCollector(Collector):
         )
         broker_failures.add_metric([], float(failures))
         yield broker_failures
-        broker = GaugeMetricFamily(
-            "plc_mqtt_connected", "1 while the broker connection is up."
-        )
+        broker = GaugeMetricFamily("plc_mqtt_connected", "1 while the broker connection is up.")
         broker.add_metric([], 1.0 if connected else 0.0)
         yield broker
 

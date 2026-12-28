@@ -45,9 +45,7 @@ class TestSubscriber:
         assert all(subscriber.telemetry_due(1.0) for _ in range(5))
 
     async def test_a_full_queue_drops_the_incoming_telemetry(self) -> None:
-        dropped_before = REGISTRY.get_sample_value(
-            "gateway_websocket_dropped_frames_total"
-        )
+        dropped_before = REGISTRY.get_sample_value("gateway_websocket_dropped_frames_total")
         subscriber = Subscriber(queue_size=2, max_rate_hz=10.0)
         for frame in ("a", "b", "c"):
             subscriber.offer_frame(frame)
@@ -112,9 +110,7 @@ class TestHub:
         subscriber = hub.register()
         hub.subscribe(subscriber, {Channel.PLC})
         received = frames(subscriber)
-        assert [(f["kind"], f["data"]) for f in received] == [
-            ("status", {"mode": "auto"})
-        ]
+        assert [(f["kind"], f["data"]) for f in received] == [("status", {"mode": "auto"})]
 
     async def test_subscribing_again_does_not_repeat_the_snapshot(self) -> None:
         hub = RealtimeHub(queue_size=4, max_rate_hz=10.0)
@@ -151,9 +147,7 @@ class TestHub:
 
 
 async def first_frame(subscriber: Subscriber) -> dict[str, Any]:
-    frame: dict[str, Any] = json.loads(
-        await asyncio.wait_for(subscriber.queue.get(), timeout=2.0)
-    )
+    frame: dict[str, Any] = json.loads(await asyncio.wait_for(subscriber.queue.get(), timeout=2.0))
     return frame
 
 
@@ -183,9 +177,7 @@ def diverged_state() -> pb2.SystemStateMsg:
     return message
 
 
-def source_records(
-    caplog: pytest.LogCaptureFixture, level: int
-) -> list[logging.LogRecord]:
+def source_records(caplog: pytest.LogCaptureFixture, level: int) -> list[logging.LogRecord]:
     return [
         record
         for record in caplog.records
@@ -249,10 +241,7 @@ class TestSources:
                 await first_frame(subscriber)
             finally:
                 task.cancel()
-        levels = [
-            (record.levelno, record.getMessage().split(":")[0])
-            for record in caplog.records
-        ]
+        levels = [(record.levelno, record.getMessage().split(":")[0]) for record in caplog.records]
         assert levels == [
             (logging.WARNING, "Realtime source plc status unavailable"),
             (logging.INFO, "Realtime source plc status available again"),
@@ -306,9 +295,7 @@ class TestSources:
         hub = RealtimeHub(queue_size=4, max_rate_hz=10.0)
         subscriber = hub.register()
         hub.subscribe(subscriber, {Channel.TELEMETRY})
-        physics = ScriptedPhysics(
-            [UpstreamDownError()], [UpstreamDownError()], [system_state()]
-        )
+        physics = ScriptedPhysics([UpstreamDownError()], [UpstreamDownError()], [system_state()])
         with caplog.at_level(logging.INFO, logger=sources.logger.name):
             task = asyncio.create_task(sources.run_telemetry(hub, physics))  # type: ignore[arg-type]
             try:
@@ -327,9 +314,7 @@ class TestSources:
         hub = RealtimeHub(queue_size=4, max_rate_hz=10.0)
         subscriber = hub.register()
         hub.subscribe(subscriber, {Channel.TELEMETRY})
-        physics = ScriptedPhysics(
-            [RuntimeError("bug")], [RuntimeError("bug")], [system_state()]
-        )
+        physics = ScriptedPhysics([RuntimeError("bug")], [RuntimeError("bug")], [system_state()])
         with caplog.at_level(logging.INFO, logger=sources.logger.name):
             task = asyncio.create_task(sources.run_telemetry(hub, physics))  # type: ignore[arg-type]
             try:
@@ -340,9 +325,7 @@ class TestSources:
         (error,) = source_records(caplog, logging.ERROR)
         assert error.exc_info is not None
 
-    async def test_a_source_that_ends_is_reported(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    async def test_a_source_that_ends_is_reported(self, caplog: pytest.LogCaptureFixture) -> None:
         async def crashes() -> None:
             raise RuntimeError("gone")
 
@@ -521,17 +504,13 @@ class TestMqttEvents:
             before[1] + 3,
         )
         warnings = [
-            record.getMessage()
-            for record in caplog.records
-            if record.levelno == logging.WARNING
+            record.getMessage() for record in caplog.records if record.levelno == logging.WARNING
         ]
         assert len([w for w in warnings if "plc/events" in w]) == 1
         assert len([w for w in warnings if "alarms/changes" in w]) == 1
         assert any("operator_id" in w for w in warnings)
 
-    async def test_a_lost_broker_is_retried(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_a_lost_broker_is_retried(self, monkeypatch: pytest.MonkeyPatch) -> None:
         FakeMqttClient.deliveries = []
         FakeMqttClient.connections = 0
         monkeypatch.setattr(sources, "Client", FakeMqttClient)

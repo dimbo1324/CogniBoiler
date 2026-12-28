@@ -29,9 +29,7 @@ from api_gateway.schemas.ops import (
 )
 from api_gateway.upstreams import ALARM_SERVICE, AlarmClient
 
-router = APIRouter(
-    prefix="/api/v1/alarms", tags=["alarms"], responses=UPSTREAM_RESPONSES
-)
+router = APIRouter(prefix="/api/v1/alarms", tags=["alarms"], responses=UPSTREAM_RESPONSES)
 
 
 def _alarm_call(request: Request) -> AbstractAsyncContextManager[None]:
@@ -42,9 +40,7 @@ def _alarm_call(request: Request) -> AbstractAsyncContextManager[None]:
     )
 
 
-def _acknowledge_response(
-    request: Request, result: pb2.AcknowledgeResult
-) -> AcknowledgeResponse:
+def _acknowledge_response(request: Request, result: pb2.AcknowledgeResult) -> AcknowledgeResponse:
     if result.accepted:
         set_audit_outcome(request, f"acknowledged {len(result.alarms)} alarm(s)")
     else:
@@ -70,9 +66,7 @@ async def list_alarms(
 ) -> list[AlarmResponse]:
     """Recent alarms; with active_only, open alarms with critical and unacknowledged first."""
     async with _alarm_call(request):
-        result = await alarms.list_alarms(
-            pb2.ListAlarmsRequest(open_only=active_only, limit=limit)
-        )
+        result = await alarms.list_alarms(pb2.ListAlarmsRequest(open_only=active_only, limit=limit))
     return [alarm_from_proto(alarm) for alarm in result.alarms]
 
 
@@ -121,9 +115,7 @@ async def acknowledge_all(
 ) -> AcknowledgeResponse:
     """Acknowledge every unacknowledged alarm, optionally of one severity."""
     async with _alarm_call(request):
-        result = await alarms.acknowledge_all(
-            user.username, body.comment, body.severity or ""
-        )
+        result = await alarms.acknowledge_all(user.username, body.comment, body.severity or "")
     return _acknowledge_response(request, result)
 
 

@@ -134,19 +134,13 @@ class TestTurbinePhysics:
             f"P_140bar={state_high.shaft_power_mw:.1f} MW"
         )
 
-    def test_governing_valve_throttles_at_part_flow(
-        self, turbine: TurbineModel
-    ) -> None:
+    def test_governing_valve_throttles_at_part_flow(self, turbine: TurbineModel) -> None:
         """
         Below rated flow the turbine sees the pressure its nozzles pass, not the drum
         pressure, and the specific work falls with it.
         """
-        rated = turbine.calculate(
-            steam_temp_in=825.65, steam_pressure_in=140e5, steam_flow=245.0
-        )
-        part = turbine.calculate(
-            steam_temp_in=825.65, steam_pressure_in=140e5, steam_flow=147.0
-        )
+        rated = turbine.calculate(steam_temp_in=825.65, steam_pressure_in=140e5, steam_flow=245.0)
+        part = turbine.calculate(steam_temp_in=825.65, steam_pressure_in=140e5, steam_flow=147.0)
         assert rated.steam_pressure_in == pytest.approx(140e5, rel=1e-3)
         assert part.steam_pressure_in == pytest.approx(84e5, rel=1e-2)
         assert part.specific_work_actual < rated.specific_work_actual
@@ -196,9 +190,7 @@ class TestTurbineLimits:
 
         assert nominal_state.exhaust_pressure == TURBINE_EXHAUST_PRESSURE
 
-    def test_electrical_power_less_than_shaft_power(
-        self, nominal_state: TurbineState
-    ) -> None:
+    def test_electrical_power_less_than_shaft_power(self, nominal_state: TurbineState) -> None:
         """
         Electrical power must be less than shaft power due to mechanical losses.
         """
@@ -215,9 +207,7 @@ class TestSystem:
     Verify boiler-turbine coupling in BoilerTurbineSystem.
     """
 
-    def test_steady_state_returns_system_state(
-        self, system: BoilerTurbineSystem
-    ) -> None:
+    def test_steady_state_returns_system_state(self, system: BoilerTurbineSystem) -> None:
         """
         steady_state() must return a valid SystemState instance.
         """

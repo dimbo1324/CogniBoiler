@@ -19,9 +19,7 @@ _NO_STORE = ((b"cache-control", b"no-store"), (b"pragma", b"no-cache"))
 
 
 def _no_store(path: str) -> bool:
-    return any(
-        path == prefix or path.startswith(f"{prefix}/") for prefix in NO_STORE_PREFIXES
-    )
+    return any(path == prefix or path.startswith(f"{prefix}/") for prefix in NO_STORE_PREFIXES)
 
 
 class SecurityHeadersMiddleware:

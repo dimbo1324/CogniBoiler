@@ -268,16 +268,12 @@ class TestMQTTOPCBridge:
         assert NODEID_EXHAUST_PRESSURE in calls
 
     @pytest.mark.asyncio
-    async def test_heartbeat_topic_is_skipped(
-        self, bridge: MQTTOPCBridge, opc: MagicMock
-    ) -> None:
+    async def test_heartbeat_topic_is_skipped(self, bridge: MQTTOPCBridge, opc: MagicMock) -> None:
         await bridge._handle_message(TOPIC_HEARTBEAT, b"1741000000000")
         opc.update_variable.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_unknown_topic_is_skipped(
-        self, bridge: MQTTOPCBridge, opc: MagicMock
-    ) -> None:
+    async def test_unknown_topic_is_skipped(self, bridge: MQTTOPCBridge, opc: MagicMock) -> None:
         await bridge._handle_message("sensors/unknown/variable", b"\x00\x01\x02")
         opc.update_variable.assert_not_awaited()
 

@@ -24,9 +24,7 @@ _FAULT_KIND_NAMES: dict[int, str] = {
     int(pb2.FaultKind.FAULT_SENSOR_DRIFT): "sensor_drift",
     int(pb2.FaultKind.FAULT_SENSOR_FAILURE): "sensor_failure",
 }
-FAULT_KINDS_BY_NAME: dict[str, int] = {
-    name: kind for kind, name in _FAULT_KIND_NAMES.items()
-}
+FAULT_KINDS_BY_NAME: dict[str, int] = {name: kind for kind, name in _FAULT_KIND_NAMES.items()}
 
 
 def quality_name(value: int) -> str:
@@ -45,9 +43,7 @@ def _scalars(message: Message) -> dict[str, Any]:
 def simulation_status(message: pb2.SimulationStatusMsg) -> SimulationStatusResponse:
     values = _scalars(message)
     values["run_state"] = (
-        "paused"
-        if message.run_state == pb2.SimulationRunState.SIMULATION_PAUSED
-        else "running"
+        "paused" if message.run_state == pb2.SimulationRunState.SIMULATION_PAUSED else "running"
     )
     return SimulationStatusResponse.model_validate(values)
 
@@ -88,9 +84,7 @@ def plant_state(message: pb2.SystemStateMsg) -> PlantStateResponse:
 def scenario_list(message: pb2.ScenarioListMsg) -> ScenarioListResponse:
     return ScenarioListResponse(
         scenarios=[
-            ScenarioResponse(
-                name=item.name, title=item.title, description=item.description
-            )
+            ScenarioResponse(name=item.name, title=item.title, description=item.description)
             for item in message.scenarios
         ],
         current=message.current,

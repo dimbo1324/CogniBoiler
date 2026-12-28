@@ -117,9 +117,7 @@ class TestBuildBoilerPoint:
         assert tag in line
 
     def test_timestamp_converted_to_nanoseconds(self) -> None:
-        line = build_boiler_point(
-            make_boiler_msg(timestamp_ms=TS_MS)
-        ).to_line_protocol()
+        line = build_boiler_point(make_boiler_msg(timestamp_ms=TS_MS)).to_line_protocol()
         assert int(line.split()[-1]) == TS_NS
 
 
@@ -144,9 +142,7 @@ class TestBuildTurbinePoint:
         assert field in build_turbine_point(make_turbine_msg()).to_line_protocol()
 
     def test_timestamp_converted_to_nanoseconds(self) -> None:
-        line = build_turbine_point(
-            make_turbine_msg(timestamp_ms=TS_MS)
-        ).to_line_protocol()
+        line = build_turbine_point(make_turbine_msg(timestamp_ms=TS_MS)).to_line_protocol()
         assert int(line.split()[-1]) == TS_NS
 
 
@@ -221,12 +217,8 @@ class TestHistorianSubscriber:
     async def test_both_topics_stored_independently(
         self, subscriber: HistorianSubscriber, writer: MagicMock
     ) -> None:
-        await subscriber._handle_message(
-            TOPIC_BOILER, make_boiler_msg().SerializeToString()
-        )
-        await subscriber._handle_message(
-            TOPIC_TURBINE, make_turbine_msg().SerializeToString()
-        )
+        await subscriber._handle_message(TOPIC_BOILER, make_boiler_msg().SerializeToString())
+        await subscriber._handle_message(TOPIC_TURBINE, make_turbine_msg().SerializeToString())
         assert subscriber.stats["stored"] == 2
         assert writer.write_points.call_count == 2
 
@@ -235,9 +227,7 @@ class TestHistorianSubscriber:
     ) -> None:
         # "stored" fed a healthy-looking stats line while InfluxDB refused everything.
         writer.write_points.side_effect = lambda points: 0
-        await subscriber._handle_message(
-            TOPIC_BOILER, make_boiler_msg().SerializeToString()
-        )
+        await subscriber._handle_message(TOPIC_BOILER, make_boiler_msg().SerializeToString())
         assert subscriber.stats == {"received": 1, "stored": 0, "skipped": 0}
 
 

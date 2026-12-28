@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parents[4] / "shared" / "generated"))
 from cogniboiler_observability import configure_logging
 from cogniboiler_runtime import run_service
 
-from opcua_server.server import DEFAULT_PORT
+from opcua_server.server import DEFAULT_HOST, DEFAULT_PORT
 from opcua_server.service import main
 
 DEFAULT_METRICS_PORT = 9105
@@ -26,6 +26,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="CogniBoiler OPC UA Server")
     parser.add_argument("--mqtt-host", default="localhost")
     parser.add_argument("--mqtt-port", type=int, default=1883)
+    parser.add_argument(
+        "--opc-host",
+        default=DEFAULT_HOST,
+        help="interface for OPC UA clients; 0.0.0.0 inside a container",
+    )
     parser.add_argument("--opc-port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--plc-target", default="localhost:50051")
     parser.add_argument("--alarm-target", default="localhost:50053")

@@ -106,14 +106,9 @@ class TestReading:
         assert NODEID_PRESSURE in server.get_registered_node_ids()
         async with Client(url=endpoint) as client:
             root = node(client, NODEID_ROOT)
-            names = {
-                (await child.read_browse_name()).Name
-                for child in await root.get_children()
-            }
+            names = {(await child.read_browse_name()).Name for child in await root.get_children()}
             pressure = await node(client, NODEID_PRESSURE).read_value()
-            units = await node(
-                client, NODEID_PRESSURE + EU_PROPERTY_OFFSET
-            ).read_value()
+            units = await node(client, NODEID_PRESSURE + EU_PROPERTY_OFFSET).read_value()
             display = await node(client, NODEID_PRESSURE).read_display_name()
         assert {"Boiler", "Turbine", "PLC", "Alarms"} <= names
         assert pressure == pytest.approx(140.0e5)
@@ -152,9 +147,7 @@ class TestReading:
         await server.update_variable(NODEID_PRESSURE, 151.0e5)
         await server.mark_stale([NODEID_PRESSURE])
         async with Client(url=endpoint) as client:
-            value = await node(client, NODEID_PRESSURE).read_data_value(
-                raise_on_bad_status=False
-            )
+            value = await node(client, NODEID_PRESSURE).read_data_value(raise_on_bad_status=False)
         assert value.Value.Value == pytest.approx(151.0e5)
         assert value.StatusCode.value == StatusCodes.UncertainLastUsableValue
 
@@ -319,9 +312,7 @@ class TestMethods:
         await settled(server)
         logins = [call for call in script.calls if call.path == "/auth/login"]
         signed_out = [
-            call.body["refresh_token"]
-            for call in script.calls
-            if call.path == "/auth/logout"
+            call.body["refresh_token"] for call in script.calls if call.path == "/auth/logout"
         ]
         assert len(logins) == 3
         assert sorted(signed_out) == ["refresh-1", "refresh-2", "refresh-3"]

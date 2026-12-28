@@ -47,10 +47,7 @@ class PlanTest(unittest.TestCase):
         self._temp.cleanup()
 
     def _relative(self) -> set[str]:
-        return {
-            target.relative_to(self.root).as_posix()
-            for target in plan(self.root, RULES)
-        }
+        return {target.relative_to(self.root).as_posix() for target in plan(self.root, RULES)}
 
     def test_caches_and_build_output_are_selected(self) -> None:
         self.assertEqual(

@@ -54,9 +54,7 @@ def load_model(argv: list[str]) -> dict[str, Any]:
         "--format",
         "json",
     ]
-    completed = subprocess.run(
-        command, cwd=ROOT, capture_output=True, text=True, check=True
-    )
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True)
     return dict(json.loads(completed.stdout))
 
 
@@ -64,9 +62,7 @@ def port_problems(name: str, service: dict[str, Any]) -> list[str]:
     problems = []
     for port in service.get("ports", []):
         if port.get("host_ip") != "127.0.0.1":
-            problems.append(
-                f"{name}: port {port.get('target')} is not bound to 127.0.0.1"
-            )
+            problems.append(f"{name}: port {port.get('target')} is not bound to 127.0.0.1")
         published = {int(port["target"])}
         if port.get("published"):
             published.add(int(str(port["published"]).split("-")[0]))
@@ -109,8 +105,10 @@ def network_problems(services: dict[str, Any]) -> list[str]:
             for name, joined in networks.items()
             if name != server and joined & networks[server]
         }
-        for intruder in sorted(peers - allowed):
-            problems.append(f"{intruder}: shares a network with {server}'s gRPC port")
+        problems.extend(
+            f"{intruder}: shares a network with {server}'s gRPC port"
+            for intruder in sorted(peers - allowed)
+        )
     return problems
 
 

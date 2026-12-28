@@ -26,9 +26,7 @@ class HistoryResponse(BaseModel):
     measurement: str
     start_ms: int = Field(..., description="Range start [UTC epoch ms].")
     end_ms: int = Field(..., description="Range end [UTC epoch ms].")
-    window_s: int = Field(
-        ..., description="Each point is the mean over a window this long [s]."
-    )
+    window_s: int = Field(..., description="Each point is the mean over a window this long [s].")
     points: list[HistoryPointResponse]
 
 

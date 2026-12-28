@@ -65,9 +65,7 @@ class TestReading:
     async def test_the_scenarios_and_the_current_one(
         self, client: AsyncClient, viewer_tokens: dict[str, str]
     ) -> None:
-        response = await client.get(
-            "/api/v1/simulation/scenarios", headers=bearer(viewer_tokens)
-        )
+        response = await client.get("/api/v1/simulation/scenarios", headers=bearer(viewer_tokens))
         body = response.json()
         assert body["current"] == "nominal"
         assert [item["name"] for item in body["scenarios"]] == ["nominal", "hot_start"]
@@ -221,9 +219,7 @@ class TestControl:
         body: dict[str, Any] | None,
     ) -> None:
         physics(app).down = True
-        response = await client.request(
-            method, path, json=body, headers=bearer(engineer_tokens)
-        )
+        response = await client.request(method, path, json=body, headers=bearer(engineer_tokens))
         assert response.status_code == 503
         assert response.json()["code"] == "upstream.unavailable"
         physics(app).down = False
@@ -233,9 +229,7 @@ class TestControl:
         self, app: FastAPI, client: AsyncClient, engineer_tokens: dict[str, str]
     ) -> None:
         physics(app).failures["resume"] = rpc_error(grpc.StatusCode.DEADLINE_EXCEEDED)
-        response = await client.post(
-            "/api/v1/simulation/resume", headers=bearer(engineer_tokens)
-        )
+        response = await client.post("/api/v1/simulation/resume", headers=bearer(engineer_tokens))
         assert response.status_code == 504
         assert response.json()["code"] == "upstream.timeout"
 
@@ -285,9 +279,7 @@ class TestScenarioAndFaultLog:
         assert response.status_code == 200
         fault = response.json()["faults"][0]
         assert (fault["kind"], fault["target"]) == ("valve_stuck", "feedwater")
-        request = next(
-            value for name, value in physics(app).calls if name == "inject_fault"
-        )
+        request = next(value for name, value in physics(app).calls if name == "inject_fault")
         assert request.kind == pb2.FaultKind.FAULT_VALVE_STUCK
         assert (request.target, request.operator_id) == ("feedwater", "engineer1")
         assert request.severity == pytest.approx(0.4)
@@ -313,16 +305,10 @@ class TestScenarioAndFaultLog:
     async def test_clearing_one_fault_and_every_fault(
         self, app: FastAPI, client: AsyncClient, engineer_tokens: dict[str, str]
     ) -> None:
-        one = await client.delete(
-            "/api/v1/simulation/faults/f-1", headers=bearer(engineer_tokens)
-        )
-        every = await client.delete(
-            "/api/v1/simulation/faults", headers=bearer(engineer_tokens)
-        )
+        one = await client.delete("/api/v1/simulation/faults/f-1", headers=bearer(engineer_tokens))
+        every = await client.delete("/api/v1/simulation/faults", headers=bearer(engineer_tokens))
         assert one.status_code == every.status_code == 200
-        requests = [
-            value for name, value in physics(app).calls if name == "clear_fault"
-        ]
+        requests = [value for name, value in physics(app).calls if name == "clear_fault"]
         assert (requests[0].fault_id, requests[0].all) == ("f-1", False)
         assert requests[1].all is True
         assert {request.operator_id for request in requests} == {"engineer1"}

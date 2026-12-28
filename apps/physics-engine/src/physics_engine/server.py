@@ -85,9 +85,7 @@ class _RefusalLog:
     def refused(self, rpc: str, operator_id: str, reason: str, *, limit: bool) -> None:
         COMMANDS_REFUSED.labels(rpc).inc()
         now = self._clock()
-        self._last = {
-            key: at for key, at in self._last.items() if now - at < REFUSAL_LOG_WINDOW_S
-        }
+        self._last = {key: at for key, at in self._last.items() if now - at < REFUSAL_LOG_WINDOW_S}
         if limit and (rpc, reason) in self._last:
             logger.debug("%s refused for %s: %s", rpc, operator_id, reason)
             return
@@ -110,19 +108,15 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
             status=simulation_status_to_proto(self._runtime.simulation_status()),
         )
 
-    def _refused(
-        self, rpc: str, operator_id: str, reason: str, *, limit: bool = False
-    ) -> None:
+    def _refused(self, rpc: str, operator_id: str, reason: str, *, limit: bool = False) -> None:
         self._refusals.refused(rpc, _operator(operator_id), reason, limit=limit)
 
     def _state(self) -> pb2.SystemStateMsg:
-        return system_state_to_proto(
-            self._runtime.snapshot, self._runtime.simulation_status()
-        )
+        return system_state_to_proto(self._runtime.snapshot, self._runtime.simulation_status())
 
     # ─── State and commands ──────────────────────────────────────────────────
 
-    async def Health(  # noqa: N802
+    async def Health(
         self,
         request: pb2.Empty,
         context: grpc.aio.ServicerContext,
@@ -134,14 +128,14 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
             uptime_seconds=self._runtime.uptime_seconds,
         )
 
-    async def GetSystemState(  # noqa: N802
+    async def GetSystemState(
         self,
         request: pb2.Empty,
         context: grpc.aio.ServicerContext,
     ) -> pb2.SystemStateMsg:
         return self._state()
 
-    async def StreamSystemState(  # noqa: N802
+    async def StreamSystemState(
         self,
         request: pb2.StreamRequest,
         context: grpc.aio.ServicerContext,
@@ -171,7 +165,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
                 return
             yield system_state_to_proto(snapshot, self._runtime.simulation_status())
 
-    async def ApplyControlCommand(  # noqa: N802
+    async def ApplyControlCommand(
         self,
         request: pb2.ControlCommandMsg,
         context: grpc.aio.ServicerContext,
@@ -181,29 +175,23 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
                 fuel_valve=request.fuel_valve,
                 feedwater_valve=request.feedwater_valve,
                 steam_valve=request.steam_valve,
-                spray_valve=(
-                    request.spray_valve if request.HasField("spray_valve") else None
-                ),
+                spray_valve=(request.spray_valve if request.HasField("spray_valve") else None),
             )
         except ValueError as exc:
-            self._refused(
-                "ApplyControlCommand", request.operator_id, str(exc), limit=True
-            )
-            return pb2.CommandAck(
-                accepted=False, reason=str(exc), timestamp_ms=now_ms()
-            )
+            self._refused("ApplyControlCommand", request.operator_id, str(exc), limit=True)
+            return pb2.CommandAck(accepted=False, reason=str(exc), timestamp_ms=now_ms())
         return pb2.CommandAck(accepted=True, reason="", timestamp_ms=now_ms())
 
     # ─── Simulation control ──────────────────────────────────────────────────
 
-    async def GetSimulationStatus(  # noqa: N802
+    async def GetSimulationStatus(
         self,
         request: pb2.Empty,
         context: grpc.aio.ServicerContext,
     ) -> pb2.SimulationStatusMsg:
         return simulation_status_to_proto(self._runtime.simulation_status())
 
-    async def PauseSimulation(  # noqa: N802
+    async def PauseSimulation(
         self,
         request: pb2.SimulationControlRequest,
         context: grpc.aio.ServicerContext,
@@ -216,7 +204,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
         )
         return self._simulation_ack(True)
 
-    async def ResumeSimulation(  # noqa: N802
+    async def ResumeSimulation(
         self,
         request: pb2.SimulationControlRequest,
         context: grpc.aio.ServicerContext,
@@ -229,7 +217,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
         )
         return self._simulation_ack(True)
 
-    async def SetSimulationSpeed(  # noqa: N802
+    async def SetSimulationSpeed(
         self,
         request: pb2.SimulationSpeedRequest,
         context: grpc.aio.ServicerContext,
@@ -246,7 +234,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
         )
         return self._simulation_ack(True)
 
-    async def StepSimulation(  # noqa: N802
+    async def StepSimulation(
         self,
         request: pb2.StepRequest,
         context: grpc.aio.ServicerContext,
@@ -263,19 +251,17 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
         logger.info("%d steps requested by %s", request.steps, operator)
         return self._simulation_ack(True)
 
-    async def ListScenarios(  # noqa: N802
+    async def ListScenarios(
         self,
         request: pb2.Empty,
         context: grpc.aio.ServicerContext,
     ) -> pb2.ScenarioListMsg:
         return pb2.ScenarioListMsg(
-            scenarios=[
-                scenario_to_proto(definition) for definition in SCENARIOS.values()
-            ],
+            scenarios=[scenario_to_proto(definition) for definition in SCENARIOS.values()],
             current=self._runtime.simulation_status().scenario.value,
         )
 
-    async def LoadScenario(  # noqa: N802
+    async def LoadScenario(
         self,
         request: pb2.ScenarioRequest,
         context: grpc.aio.ServicerContext,
@@ -292,7 +278,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
         logger.warning("Scenario %s loaded by %s", request.name, operator)
         return self._simulation_ack(True)
 
-    async def InjectFault(  # noqa: N802
+    async def InjectFault(
         self,
         request: pb2.FaultRequest,
         context: grpc.aio.ServicerContext,
@@ -321,7 +307,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
             faults=[fault_to_proto(fault, now_s)],
         )
 
-    async def ClearFault(  # noqa: N802
+    async def ClearFault(
         self,
         request: pb2.FaultClearRequest,
         context: grpc.aio.ServicerContext,
@@ -337,8 +323,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
         logger.info(
             "Faults cleared by %s: %s",
             _operator(request.operator_id),
-            ", ".join(f"{fault.label} ({fault.fault_id})" for fault in cleared)
-            or "none",
+            ", ".join(f"{fault.label} ({fault.fault_id})" for fault in cleared) or "none",
         )
         now_s = self._runtime.snapshot.simulation_time_s
         return pb2.FaultAck(
@@ -350,9 +335,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
 
 def create_server(runtime: PhysicsRuntime) -> grpc.aio.Server:
     """The PhysicsService on a gRPC server with observability and keepalive; not bound."""
-    server = grpc.aio.server(
-        interceptors=[ServerObservability()], options=list(SERVER_OPTIONS)
-    )
+    server = grpc.aio.server(interceptors=[ServerObservability()], options=list(SERVER_OPTIONS))
     pb2_grpc.add_PhysicsServiceServicer_to_server(PhysicsServicer(runtime), server)
     return server
 

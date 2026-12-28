@@ -63,9 +63,7 @@ def find_tool(name: str) -> str | None:
 def require_tool(name: str, purpose: str) -> str:
     resolved = find_tool(name)
     if resolved is None:
-        raise ToolNotFoundError(
-            f"{name!r} is not on PATH, and it is needed to {purpose}."
-        )
+        raise ToolNotFoundError(f"{name!r} is not on PATH, and it is needed to {purpose}.")
     return resolved
 
 
@@ -146,9 +144,7 @@ def run_piped(
     with contextlib.ExitStack() as files:
         source = files.enter_context(stdin.open("rb")) if stdin is not None else None
         sink = files.enter_context(stdout.open("wb")) if stdout is not None else None
-        completed = subprocess.run(
-            real_argv, cwd=cwd, check=False, stdin=source, stdout=sink
-        )
+        completed = subprocess.run(real_argv, cwd=cwd, check=False, stdin=source, stdout=sink)
     return CommandResult(argv=real_argv, returncode=completed.returncode)
 
 

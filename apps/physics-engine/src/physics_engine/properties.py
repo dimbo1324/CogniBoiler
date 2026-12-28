@@ -221,9 +221,7 @@ def isobar(pressure_pa: float) -> Isobar:
     saturation line instead of cutting across it.
     """
     log_p = math.log(max(pressure_pa, STEAM_PRESSURE_MIN_PA))
-    position = min(
-        (log_p - _LOG_PRESSURE_MIN) / _LOG_PRESSURE_STEP, STEAM_ISOBARS - 1.0
-    )
+    position = min((log_p - _LOG_PRESSURE_MIN) / _LOG_PRESSURE_STEP, STEAM_ISOBARS - 1.0)
     index = min(int(position), STEAM_ISOBARS - 2)
     weight = position - index
     lower, upper = _isobars()[index], _isobars()[index + 1]

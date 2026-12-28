@@ -55,9 +55,7 @@ AT_MS = 1_741_000_000_000
 
 
 def plc_transition(severity: Severity, *, active: bool) -> AlarmTransition:
-    rule = ConditionRule(
-        "water_level_m", "m", severity, Direction.LOW, 3.5, deadband=0.05
-    )
+    rule = ConditionRule("water_level_m", "m", severity, Direction.LOW, 3.5, deadband=0.05)
     return AlarmTransition(AlarmCondition(rule, 3.1, AT_MS - 2_000), active, AT_MS)
 
 
@@ -194,9 +192,7 @@ class TestPlcToAlertManager:
         report = parse_condition(topic, alarm_payload(transition))
         rule = transition.condition.rule
         assert topic == (
-            TOPIC_ALERT_CRITICAL
-            if severity is Severity.CRITICAL
-            else TOPIC_ALERT_WARNING
+            TOPIC_ALERT_CRITICAL if severity is Severity.CRITICAL else TOPIC_ALERT_WARNING
         )
         assert report.key == rule.key
         assert report.active is active

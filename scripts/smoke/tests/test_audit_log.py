@@ -134,15 +134,14 @@ class JudgeTest(unittest.TestCase):
         self.assertIn("does not exist", outcomes[0].detail)
 
     def test_a_transcript_cut_short_fails_every_check(self) -> None:
-        cut = INTACT.split("@check owner UPDATE")[0]
+        cut = INTACT.split("@check owner UPDATE", maxsplit=1)[0]
         self.assertFalse(any(outcome.passed for outcome in judge(ROLE, cut)))
 
     def test_a_trigger_refusal_does_not_count_as_a_grant_refusal(self) -> None:
         # The trigger raises the same SQLSTATE (insufficient_privilege); only the
         # grant's message proves the gateway lacks the privilege itself.
         trigger_only = INTACT.replace(
-            "@check cogniboiler_gateway TRUNCATE\n"
-            "ERROR:  permission denied for table audit_log",
+            "@check cogniboiler_gateway TRUNCATE\nERROR:  permission denied for table audit_log",
             "@check cogniboiler_gateway TRUNCATE\n"
             "ERROR:  audit_log is append-only: TRUNCATE refused",
         )
@@ -155,9 +154,7 @@ class FakePsql:
         self.returncode = returncode
         self.script = ""
 
-    def __call__(
-        self, argv: list[str], cwd: Path, *, stdin: Path, stdout: Path
-    ) -> CommandResult:
+    def __call__(self, argv: list[str], cwd: Path, *, stdin: Path, stdout: Path) -> CommandResult:
         self.script = stdin.read_text(encoding="utf-8")
         if self.returncode != NOT_FOUND:
             stdout.write_text(self.transcript, encoding="utf-8")
@@ -167,17 +164,17 @@ class FakePsql:
 class CheckTest(unittest.TestCase):
     def test_the_script_is_fed_to_psql_and_its_transcript_judged(self) -> None:
         fake = FakePsql(INTACT)
-        outcomes = check_append_only(CONFIG, Path("."), run=fake)
+        outcomes = check_append_only(CONFIG, Path(), run=fake)
         self.assertIn(f"SET LOCAL ROLE {ROLE};", fake.script)
         self.assertTrue(all(outcome.passed for outcome in outcomes))
 
     def test_without_docker_every_check_fails(self) -> None:
-        outcomes = check_append_only(CONFIG, Path("."), run=FakePsql("", NOT_FOUND))
+        outcomes = check_append_only(CONFIG, Path(), run=FakePsql("", NOT_FOUND))
         self.assertFalse(any(outcome.passed for outcome in outcomes))
         self.assertIn("docker", outcomes[0].detail)
 
     def test_a_failing_psql_without_a_transcript_fails_every_check(self) -> None:
-        outcomes = check_append_only(CONFIG, Path("."), run=FakePsql("", 1))
+        outcomes = check_append_only(CONFIG, Path(), run=FakePsql("", 1))
         self.assertFalse(any(outcome.passed for outcome in outcomes))
         self.assertIn("exited 1", outcomes[0].detail)
 
@@ -188,9 +185,7 @@ class SmokeMainTest(unittest.TestCase):
             mock.patch.object(smoke, "load_env", return_value={}),
             mock.patch.object(smoke, "run_checks", return_value=smoke.Report()),
             mock.patch.object(smoke, "check_dashboards", return_value=[]),
-            mock.patch.object(
-                smoke, "check_append_only", return_value=outcomes
-            ) as checked,
+            mock.patch.object(smoke, "check_append_only", return_value=outcomes) as checked,
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()),
         ):

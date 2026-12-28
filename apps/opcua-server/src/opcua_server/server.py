@@ -69,7 +69,8 @@ def endpoint_url(host: str, port: int) -> str:
     return f"opc.tcp://{host}:{port}{ENDPOINT_PATH}"
 
 
-DEFAULT_ENDPOINT: str = endpoint_url("0.0.0.0", DEFAULT_PORT)
+DEFAULT_HOST: str = "127.0.0.1"
+DEFAULT_ENDPOINT: str = endpoint_url(DEFAULT_HOST, DEFAULT_PORT)
 EU_PROPERTY_OFFSET = 100_000
 
 # Limits well below asyncua's defaults (100 MiB messages, 1000 connections, sessions
@@ -112,16 +113,12 @@ def _coerce(kind: ValueKind, value: InitialValue) -> InitialValue:
     if kind is ValueKind.INT64:
         return int(value)  # type: ignore[arg-type]
     if kind is ValueKind.STRING_ARRAY:
-        return (
-            [str(item) for item in value] if isinstance(value, list) else [str(value)]
-        )
+        return [str(item) for item in value] if isinstance(value, list) else [str(value)]
     return str(value)
 
 
 def _localized(text: str) -> ua.DataValue:
-    return ua.DataValue(
-        ua.Variant(ua.LocalizedText(text), ua.VariantType.LocalizedText)
-    )
+    return ua.DataValue(ua.Variant(ua.LocalizedText(text), ua.VariantType.LocalizedText))
 
 
 class CogniBoilerOPCServer:
@@ -157,9 +154,7 @@ class CogniBoilerOPCServer:
         await self._server.init()
         self._server.set_endpoint(self._endpoint)
         self._server.set_server_name("CogniBoiler Digital Twin")
-        self._server.set_identity_tokens(
-            [ua.AnonymousIdentityToken, ua.UserNameIdentityToken]
-        )
+        self._server.set_identity_tokens([ua.AnonymousIdentityToken, ua.UserNameIdentityToken])
         install_identity(self._server, self._gateway)
         await secure(self._server, self._certificate)
         self._apply_limits()
@@ -224,24 +219,16 @@ class CogniBoilerOPCServer:
 
     # ─── Address space ────────────────────────────────────────────────────────
 
-    async def _create_variable(
-        self, parent: Node, descriptor: VariableDescriptor
-    ) -> Node:
+    async def _create_variable(self, parent: Node, descriptor: VariableDescriptor) -> Node:
         """A read-only variable with display name, description and engineering units."""
         variant_type = _VARIANT_TYPES[descriptor.kind]
         node = await parent.add_variable_with_id(
             node_id(descriptor.node_id, self._ns),
             ua.QualifiedName(descriptor.browse_name, self._ns),
-            ua.Variant(
-                _coerce(descriptor.kind, descriptor.initial_value), variant_type
-            ),
+            ua.Variant(_coerce(descriptor.kind, descriptor.initial_value), variant_type),
         )
-        await node.write_attribute(
-            AttributeIds.DisplayName, _localized(descriptor.display_name)
-        )
-        await node.write_attribute(
-            AttributeIds.Description, _localized(descriptor.description)
-        )
+        await node.write_attribute(AttributeIds.DisplayName, _localized(descriptor.display_name))
+        await node.write_attribute(AttributeIds.Description, _localized(descriptor.description))
         units = engineering_units(descriptor.unit)
         if units is not None:
             await node.add_property_with_id(
@@ -262,11 +249,7 @@ class CogniBoilerOPCServer:
                 NODEID_METHOD_SET_LOAD_DEMAND,
                 "SetLoadDemand",
                 handlers.set_load_demand,
-                [
-                    argument(
-                        "LoadW", ua.VariantType.Double, "Electrical load target [W]."
-                    )
-                ],
+                [argument("LoadW", ua.VariantType.Double, "Electrical load target [W].")],
             ),
             (
                 plc,
@@ -289,9 +272,7 @@ class CogniBoilerOPCServer:
                 handlers.apply_valve_command,
                 [
                     argument("FuelValve", ua.VariantType.Double, "Opening [0..1]."),
-                    argument(
-                        "FeedwaterValve", ua.VariantType.Double, "Opening [0..1]."
-                    ),
+                    argument("FeedwaterValve", ua.VariantType.Double, "Opening [0..1]."),
                     argument("SteamValve", ua.VariantType.Double, "Opening [0..1]."),
                 ],
             ),
@@ -373,9 +354,7 @@ class CogniBoilerOPCServer:
     ) -> None:
         now = datetime.now(UTC)
         source = (
-            datetime.fromtimestamp(source_timestamp_ms / 1000, UTC)
-            if source_timestamp_ms
-            else now
+            datetime.fromtimestamp(source_timestamp_ms / 1000, UTC) if source_timestamp_ms else now
         )
         try:
             coerced = _coerce(descriptor.kind, value)

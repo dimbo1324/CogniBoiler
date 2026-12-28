@@ -87,9 +87,7 @@ class TestStepping:
         with pytest.raises(RuntimeCommandError, match="outside"):
             await paused.step(steps)
 
-    async def test_a_running_simulation_cannot_be_stepped(
-        self, paused: PhysicsRuntime
-    ) -> None:
+    async def test_a_running_simulation_cannot_be_stepped(self, paused: PhysicsRuntime) -> None:
         await paused.resume()
         with pytest.raises(RuntimeCommandError, match="pause the simulation"):
             await paused.step(1)
@@ -196,9 +194,7 @@ class TestCancellation:
 
 
 class TestSpeed:
-    async def test_the_speed_sets_the_wall_time_per_step(
-        self, paused: PhysicsRuntime
-    ) -> None:
+    async def test_the_speed_sets_the_wall_time_per_step(self, paused: PhysicsRuntime) -> None:
         status = await paused.set_speed(10.0)
         assert status.speed_factor == 10.0
         assert paused.wall_step_s == pytest.approx(0.1)
@@ -224,9 +220,7 @@ class TestSpeed:
 
 
 class TestScenariosAndFaults:
-    async def test_loading_a_scenario_starts_a_new_run(
-        self, paused: PhysicsRuntime
-    ) -> None:
+    async def test_loading_a_scenario_starts_a_new_run(self, paused: PhysicsRuntime) -> None:
         before = paused.simulation_status()
         status = await paused.load_scenario(ScenarioName.PART_LOAD)
         assert status.scenario is ScenarioName.PART_LOAD
@@ -237,9 +231,7 @@ class TestScenariosAndFaults:
         with pytest.raises(ScenarioError, match="unknown scenario"):
             await paused.load_scenario("lunar_eclipse")
 
-    async def test_faults_are_published_with_the_plant(
-        self, paused: PhysicsRuntime
-    ) -> None:
+    async def test_faults_are_published_with_the_plant(self, paused: PhysicsRuntime) -> None:
         leak = await paused.inject_fault(FaultSpec(FaultKind.STEAM_LEAK, severity=0.1))
         drift = await paused.inject_fault(
             FaultSpec(FaultKind.SENSOR_DRIFT, "drum_level", severity=0.05)
@@ -249,20 +241,14 @@ class TestScenariosAndFaults:
             drift.fault_id,
         }
         assert (await paused.clear_fault(leak.fault_id)).label == "steam_leak"
-        assert [f.label for f in await paused.clear_faults()] == [
-            "sensor_drift:drum_level"
-        ]
+        assert [f.label for f in await paused.clear_faults()] == ["sensor_drift:drum_level"]
         assert paused.snapshot.faults == ()
         with pytest.raises(FaultError):
             await paused.clear_fault(leak.fault_id)
 
-    async def test_the_runtime_validates_valves_again(
-        self, paused: PhysicsRuntime
-    ) -> None:
+    async def test_the_runtime_validates_valves_again(self, paused: PhysicsRuntime) -> None:
         with pytest.raises(ValueError, match="feedwater_valve"):
-            await paused.apply_command(
-                fuel_valve=0.5, feedwater_valve=1.2, steam_valve=0.5
-            )
+            await paused.apply_command(fuel_valve=0.5, feedwater_valve=1.2, steam_valve=0.5)
         with pytest.raises(ValueError, match="spray_valve"):
             await paused.apply_command(
                 fuel_valve=0.5, feedwater_valve=0.5, steam_valve=0.5, spray_valve=-0.1
@@ -373,19 +359,13 @@ async def service(
 
 
 class TestPhysicsService:
-    async def test_simulation_control_over_grpc(
-        self, service: pb2_grpc.PhysicsServiceStub
-    ) -> None:
+    async def test_simulation_control_over_grpc(self, service: pb2_grpc.PhysicsServiceStub) -> None:
         status = await service.GetSimulationStatus(pb2.Empty())
         assert status.run_state == pb2.SimulationRunState.SIMULATION_PAUSED
-        stepped = await service.StepSimulation(
-            pb2.StepRequest(steps=2, operator_id="e")
-        )
+        stepped = await service.StepSimulation(pb2.StepRequest(steps=2, operator_id="e"))
         assert stepped.accepted
         assert stepped.status.step_count == status.step_count + 2
-        faster = await service.SetSimulationSpeed(
-            pb2.SimulationSpeedRequest(speed_factor=5.0)
-        )
+        faster = await service.SetSimulationSpeed(pb2.SimulationSpeedRequest(speed_factor=5.0))
         assert faster.accepted and faster.status.speed_factor == 5.0
         resumed = await service.ResumeSimulation(pb2.SimulationControlRequest())
         assert resumed.status.run_state == pb2.SimulationRunState.SIMULATION_RUNNING
@@ -400,9 +380,7 @@ class TestPhysicsService:
     async def test_refused_requests_carry_their_reason(
         self, service: pb2_grpc.PhysicsServiceStub
     ) -> None:
-        speed = await service.SetSimulationSpeed(
-            pb2.SimulationSpeedRequest(speed_factor=500.0)
-        )
+        speed = await service.SetSimulationSpeed(pb2.SimulationSpeedRequest(speed_factor=500.0))
         assert not speed.accepted and "speed factor" in speed.reason
         scenario = await service.LoadScenario(pb2.ScenarioRequest(name="moon"))
         assert not scenario.accepted and "unknown scenario" in scenario.reason
@@ -416,9 +394,7 @@ class TestPhysicsService:
     ) -> None:
         listed = await service.ListScenarios(pb2.Empty())
         assert listed.current == "steady_state"
-        assert {item.name for item in listed.scenarios} == {
-            s.value for s in ScenarioName
-        }
+        assert {item.name for item in listed.scenarios} == {s.value for s in ScenarioName}
         loaded = await service.LoadScenario(pb2.ScenarioRequest(name="hot_start"))
         assert loaded.accepted and loaded.status.scenario == "hot_start"
 
@@ -426,9 +402,7 @@ class TestPhysicsService:
         self, service: pb2_grpc.PhysicsServiceStub
     ) -> None:
         injected = await service.InjectFault(
-            pb2.FaultRequest(
-                kind=pb2.FaultKind.FAULT_VALVE_STUCK, target="spray", operator_id="e"
-            )
+            pb2.FaultRequest(kind=pb2.FaultKind.FAULT_VALVE_STUCK, target="spray", operator_id="e")
         )
         assert injected.accepted
         fault = injected.faults[0]
@@ -438,9 +412,7 @@ class TestPhysicsService:
         )
         state = await service.GetSystemState(pb2.Empty())
         assert [f.label for f in state.active_faults] == ["valve_stuck:spray"]
-        cleared = await service.ClearFault(
-            pb2.FaultClearRequest(fault_id=fault.fault_id)
-        )
+        cleared = await service.ClearFault(pb2.FaultClearRequest(fault_id=fault.fault_id))
         assert cleared.accepted and cleared.faults[0].fault_id == fault.fault_id
         again = await service.ClearFault(pb2.FaultClearRequest(fault_id=fault.fault_id))
         assert not again.accepted and "not active" in again.reason
@@ -497,9 +469,9 @@ async def health_of(task: asyncio.Task[None], port: int) -> pb2.HealthStatus | N
         while not task.done():
             try:
                 async with grpc.aio.insecure_channel(f"127.0.0.1:{port}") as channel:
-                    health: pb2.HealthStatus = await pb2_grpc.PhysicsServiceStub(
-                        channel
-                    ).Health(pb2.Empty(), timeout=1.0)
+                    health: pb2.HealthStatus = await pb2_grpc.PhysicsServiceStub(channel).Health(
+                        pb2.Empty(), timeout=1.0
+                    )
                 return health
             except grpc.aio.AioRpcError:
                 await asyncio.sleep(0.05)

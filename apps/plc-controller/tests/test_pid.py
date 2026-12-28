@@ -42,9 +42,7 @@ class TestPID:
     Verify single PID controller correctness.
     """
 
-    def test_proportional_output_matches_kp_times_error(
-        self, simple_pid: PIDController
-    ) -> None:
+    def test_proportional_output_matches_kp_times_error(self, simple_pid: PIDController) -> None:
         """
         With ki=kd=0, output must equal Kp × error.
 
@@ -73,22 +71,16 @@ class TestPID:
             f"Output below min: {output:.3f} < {simple_pid.params.output_min}"
         )
 
-    def test_integral_eliminates_steady_state_error(
-        self, integrating_pid: PIDController
-    ) -> None:
+    def test_integral_eliminates_steady_state_error(self, integrating_pid: PIDController) -> None:
         """
         With ki > 0, repeated steps at fixed error must drive output up.
 
         Physics: integral accumulates -> output grows until error = 0.
         """
-        outputs = [
-            integrating_pid.step(setpoint=5.0, measurement=4.0, dt=1.0)
-            for _ in range(20)
-        ]
+        outputs = [integrating_pid.step(setpoint=5.0, measurement=4.0, dt=1.0) for _ in range(20)]
         # Output must increase over time due to integral action
         assert outputs[-1] > outputs[0], (
-            f"Integral did not accumulate: "
-            f"first={outputs[0]:.3f}, last={outputs[-1]:.3f}"
+            f"Integral did not accumulate: first={outputs[0]:.3f}, last={outputs[-1]:.3f}"
         )
 
     def test_anti_windup_prevents_integrator_overflow(self) -> None:
@@ -115,9 +107,7 @@ class TestPID:
             f"Integrator wound up: integral={pid.state.integral:.1f}"
         )
 
-    def test_zero_error_gives_zero_proportional_output(
-        self, simple_pid: PIDController
-    ) -> None:
+    def test_zero_error_gives_zero_proportional_output(self, simple_pid: PIDController) -> None:
         """
         When setpoint equals measurement, proportional output must be zero.
         """

@@ -27,9 +27,7 @@ class ReportTest(unittest.TestCase):
             report.record("second", False, "HTTP 500")
             report.record("third", True, "fine")
         self.assertTrue(report.failed)
-        self.assertEqual(
-            [name for name, _ in report.rows], ["first", "second", "third"]
-        )
+        self.assertEqual([name for name, _ in report.rows], ["first", "second", "third"])
         self.assertIn("HTTP 500", report.rows[1][1])
 
 

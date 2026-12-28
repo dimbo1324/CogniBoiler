@@ -52,9 +52,7 @@ MAX_COMMAND_STREAMS: int = 8
 
 def command_stream_interval(requested_s: float) -> float:
     """The interval a finite request gets, kept between a tenth and a minute."""
-    return min(
-        max(requested_s, MIN_COMMAND_STREAM_INTERVAL_S), MAX_COMMAND_STREAM_INTERVAL_S
-    )
+    return min(max(requested_s, MIN_COMMAND_STREAM_INTERVAL_S), MAX_COMMAND_STREAM_INTERVAL_S)
 
 
 def _ack(result: ValidationResult) -> pb2.CommandAck:
@@ -72,7 +70,7 @@ class PLCServicer(pb2_grpc.PLCServiceServicer):  # type: ignore[misc]
         self._svc = service or PLCService()
         self._command_streams = 0
 
-    async def Health(  # noqa: N802
+    async def Health(
         self,
         request: pb2.Empty,
         context: grpc.aio.ServicerContext,
@@ -85,7 +83,7 @@ class PLCServicer(pb2_grpc.PLCServiceServicer):  # type: ignore[misc]
             uptime_seconds=self._svc.uptime_seconds,
         )
 
-    async def SendCommand(  # noqa: N802
+    async def SendCommand(
         self,
         request: pb2.ControlCommandMsg,
         context: grpc.aio.ServicerContext,
@@ -110,14 +108,14 @@ class PLCServicer(pb2_grpc.PLCServiceServicer):  # type: ignore[misc]
         )
         return _ack(result)
 
-    async def GetSetpoints(  # noqa: N802
+    async def GetSetpoints(
         self,
         request: pb2.Empty,
         context: grpc.aio.ServicerContext,
     ) -> pb2.SetpointsMsg:
         return setpoints_msg(self._svc.get_setpoints())
 
-    async def UpdateSetpoints(  # noqa: N802
+    async def UpdateSetpoints(
         self,
         request: pb2.SetpointsMsg,
         context: grpc.aio.ServicerContext,
@@ -130,7 +128,7 @@ class PLCServicer(pb2_grpc.PLCServiceServicer):  # type: ignore[misc]
         )
         return _ack(result)
 
-    async def SetLoadDemand(  # noqa: N802
+    async def SetLoadDemand(
         self,
         request: pb2.LoadDemandRequest,
         context: grpc.aio.ServicerContext,
@@ -144,7 +142,7 @@ class PLCServicer(pb2_grpc.PLCServiceServicer):  # type: ignore[misc]
         )
         return _ack(result)
 
-    async def SetControlMode(  # noqa: N802
+    async def SetControlMode(
         self,
         request: pb2.ControlModeRequest,
         context: grpc.aio.ServicerContext,
@@ -154,14 +152,14 @@ class PLCServicer(pb2_grpc.PLCServiceServicer):  # type: ignore[misc]
             return _ack(ValidationResult(False, f"unknown control mode {request.mode}"))
         return _ack(await self._svc.set_mode(mode, request.operator_id))
 
-    async def GetControlStatus(  # noqa: N802
+    async def GetControlStatus(
         self,
         request: pb2.Empty,
         context: grpc.aio.ServicerContext,
     ) -> pb2.PLCStatusMsg:
         return await self._svc.get_control_status()
 
-    async def ResetEmergencyStop(  # noqa: N802
+    async def ResetEmergencyStop(
         self,
         request: pb2.ResetRequest,
         context: grpc.aio.ServicerContext,
@@ -169,7 +167,7 @@ class PLCServicer(pb2_grpc.PLCServiceServicer):  # type: ignore[misc]
         result = await self._svc.reset_emergency_stop(request.operator_id)
         return _ack(result)
 
-    async def StreamCommands(  # noqa: N802
+    async def StreamCommands(
         self,
         request: pb2.StreamRequest,
         context: grpc.aio.ServicerContext,

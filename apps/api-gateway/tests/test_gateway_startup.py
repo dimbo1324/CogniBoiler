@@ -120,9 +120,7 @@ class TestSeeding:
         async with seeded_database() as db:
             engineer = await db.scalar(select(User).where(User.username == "engineer"))
             assert engineer is not None
-            assignment = await db.scalar(
-                select(UserRole).where(UserRole.user_id == engineer.id)
-            )
+            assignment = await db.scalar(select(UserRole).where(UserRole.user_id == engineer.id))
             await db.delete(assignment)
             await db.commit()
         with caplog.at_level(logging.WARNING, logger="api_gateway.db_init"):
@@ -139,9 +137,7 @@ class TestSeeding:
             viewer_role = await db.scalar(select(Role).where(Role.name == "viewer"))
             assert engineer is not None and viewer_role is not None
             await db.execute(delete(UserRole).where(UserRole.user_id == engineer.id))
-            db.add(
-                UserRole(user_id=engineer.id, role_id=viewer_role.id, granted_at_ms=1)
-            )
+            db.add(UserRole(user_id=engineer.id, role_id=viewer_role.id, granted_at_ms=1))
             await db.commit()
         await db_init.seed_roles_and_demo_users()
         assert (await roles_by_user(seeded_database))["engineer"] == "viewer"
@@ -196,12 +192,8 @@ class TestLifespan:
 
         monkeypatch.setattr(main, "PhysicsGatewayClient", keep("physics", Closing()))
         monkeypatch.setattr(main, "PLCGatewayClient", keep("plc", FakePLCClient()))
-        monkeypatch.setattr(
-            main, "AlarmGatewayClient", keep("alarm", FakeAlarmClient())
-        )
-        monkeypatch.setattr(
-            main, "HistorianQueryClient", keep("historian", ClosingHistorian())
-        )
+        monkeypatch.setattr(main, "AlarmGatewayClient", keep("alarm", FakeAlarmClient()))
+        monkeypatch.setattr(main, "HistorianQueryClient", keep("historian", ClosingHistorian()))
         monkeypatch.setattr(main, "run_telemetry", telemetry)
         monkeypatch.setattr(main, "run_plc_status", plc_status)
         monkeypatch.setattr(main, "run_mqtt_events", mqtt_events)
@@ -217,9 +209,7 @@ class TestLifespan:
         assert sorted(cancelled) == ["mqtt", "plc", "telemetry"]
         assert closed == ["physics", "historian"]
 
-    async def test_auto_init_seeds_before_serving(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_auto_init_seeds_before_serving(self, monkeypatch: pytest.MonkeyPatch) -> None:
         seeded: list[bool] = []
 
         async def seed() -> None:
@@ -228,16 +218,10 @@ class TestLifespan:
         async def idle(*_: Any) -> None:
             await asyncio.Event().wait()
 
-        monkeypatch.setattr(
-            main, "PhysicsGatewayClient", lambda config: FakePhysicsClient()
-        )
+        monkeypatch.setattr(main, "PhysicsGatewayClient", lambda config: FakePhysicsClient())
         monkeypatch.setattr(main, "PLCGatewayClient", lambda config: FakePLCClient())
-        monkeypatch.setattr(
-            main, "AlarmGatewayClient", lambda config: FakeAlarmClient()
-        )
-        monkeypatch.setattr(
-            main, "HistorianQueryClient", lambda config: FakeHistorianClient()
-        )
+        monkeypatch.setattr(main, "AlarmGatewayClient", lambda config: FakeAlarmClient())
+        monkeypatch.setattr(main, "HistorianQueryClient", lambda config: FakeHistorianClient())
         for name in ("run_telemetry", "run_plc_status", "run_mqtt_events"):
             monkeypatch.setattr(main, name, idle)
         monkeypatch.setattr(main, "seed_roles_and_demo_users", seed)
@@ -302,9 +286,7 @@ class TestLauncher:
         assert options["forwarded_allow_ips"] == "127.0.0.1"
         assert options["proxy_headers"] is True
 
-    def test_websocket_frames_and_queues_are_bounded(
-        self, launched: list[dict[str, Any]]
-    ) -> None:
+    def test_websocket_frames_and_queues_are_bounded(self, launched: list[dict[str, Any]]) -> None:
         launcher.main([])
         (options,) = launched
         assert options["ws_max_size"] <= 64 * 1024

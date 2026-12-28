@@ -11,9 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 
-def compose_argv(
-    config: Mapping[str, Any], *args: str, profile: str | None = None
-) -> list[str]:
+def compose_argv(config: Mapping[str, Any], *args: str, profile: str | None = None) -> list[str]:
     """``docker compose --project-name … --file … [--profile …] <args>``."""
     argv = [
         "docker",

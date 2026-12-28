@@ -22,9 +22,7 @@ class FakeClient:
         self._fail_on = fail_on_publish
         self._attempts = 0
 
-    async def publish(
-        self, topic: str, payload: bytes, *, qos: int, retain: bool
-    ) -> None:
+    async def publish(self, topic: str, payload: bytes, *, qos: int, retain: bool) -> None:
         self._attempts += 1
         if self._fail_on is not None and self._attempts == self._fail_on:
             raise OSError("connection lost while publishing")
@@ -56,9 +54,7 @@ class Broker:
 
 
 def publisher_for(broker: Broker, **options: object) -> QueuedMqttPublisher[FakeClient]:
-    session: MqttSession[FakeClient] = MqttSession(
-        broker.open, name="test", reconnect_delay_s=0.0
-    )
+    session: MqttSession[FakeClient] = MqttSession(broker.open, name="test", reconnect_delay_s=0.0)
     return QueuedMqttPublisher(session, name="test publisher", **options)  # type: ignore[arg-type]
 
 
@@ -244,9 +240,7 @@ class TestPeriodicMessage:
             nonlocal calls
             calls += 1
 
-        publisher = publisher_for(
-            Broker(), periodic=snapshot, periodic_interval_s=0.001
-        )
+        publisher = publisher_for(Broker(), periodic=snapshot, periodic_interval_s=0.001)
         publisher.start()
         await until(lambda: calls >= 3)
         await publisher.aclose()

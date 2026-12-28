@@ -18,23 +18,18 @@ def _run(*argv: str) -> mock.Mock:
 
 
 def _argvs(run_steps: mock.Mock) -> list[list[str]]:
-    selected = [list(step["argv"]) for step in run_steps.call_args.args[0]]
-    return selected
+    return [list(step["argv"]) for step in run_steps.call_args.args[0]]
 
 
 class FormatCodeTest(unittest.TestCase):
     def test_a_default_run_rewrites_the_files(self) -> None:
         argvs = _argvs(_run())
         self.assertIn("--fix", argvs[0])
-        self.assertTrue(
-            any("format" in argv and "--check" not in argv for argv in argvs)
-        )
+        self.assertTrue(any("format" in argv and "--check" not in argv for argv in argvs))
 
     def test_check_rewrites_nothing(self) -> None:
         run_steps = _run("--check")
-        self.assertEqual(
-            run_steps.call_args.kwargs["title"], "format-code (check only)"
-        )
+        self.assertEqual(run_steps.call_args.kwargs["title"], "format-code (check only)")
         argvs = _argvs(run_steps)
         self.assertTrue(argvs)
         for argv in argvs:

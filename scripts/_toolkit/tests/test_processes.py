@@ -61,9 +61,7 @@ class InPackageTest(unittest.TestCase):
 
 class CaptureTest(unittest.TestCase):
     def test_a_missing_tool_reports_not_found_rather_than_raising(self) -> None:
-        code, out, err = processes.capture_bytes(
-            ["cogniboiler-no-such-tool-xyz"], _HERE
-        )
+        code, out, err = processes.capture_bytes(["cogniboiler-no-such-tool-xyz"], _HERE)
         self.assertEqual(code, processes.NOT_FOUND)
         self.assertEqual((out, err), (b"", b""))
 
@@ -111,9 +109,7 @@ class RunPipedTest(unittest.TestCase):
 
     def test_a_failing_command_reports_its_exit_code(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()):
-            result = processes.run_piped(
-                [sys.executable, "-c", "raise SystemExit(3)"], _HERE
-            )
+            result = processes.run_piped([sys.executable, "-c", "raise SystemExit(3)"], _HERE)
         self.assertEqual(result.returncode, 3)
 
     def test_a_missing_tool_is_not_found_and_writes_nothing(self) -> None:
@@ -123,9 +119,7 @@ class RunPipedTest(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()),
                 contextlib.redirect_stderr(io.StringIO()),
             ):
-                result = processes.run_piped(
-                    ["cogniboiler-no-such-tool-xyz"], _HERE, stdout=sink
-                )
+                result = processes.run_piped(["cogniboiler-no-such-tool-xyz"], _HERE, stdout=sink)
             self.assertEqual(result.returncode, processes.NOT_FOUND)
             self.assertFalse(sink.exists())
 

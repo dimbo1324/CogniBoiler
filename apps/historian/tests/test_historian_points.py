@@ -45,9 +45,7 @@ def plant_status(**overrides: Any) -> pb.PlantStatusMsg:
     values: dict[str, Any] = {
         "emissions": pb.EmissionsMsg(co2_kg_s=35.0, nox_ppmv=45.0),
         "condenser": pb.CondenserMsg(backpressure_pa=7000.0, loading=0.9),
-        "health": pb.EquipmentHealthMsg(
-            overall_health_pct=97.5, maintenance_alarm=True
-        ),
+        "health": pb.EquipmentHealthMsg(overall_health_pct=97.5, maintenance_alarm=True),
         "actuators": pb.ActuatorStateMsg(fuel_valve_command=0.6),
         "performance": pb.PerformanceMsg(net_efficiency=0.4),
         "simulation": pb.SimulationStatusMsg(
@@ -94,9 +92,7 @@ class TestPlantPoint:
     def test_a_paused_run_without_a_scenario(self) -> None:
         point = points.build_plant_point(
             plant_status(
-                simulation=pb.SimulationStatusMsg(
-                    run_state=pb.SimulationRunState.SIMULATION_PAUSED
-                )
+                simulation=pb.SimulationStatusMsg(run_state=pb.SimulationRunState.SIMULATION_PAUSED)
             )
         )
         assert tags(point) == {}
@@ -128,9 +124,7 @@ class TestTelemetryTime:
         # file in 1970, outside retention) is replaced by the receive time.
         monkeypatch.setattr(writer, "now_ms", lambda: TS_MS)
         boiler = writer.build_boiler_point(pb.BoilerStateMsg(timestamp_ms=timestamp_ms))
-        turbine = writer.build_turbine_point(
-            pb.TurbineStateMsg(timestamp_ms=timestamp_ms)
-        )
+        turbine = writer.build_turbine_point(pb.TurbineStateMsg(timestamp_ms=timestamp_ms))
         assert line(boiler).endswith(f" {TS_MS * 1_000_000}")
         assert line(turbine).endswith(f" {TS_MS * 1_000_000}")
 
@@ -254,22 +248,16 @@ class TestAlarmAndPlcPoints:
             alarm_change(transition={"at_ms": True}),
         ],
     )
-    def test_an_incomplete_alarm_change_is_dropped(
-        self, payload: dict[str, Any]
-    ) -> None:
+    def test_an_incomplete_alarm_change_is_dropped(self, payload: dict[str, Any]) -> None:
         assert points.build_alarm_change_point(payload) is None
 
     @pytest.mark.parametrize("at_ms", [-1, 0, 5, 10**16, 10**400], ids=str)
-    def test_an_alarm_change_at_an_implausible_time_is_dropped(
-        self, at_ms: int
-    ) -> None:
+    def test_an_alarm_change_at_an_implausible_time_is_dropped(self, at_ms: int) -> None:
         payload = alarm_change(transition={"at_ms": at_ms, "to_state": "CLEARED"})
         assert points.build_alarm_change_point(payload) is None
 
     @pytest.mark.parametrize("timestamp_ms", [-1, 0, 5, 10**16], ids=str)
-    def test_a_plc_event_at_an_implausible_time_is_dropped(
-        self, timestamp_ms: int
-    ) -> None:
+    def test_a_plc_event_at_an_implausible_time_is_dropped(self, timestamp_ms: int) -> None:
         payload = {"kind": "trip", "timestamp_ms": timestamp_ms}
         assert points.build_plc_event_point(payload) is None
 
@@ -334,12 +322,8 @@ class TestAlarmAndPlcPoints:
 
 
 class TestAvailabilityAndStats:
-    @pytest.mark.parametrize(
-        ("payload", "online"), [(b"online", 1.0), (b" OFFLINE\n", 0.0)]
-    )
-    def test_the_retained_status_of_a_service(
-        self, payload: bytes, online: float
-    ) -> None:
+    @pytest.mark.parametrize(("payload", "online"), [(b"online", 1.0), (b" OFFLINE\n", 0.0)])
+    def test_the_retained_status_of_a_service(self, payload: bytes, online: float) -> None:
         point = points.build_availability_point("physics-engine", payload)
         assert point is not None
         assert tags(point) == {"service": "physics-engine"}
@@ -404,9 +388,7 @@ def influx(monkeypatch: pytest.MonkeyPatch) -> FakeInfluxClient:
 
 
 class TestWriter:
-    def test_points_are_written_to_the_bucket_and_counted(
-        self, influx: FakeInfluxClient
-    ) -> None:
+    def test_points_are_written_to_the_bucket_and_counted(self, influx: FakeInfluxClient) -> None:
         store = InfluxWriter("http://influx:8086", "t", "org", "sensors")
         assert store.write_point(new_point("a")) == 1
         assert store.write_points([new_point("b"), new_point("c")]) == 2
@@ -450,9 +432,7 @@ class TestWriter:
         levels = [r.levelno for r in caplog.records]
         assert levels.count(logging.WARNING) == 1
         assert levels.count(logging.DEBUG) == 2
-        recoveries = [
-            r.getMessage() for r in caplog.records if r.levelno == logging.INFO
-        ]
+        recoveries = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
         assert recoveries == ["InfluxDB writes succeed again (4 points lost)"]
 
     def test_a_second_outage_warns_again(

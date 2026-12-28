@@ -69,9 +69,7 @@ async def rig(
     )
     await runtime.start()
     physics_server = grpc.aio.server()
-    pb2_grpc.add_PhysicsServiceServicer_to_server(
-        PhysicsServicer(runtime), physics_server
-    )
+    pb2_grpc.add_PhysicsServiceServicer_to_server(PhysicsServicer(runtime), physics_server)
     physics_port = physics_server.add_insecure_port("127.0.0.1:0")
     await physics_server.start()
     target = f"127.0.0.1:{physics_port}"
@@ -132,9 +130,7 @@ class LatePlant:
 class DirectLoop:
     """The deterministic plant and the PLC logic in one process, without any server."""
 
-    def __init__(
-        self, scenario: ScenarioName = ScenarioName.STEADY_STATE, delay: int = 0
-    ) -> None:
+    def __init__(self, scenario: ScenarioName = ScenarioName.STEADY_STATE, delay: int = 0) -> None:
         self.plant = PlantSimulator(scenario=scenario)
         self._link = LatePlant(self.plant, delay)
         self.plc = PLCService(

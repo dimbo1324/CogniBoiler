@@ -49,9 +49,7 @@ class JudgeTest(unittest.TestCase):
         return {"results": full | results}
 
     def test_answers_with_data_pass(self) -> None:
-        self.assertEqual(
-            judge(self.queries, self.answer(), True), (True, "3 queries answered")
-        )
+        self.assertEqual(judge(self.queries, self.answer(), True), (True, "3 queries answered"))
 
     def test_an_error_names_its_panel(self) -> None:
         body = self.answer(Q0={"error": "undefined\n identifier e", "status": 400})
@@ -79,9 +77,7 @@ class SmokeMainTest(unittest.TestCase):
             mock.patch.object(smoke, "load_env", return_value={}),
             mock.patch.object(smoke, "run_checks", return_value=smoke.Report()),
             mock.patch.object(smoke, "check_append_only", return_value=[]),
-            mock.patch.object(
-                smoke, "check_dashboards", return_value=outcomes
-            ) as checked,
+            mock.patch.object(smoke, "check_dashboards", return_value=outcomes) as checked,
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()),
         ):

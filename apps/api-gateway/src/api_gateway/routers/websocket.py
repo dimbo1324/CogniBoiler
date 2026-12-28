@@ -35,7 +35,7 @@ from cogniboiler_runtime import decode_json_object, now_ms
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from starlette.websockets import WebSocketState
 
-from api_gateway.audit import AuditActor, client_address, write_audit_entry
+from api_gateway.audit import client_address, write_audit_entry
 from api_gateway.auth.identity import (
     AuthenticationError,
     CurrentUser,
@@ -51,6 +51,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["websocket"])
 
+CLOSE_NORMAL = 1000
+CLOSE_INTERNAL_ERROR = 1011
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_BAD_REQUEST = 4400
 CLOSE_TRY_AGAIN_LATER = 1013
@@ -92,9 +94,7 @@ async def _audit_refusal(websocket: WebSocket, code: str, started: float) -> Non
 
 def _channels(value: object) -> set[Channel]:
     if not isinstance(value, list) or not value:
-        raise _CloseConnectionError(
-            CLOSE_BAD_REQUEST, "channels must be a non-empty list"
-        )
+        raise _CloseConnectionError(CLOSE_BAD_REQUEST, "channels must be a non-empty list")
     try:
         return {Channel(str(name)) for name in value}
     except ValueError as exc:
@@ -118,7 +118,7 @@ async def _receive_json(websocket: WebSocket) -> dict[str, Any]:
 
 def _log_close(username: str, code: int, reason: str, dropped_frames: int) -> None:
     WEBSOCKET_CLOSES.labels(str(code)).inc()
-    if code == 1000:
+    if code == CLOSE_NORMAL:
         return
     level = logging.WARNING if code == CLOSE_TRY_AGAIN_LATER else logging.INFO
     logger.log(
@@ -157,9 +157,7 @@ class _Connection:
                 self.hub.subscribe(self.subscriber, _channels(message.get("channels")))
                 self._reply({"type": "subscribed", "channels": self._subscribed()})
             elif kind == "unsubscribe":
-                self.hub.unsubscribe(
-                    self.subscriber, _channels(message.get("channels"))
-                )
+                self.hub.unsubscribe(self.subscriber, _channels(message.get("channels")))
                 self._reply({"type": "subscribed", "channels": self._subscribed()})
             elif kind == "auth":
                 await self._renew(message.get("access_token"))
@@ -179,9 +177,7 @@ class _Connection:
             frame = await self.subscriber.queue.get()
             await self.websocket.send_text(frame)
             if self.subscriber.overflowed and self.subscriber.queue.empty():
-                raise _CloseConnectionError(
-                    CLOSE_TRY_AGAIN_LATER, "client too slow; reload state"
-                )
+                raise _CloseConnectionError(CLOSE_TRY_AGAIN_LATER, "client too slow; reload state")
 
     async def guard(self) -> None:
         """Close on token expiry, a closed session or a blocked account."""
@@ -192,9 +188,7 @@ class _Connection:
             )
             await asyncio.sleep(wait_s)
             if self.subscriber.overflowed:
-                raise _CloseConnectionError(
-                    CLOSE_TRY_AGAIN_LATER, "client too slow; reload state"
-                )
+                raise _CloseConnectionError(CLOSE_TRY_AGAIN_LATER, "client too slow; reload state")
             if now_ms() >= self.user.token_expires_at_ms:
                 raise _CloseConnectionError(CLOSE_UNAUTHORIZED, "token expired")
             await self._revalidate()
@@ -211,14 +205,10 @@ class _Connection:
         except AuthenticationError as exc:
             raise _CloseConnectionError(CLOSE_UNAUTHORIZED, exc.code) from exc
         if renewed.id != self.user.id:
-            raise _CloseConnectionError(
-                CLOSE_UNAUTHORIZED, "token belongs to another user"
-            )
+            raise _CloseConnectionError(CLOSE_UNAUTHORIZED, "token belongs to another user")
         self.user = renewed
         self.token = str(token)
-        self._reply(
-            {"type": "renewed", "token_expires_at_ms": renewed.token_expires_at_ms}
-        )
+        self._reply({"type": "renewed", "token_expires_at_ms": renewed.token_expires_at_ms})
 
     def _subscribed(self) -> list[str]:
         return sorted(channel.value for channel in self.subscriber.channels)
@@ -227,26 +217,17 @@ class _Connection:
         self.subscriber.send_control(message)
 
 
-@router.websocket("/ws")
-async def realtime(websocket: WebSocket) -> None:
-    hub: RealtimeHub | None = getattr(websocket.app.state, "realtime_hub", None)
-    await websocket.accept()
-    if hub is None:
-        WEBSOCKET_CLOSES.labels(str(CLOSE_TRY_AGAIN_LATER)).inc()
-        await websocket.close(code=CLOSE_TRY_AGAIN_LATER, reason="realtime unavailable")
-        return
-
+async def _admit(websocket: WebSocket) -> tuple[CurrentUser, str] | None:
+    """The user the first frame authenticates, or None once the socket is refused."""
     started = time.perf_counter()
     try:
-        first = await asyncio.wait_for(
-            _receive_json(websocket), timeout=settings.ws_auth_timeout_s
-        )
+        first = await asyncio.wait_for(_receive_json(websocket), timeout=settings.ws_auth_timeout_s)
         if first.get("type") != "auth":
             raise AuthenticationError("auth.token_missing", "Authenticate first.")
         token = first.get("access_token")
-        user = await _authenticate(websocket, token)
+        return await _authenticate(websocket, token), str(token)
     except WebSocketDisconnect:
-        return
+        return None
     except (TimeoutError, AuthenticationError, _CloseConnectionError) as exc:
         if isinstance(exc, AuthenticationError):
             code = exc.code
@@ -258,18 +239,44 @@ async def realtime(websocket: WebSocket) -> None:
         WEBSOCKET_CLOSES.labels(str(CLOSE_UNAUTHORIZED)).inc()
         with suppress(RuntimeError, WebSocketDisconnect):
             await websocket.close(code=CLOSE_UNAUTHORIZED, reason=code)
+        return None
+
+
+def _outcome(done: set[asyncio.Task[None]], username: str) -> tuple[int, str]:
+    """The close code and reason of the tasks that ended a session."""
+    code, reason = CLOSE_NORMAL, ""
+    for task in done:
+        error = task.exception()
+        if isinstance(error, _CloseConnectionError):
+            code, reason = error.code, error.reason
+        elif error is not None and not isinstance(error, WebSocketDisconnect):
+            logger.error("WebSocket session of %s failed", username, exc_info=error)
+            code, reason = CLOSE_INTERNAL_ERROR, "internal error"
+    return code, reason
+
+
+@router.websocket("/ws")
+async def realtime(websocket: WebSocket) -> None:
+    hub: RealtimeHub | None = getattr(websocket.app.state, "realtime_hub", None)
+    await websocket.accept()
+    if hub is None:
+        WEBSOCKET_CLOSES.labels(str(CLOSE_TRY_AGAIN_LATER)).inc()
+        await websocket.close(code=CLOSE_TRY_AGAIN_LATER, reason="realtime unavailable")
         return
+
+    admitted = await _admit(websocket)
+    if admitted is None:
+        return
+    user, token = admitted
 
     if hub.subscriber_count >= settings.ws_max_connections:
         _log_close(user.username, CLOSE_TRY_AGAIN_LATER, "too many connections", 0)
         with suppress(RuntimeError, WebSocketDisconnect):
-            await websocket.close(
-                code=CLOSE_TRY_AGAIN_LATER, reason="too many connections"
-            )
+            await websocket.close(code=CLOSE_TRY_AGAIN_LATER, reason="too many connections")
         return
 
     subscriber = hub.register()
-    connection = _Connection(websocket, hub, user, str(token), subscriber)
+    connection = _Connection(websocket, hub, user, token, subscriber)
     subscriber.send_control(
         {
             "type": "welcome",
@@ -280,24 +287,15 @@ async def realtime(websocket: WebSocket) -> None:
             "token_expires_at_ms": user.token_expires_at_ms,
         }
     )
-    actor = AuditActor(user.id, user.username, user.role)
     tasks = [
-        asyncio.create_task(connection.read(), name=f"ws-read-{actor.username}"),
-        asyncio.create_task(connection.write(), name=f"ws-write-{actor.username}"),
-        asyncio.create_task(connection.guard(), name=f"ws-guard-{actor.username}"),
+        asyncio.create_task(connection.read(), name=f"ws-read-{user.username}"),
+        asyncio.create_task(connection.write(), name=f"ws-write-{user.username}"),
+        asyncio.create_task(connection.guard(), name=f"ws-guard-{user.username}"),
     ]
-    close_code, close_reason = 1000, ""
+    close_code, close_reason = CLOSE_NORMAL, ""
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        for task in done:
-            error = task.exception()
-            if isinstance(error, _CloseConnectionError):
-                close_code, close_reason = error.code, error.reason
-            elif error is not None and not isinstance(error, WebSocketDisconnect):
-                logger.error(
-                    "WebSocket session of %s failed", actor.username, exc_info=error
-                )
-                close_code, close_reason = 1011, "internal error"
+        close_code, close_reason = _outcome(done, user.username)
     finally:
         for task in tasks:
             task.cancel()
@@ -310,8 +308,6 @@ async def realtime(websocket: WebSocket) -> None:
         ):
             with suppress(RuntimeError, WebSocketDisconnect):
                 await websocket.send_text(
-                    encode(
-                        {"type": "closing", "code": close_code, "reason": close_reason}
-                    )
+                    encode({"type": "closing", "code": close_code, "reason": close_reason})
                 )
                 await websocket.close(code=close_code, reason=close_reason)

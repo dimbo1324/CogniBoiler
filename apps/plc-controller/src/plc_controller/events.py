@@ -213,9 +213,7 @@ class PlcPublisher:
             identifier=self._client_id,
             username=self._username,
             password=self._password,
-            will=Will(
-                TOPIC_STATUS_PLC_CONTROLLER, payload="offline", qos=1, retain=True
-            ),
+            will=Will(TOPIC_STATUS_PLC_CONTROLLER, payload="offline", qos=1, retain=True),
         )
 
     async def _publish_snapshot(self, client: Client) -> None:

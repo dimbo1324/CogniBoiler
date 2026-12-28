@@ -16,15 +16,9 @@ logger = logging.getLogger(__name__)
 
 # Every service speaks MQTT; one definition per process, whichever services share it
 # (the PLC's tests run the physics engine in-process).
-MQTT_PUBLISHED = Counter(
-    "mqtt_messages_published_total", "MQTT messages published.", ["topic"]
-)
-MQTT_PUBLISH_ERRORS = Counter(
-    "mqtt_publish_errors_total", "MQTT publishes that failed.", ["topic"]
-)
-MQTT_RECEIVED = Counter(
-    "mqtt_messages_received_total", "MQTT messages received.", ["topic"]
-)
+MQTT_PUBLISHED = Counter("mqtt_messages_published_total", "MQTT messages published.", ["topic"])
+MQTT_PUBLISH_ERRORS = Counter("mqtt_publish_errors_total", "MQTT publishes that failed.", ["topic"])
+MQTT_RECEIVED = Counter("mqtt_messages_received_total", "MQTT messages received.", ["topic"])
 
 
 def start_metrics_server(port: int, host: str = "127.0.0.1") -> None:

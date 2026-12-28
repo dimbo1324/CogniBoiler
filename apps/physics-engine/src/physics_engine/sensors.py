@@ -85,7 +85,7 @@ class SensorBank:
         simulation_time_s: float,
     ) -> dict[SensorId, SensorReading]:
         """Return the reading of every instrument for the current true values."""
-        from physics_engine.faults import FaultKind
+        from physics_engine.faults import FaultKind  # noqa: PLC0415 - faults.py imports SensorId from here
 
         readings = {
             sensor: SensorReading(sensor, value, Quality.GOOD)
@@ -108,13 +108,9 @@ class SensorBank:
             elapsed_min = max(simulation_time_s - fault.started_at_s, 0.0) / 60.0
             bias = fault.spec.severity * span * elapsed_min
             quality = (
-                Quality.UNCERTAIN
-                if abs(bias) > VALIDATION_TOLERANCE * span
-                else current.quality
+                Quality.UNCERTAIN if abs(bias) > VALIDATION_TOLERANCE * span else current.quality
             )
-            readings[sensor] = SensorReading(
-                sensor, current.measured_value + bias, quality
-            )
+            readings[sensor] = SensorReading(sensor, current.measured_value + bias, quality)
         for fault_id in list(self._held):
             if fault_id not in live_faults:
                 del self._held[fault_id]

@@ -101,9 +101,7 @@ class _Fields:
             return None
         return self.text(field)
 
-    def choice(
-        self, field: str, allowed: Collection[str], default: str | None = None
-    ) -> str:
+    def choice(self, field: str, allowed: Collection[str], default: str | None = None) -> str:
         value = self.text(field, default)
         if value not in allowed:
             raise ContractError(f"unknown {self._name(field)} {value!r}")

@@ -97,9 +97,7 @@ class CoverageFloorTest(unittest.TestCase):
 
     def test_the_test_step_enforces_a_floor_of_at_least_95_percent(self) -> None:
         floors = [
-            float(arg.split("=", 1)[1])
-            for arg in self.argv
-            if arg.startswith("--cov-fail-under=")
+            float(arg.split("=", 1)[1]) for arg in self.argv if arg.startswith("--cov-fail-under=")
         ]
         self.assertEqual(len(floors), 1, self.argv)
         self.assertGreaterEqual(floors[0], 95.0)
@@ -121,9 +119,7 @@ class CoverageFloorTest(unittest.TestCase):
         )
 
     def test_an_explicit_cov_option_is_not_overridden_by_the_defaults(self) -> None:
-        addopts = str(
-            self.settings["tool"]["pytest"]["ini_options"].get("addopts", "")
-        ).split()
+        addopts = str(self.settings["tool"]["pytest"]["ini_options"].get("addopts", "")).split()
         self.assertNotIn("--cov", addopts)
 
 
@@ -135,9 +131,7 @@ class MainTest(unittest.TestCase):
 
     def _selected(self, run_steps: mock.Mock) -> set[str]:
         call = run_steps.call_args
-        return set(_labels(call.args[0])) | {
-            label for label, _ in call.kwargs["skipped"]
-        }
+        return set(_labels(call.args[0])) | {label for label, _ in call.kwargs["skipped"]}
 
     def test_the_full_gate_keeps_going_after_a_failure(self) -> None:
         run_steps = self._run()

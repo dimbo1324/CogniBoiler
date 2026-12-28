@@ -29,9 +29,7 @@ class TestBeat:
         assert path.exists()
         assert int(path.read_text(encoding="ascii")) >= before
 
-    def test_an_unhealthy_service_leaves_the_file_where_it_was(
-        self, tmp_path: Path
-    ) -> None:
+    def test_an_unhealthy_service_leaves_the_file_where_it_was(self, tmp_path: Path) -> None:
         path = tmp_path / "live"
         liveness = LivenessFile(path)
         liveness.beat(healthy=True)
@@ -41,17 +39,13 @@ class TestBeat:
         # Not touched: the file ages out and the healthcheck fails, which is the point.
         assert path.read_text(encoding="ascii") == stamp
 
-    def test_a_service_that_was_never_healthy_writes_no_file_at_all(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_service_that_was_never_healthy_writes_no_file_at_all(self, tmp_path: Path) -> None:
         path = tmp_path / "live"
         LivenessFile(path).beat(healthy=False)
         assert not path.exists()
         assert is_fresh(path, DEFAULT_MAX_AGE_S) is False
 
-    async def test_run_creates_the_directory_and_follows_the_health(
-        self, tmp_path: Path
-    ) -> None:
+    async def test_run_creates_the_directory_and_follows_the_health(self, tmp_path: Path) -> None:
         path = tmp_path / "nested" / "deeper" / "live"
         healthy = False
         liveness = LivenessFile(path, interval_s=0.001)
@@ -82,9 +76,7 @@ class TestFreshness:
     def test_a_missing_file_is_not_fresh(self, tmp_path: Path) -> None:
         assert is_fresh(tmp_path / "never-written", DEFAULT_MAX_AGE_S) is False
 
-    def test_the_window_is_read_to_the_second_on_both_sides(
-        self, tmp_path: Path
-    ) -> None:
+    def test_the_window_is_read_to_the_second_on_both_sides(self, tmp_path: Path) -> None:
         path = tmp_path / "live"
         path.write_text("0", encoding="ascii")
         inside = time.time() - 29.0
@@ -107,9 +99,7 @@ class TestCommandLine:
         assert main([str(path)]) == 1
         assert main([str(path), "--max-age-s", "120"]) == 0
 
-    def test_a_directory_in_place_of_the_file_is_reported_as_dead(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_directory_in_place_of_the_file_is_reported_as_dead(self, tmp_path: Path) -> None:
         # The mount exists but nothing ever wrote the file: a stat succeeds on the
         # directory and its mtime is fresh, so only its kind tells them apart.
         directory = tmp_path / "live"
@@ -133,9 +123,7 @@ class TestAFileThatCannotBeWritten:
         assert len(warnings) == 1
         assert "cannot be written" in warnings[0].getMessage()
 
-    def test_a_zero_interval_is_refused_instead_of_spinning(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_zero_interval_is_refused_instead_of_spinning(self, tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="interval_s"):
             LivenessFile(tmp_path / "live", interval_s=0.0)
 
@@ -171,9 +159,7 @@ class TestAFileThatCannotBeWritten:
 
 
 class TestAFileFromTheFuture:
-    def test_a_modification_time_in_the_future_is_not_fresh(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_modification_time_in_the_future_is_not_fresh(self, tmp_path: Path) -> None:
         # Clock skew or a file restored with a container: a dead service must not look
         # healthy for as long as the skew lasts.
         path = tmp_path / "live"

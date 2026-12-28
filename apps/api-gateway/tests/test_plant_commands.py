@@ -190,18 +190,14 @@ class TestCommands:
     async def test_a_reset_without_a_body_is_accepted(
         self, app: FastAPI, client: AsyncClient, engineer_tokens: dict[str, str]
     ) -> None:
-        response = await client.post(
-            "/api/v1/commands/reset", headers=bearer(engineer_tokens)
-        )
+        response = await client.post("/api/v1/commands/reset", headers=bearer(engineer_tokens))
         assert response.status_code == 200
         assert plc(app).calls[-1] == ("reset_emergency_stop", "engineer1")
 
     async def test_an_operator_cannot_reset_a_trip(
         self, app: FastAPI, client: AsyncClient, operator_tokens: dict[str, str]
     ) -> None:
-        response = await client.post(
-            "/api/v1/commands/reset", headers=bearer(operator_tokens)
-        )
+        response = await client.post("/api/v1/commands/reset", headers=bearer(operator_tokens))
         assert response.status_code == 403
         assert plc(app).calls == []
 
@@ -267,9 +263,7 @@ class TestCommands:
         operator_tokens: dict[str, str],
         admin_tokens: dict[str, str],
     ) -> None:
-        plc(app).failures["set_load_demand"] = rpc_error(
-            grpc.StatusCode.DEADLINE_EXCEEDED
-        )
+        plc(app).failures["set_load_demand"] = rpc_error(grpc.StatusCode.DEADLINE_EXCEEDED)
         response = await client.post(
             "/api/v1/commands/load",
             json={"load_w": 250e6},
@@ -394,9 +388,7 @@ class TestKpi:
         params: dict[str, int],
         code: str,
     ) -> None:
-        response = await client.get(
-            "/api/v1/kpi", params=params, headers=bearer(viewer_tokens)
-        )
+        response = await client.get("/api/v1/kpi", params=params, headers=bearer(viewer_tokens))
         assert response.status_code == 422
         assert response.json()["code"] == code
 
@@ -470,9 +462,7 @@ class TestReadiness:
         later = (await client.get("/ready")).json()
         assert (probes(), later["status"]) == (2, "degraded")
 
-    async def test_no_database_is_not_ready(
-        self, app: FastAPI, client: AsyncClient
-    ) -> None:
+    async def test_no_database_is_not_ready(self, app: FastAPI, client: AsyncClient) -> None:
         async def broken_database() -> AsyncGenerator[Any]:
             raise ConnectionError("database is down")
             yield None
@@ -498,16 +488,12 @@ class TestReadiness:
     async def test_the_platform_view_without_a_hub(
         self, client: AsyncClient, viewer_tokens: dict[str, str]
     ) -> None:
-        body = (
-            await client.get("/api/v1/platform", headers=bearer(viewer_tokens))
-        ).json()
+        body = (await client.get("/api/v1/platform", headers=bearer(viewer_tokens))).json()
         assert (body["websocket_clients"], body["telemetry_age_s"]) == (0, None)
 
 
 class TestProblemDetails:
-    async def test_an_unknown_route_is_a_problem_document(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_an_unknown_route_is_a_problem_document(self, client: AsyncClient) -> None:
         response = await client.get("/api/v1/nowhere")
         assert response.status_code == 404
         assert response.headers["content-type"] == "application/problem+json"
@@ -516,17 +502,13 @@ class TestProblemDetails:
         assert body["type"] == "urn:cogniboiler:problem:http.404"
         assert body["instance"] == "/api/v1/nowhere"
 
-    async def test_validation_errors_list_locations_not_values(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_validation_errors_list_locations_not_values(self, client: AsyncClient) -> None:
         response = await client.post(
             "/auth/login", json={"username": "x", "password": "secret-value-1"}
         )
         body = response.json()
         assert body["code"] == "request.invalid"
-        assert all(
-            set(error) == {"location", "message", "type"} for error in body["errors"]
-        )
+        assert all(set(error) == {"location", "message", "type"} for error in body["errors"])
 
     async def test_an_unexpected_error_is_a_500_without_details(
         self, app: FastAPI, caplog: pytest.LogCaptureFixture

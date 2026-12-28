@@ -62,8 +62,7 @@ class TestConcurrentHashing:
         gate = GatedHash()
         monkeypatch.setattr(accounts, "verify_password", gate)
         checks = [
-            asyncio.create_task(accounts.verify_password_async("pw", "hash"))
-            for _ in range(6)
+            asyncio.create_task(accounts.verify_password_async("pw", "hash")) for _ in range(6)
         ]
         await wait_until(gate, 2)
         assert accounts._hashing_slots().locked()
@@ -90,15 +89,12 @@ class TestConcurrentHashing:
         await asyncio.gather(*work)
         assert gate.most_at_once == 1
 
-    async def test_up_to_the_limit_runs_in_parallel(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_up_to_the_limit_runs_in_parallel(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, "login_max_concurrent_hashes", 3)
         gate = GatedHash()
         monkeypatch.setattr(accounts, "verify_password", gate)
         checks = [
-            asyncio.create_task(accounts.verify_password_async("pw", "hash"))
-            for _ in range(3)
+            asyncio.create_task(accounts.verify_password_async("pw", "hash")) for _ in range(3)
         ]
         await wait_until(gate, 3)
         gate.release.set()

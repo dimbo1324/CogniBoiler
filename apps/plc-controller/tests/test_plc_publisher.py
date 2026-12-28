@@ -35,18 +35,14 @@ from plc_controller.events import (
 )
 from plc_controller.safety_limits import ArmingState
 
-LEVEL_LOW = ConditionRule(
-    "water_level_m", "m", Severity.CRITICAL, Direction.LOW, 1.0, 0.2
-)
+LEVEL_LOW = ConditionRule("water_level_m", "m", Severity.CRITICAL, Direction.LOW, 1.0, 0.2)
 STACK_HIGH = ConditionRule(
     "stack_temp_k", "K", Severity.WARNING, Direction.HIGH, 450.0, 5.0, Arming.FIRING
 )
 ARMED = ArmingState(on_line=True, firing_proven=True)
 
 
-def transition(
-    rule: ConditionRule, active: bool = True, at: int = 5
-) -> AlarmTransition:
+def transition(rule: ConditionRule, active: bool = True, at: int = 5) -> AlarmTransition:
     return AlarmTransition(AlarmCondition(rule, 0.8, at), active, at)
 
 
@@ -144,9 +140,7 @@ class TestPublisher:
         )
         assert options["will"].retain is True
 
-    async def test_messages_wait_for_the_broker(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    async def test_messages_wait_for_the_broker(self, caplog: pytest.LogCaptureFixture) -> None:
         Broker.failures = 3
         publisher = PlcPublisher("broker", 1883)
         publisher.publish_event(PlcEvent(PlcEventKind.ESTOP_RESET, "eng"))
@@ -188,9 +182,7 @@ class TestPublisher:
         await publisher.aclose()
         assert Broker.connections == []
 
-    async def test_the_snapshot_repeats_while_idle(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_the_snapshot_repeats_while_idle(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(events, "SNAPSHOT_INTERVAL_S", 0.01)
         publisher = PlcPublisher("broker", 1883)
         publisher.start()
@@ -244,8 +236,5 @@ class TestMonitor:
 
     def test_the_message_names_value_and_limit(self) -> None:
         condition = AlarmCondition(STACK_HIGH, 461.25, 1)
-        assert (
-            condition.message
-            == "stack_temp_k high warning: 461.2 K against limit 450 K"
-        )
+        assert condition.message == "stack_temp_k high warning: 461.2 K against limit 450 K"
         assert STACK_HIGH.action == "warn"

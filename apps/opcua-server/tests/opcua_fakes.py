@@ -37,9 +37,7 @@ class GatewayScript:
     calls: list[Call] = field(default_factory=list)
     access_ttl_ms: int = 900_000
     command_status: int = 200
-    command_body: dict[str, Any] = field(
-        default_factory=lambda: {"accepted": True, "reason": ""}
-    )
+    command_body: dict[str, Any] = field(default_factory=lambda: {"accepted": True, "reason": ""})
     reject_access_once: bool = False
     refresh_works: bool = True
     raw_command_body: bytes | None = None
@@ -84,11 +82,11 @@ def _handler(script: GatewayScript) -> type[BaseHTTPRequestHandler]:
                 )
             )
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             self._record("GET", {})
             self._reply(200, {"accepted": True, "reason": "redirected"})
 
-        def do_POST(self) -> None:  # noqa: N802
+        def do_POST(self) -> None:
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length) if length else b""
             body = json.loads(raw) if raw else {}
@@ -97,9 +95,7 @@ def _handler(script: GatewayScript) -> type[BaseHTTPRequestHandler]:
                 if body.get("password") == PASSWORD:
                     self._reply(
                         200,
-                        script.tokens(
-                            script.canonical_username or str(body["username"])
-                        ),
+                        script.tokens(script.canonical_username or str(body["username"])),
                     )
                 else:
                     self._reply(401, {"code": "auth.invalid_credentials"})

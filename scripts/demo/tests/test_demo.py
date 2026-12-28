@@ -68,9 +68,7 @@ class SignInTest(unittest.TestCase):
 
 class PlantReadingTest(unittest.TestCase):
     def test_power_is_read_in_megawatts_and_survives_a_missing_field(self) -> None:
-        self.assertAlmostEqual(
-            power_mw({"turbine": {"electrical_power_w": 250_400_000.0}}), 250.4
-        )
+        self.assertAlmostEqual(power_mw({"turbine": {"electrical_power_w": 250_400_000.0}}), 250.4)
         self.assertNotEqual(power_mw({"turbine": {}}), power_mw({"turbine": {}}))
 
     def test_severities_are_collected_from_the_open_alarms(self) -> None:
@@ -82,9 +80,7 @@ class PlantReadingTest(unittest.TestCase):
 
 
 class ErrorLinesTest(unittest.TestCase):
-    def _write(
-        self, directory: Path, name: str, records: list[dict[str, object]]
-    ) -> None:
+    def _write(self, directory: Path, name: str, records: list[dict[str, object]]) -> None:
         text = "\n".join(json.dumps(record) for record in records)
         (directory / name).write_text(text + "\n", encoding="utf-8")
 

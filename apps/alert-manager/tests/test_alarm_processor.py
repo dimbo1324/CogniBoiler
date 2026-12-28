@@ -20,7 +20,7 @@ from alert_manager.models import AlarmEvent
 from alert_manager.processor import AlarmProcessor, InvalidOperatorError
 from alert_manager.queries import AlarmNotFoundError, AlarmQueries, AlarmQuery
 from prometheus_client import REGISTRY
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 S = AlarmState
@@ -69,7 +69,7 @@ class TestLifecycleRules:
     def test_the_state_groups(self) -> None:
         assert S.CLEARED not in lifecycle.OPEN_STATES
         assert lifecycle.ACTIVE_STATES < lifecycle.OPEN_STATES
-        assert lifecycle.UNACKNOWLEDGED_STATES == {S.ACTIVE_UNACK, S.CLEARED_UNACK}
+        assert {S.ACTIVE_UNACK, S.CLEARED_UNACK} == lifecycle.UNACKNOWLEDGED_STATES
 
 
 class TestActivation:
@@ -111,9 +111,7 @@ class TestClearing:
     ) -> None:
         await processor.handle_condition(condition(timestamp_ms=1_000))
         alarm = await only_alarm(queries)
-        await processor.handle_condition(
-            condition(active=False, value=4.2, timestamp_ms=2_000)
-        )
+        await processor.handle_condition(condition(active=False, value=4.2, timestamp_ms=2_000))
         cleared = await wait_for_state(queries, alarm.id, S.CLEARED_UNACK)
         assert cleared.cleared_at_ms == 2_000
         assert cleared.value == 4.2
@@ -296,9 +294,7 @@ class TestAcknowledgement:
         with pytest.raises(AlarmNotFoundError):
             await processor.acknowledge(alarm_id, "operator1")
 
-    async def test_acknowledge_all_of_one_severity(
-        self, processor: AlarmProcessor
-    ) -> None:
+    async def test_acknowledge_all_of_one_severity(self, processor: AlarmProcessor) -> None:
         await processor.handle_condition(condition("water_level_m"))
         await processor.handle_condition(condition("stack_temp_k", severity="warning"))
         await processor.handle_condition(condition("nox_ppmv", severity="warning"))
@@ -508,7 +504,7 @@ class TestDatabase:
     async def test_ping_fails_without_a_database(self, recorder: Recorder) -> None:
         engine = create_async_engine("sqlite+aiosqlite:///Z:/no/such/dir/alarms.db")
         broken = AlarmQueries(async_sessionmaker(engine))
-        with pytest.raises(Exception):  # noqa: B017 - the driver's own error
+        with pytest.raises(OperationalError):
             await broken.ping()
         await engine.dispose()
 
@@ -569,9 +565,7 @@ class TestDatabase:
         await processor.handle_condition(condition("water_level_m"))
         await processor.handle_condition(condition("pressure_pa", direction="high"))
         await processor.handle_condition(condition("water_level_m", active=False))
-        await processor.handle_condition(
-            condition("pressure_pa", direction="high", active=False)
-        )
+        await processor.handle_condition(condition("pressure_pa", direction="high", active=False))
         await processor.drain()
         assert processor.pending_clears == frozenset()
         assert recorder.states.count(("ACTIVE_UNACK", "CLEARED_UNACK")) == 2

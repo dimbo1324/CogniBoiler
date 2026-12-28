@@ -16,6 +16,11 @@ _FLUX_ESCAPES: dict[str, str] = {
 }
 
 
+# The ASCII control characters end below the space; DEL stands alone above the letters.
+FIRST_PRINTABLE = 0x20
+DELETE = 0x7F
+
+
 def flux_string(value: str) -> str:
     """A Flux string literal, quoted and escaped.
 
@@ -29,7 +34,7 @@ def flux_string(value: str) -> str:
             parts.append(_FLUX_ESCAPES[char])
         elif char == "$" and value[index + 1 : index + 2] == "{":
             parts.append("\\$")
-        elif ord(char) < 0x20 or ord(char) == 0x7F:
+        elif ord(char) < FIRST_PRINTABLE or ord(char) == DELETE:
             raise ValueError(f"control character {char!r} in a Flux string")
         else:
             parts.append(char)

@@ -76,9 +76,11 @@ def render(modules: Sequence[Module], banner: str) -> str:
     sections = [banner.rstrip()]
     extended = [module for module in modules if module.is_extended]
 
-    for module in modules:
-        if not module.is_extended:
-            sections.append(f"<!-- module: {module.relative_path} -->\n\n{module.body}")
+    sections.extend(
+        f"<!-- module: {module.relative_path} -->\n\n{module.body}"
+        for module in modules
+        if not module.is_extended
+    )
 
     if extended:
         index = EXTENDED_INDEX_HEADER

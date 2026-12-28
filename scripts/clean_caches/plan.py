@@ -61,12 +61,7 @@ def plan(root: Path, rules: Rules) -> list[Path]:
     for relative in rules.extra_paths:
         path = root / relative
         protected = rules.protected_names.intersection(Path(relative).parts)
-        if (
-            path.exists()
-            and not protected
-            and not _is_link(path)
-            and is_inside(root, path)
-        ):
+        if path.exists() and not protected and not _is_link(path) and is_inside(root, path):
             targets.add(path)
 
     return sorted(targets)

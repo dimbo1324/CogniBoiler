@@ -42,15 +42,11 @@ NARROWED: tuple[tuple[str, str, str], ...] = (
 
 
 def revoke_statements() -> list[str]:
-    return [
-        f"REVOKE {rights} ON {tables} FROM {role}" for rights, tables, role in NARROWED
-    ]
+    return [f"REVOKE {rights} ON {tables} FROM {role}" for rights, tables, role in NARROWED]
 
 
 def grant_statements() -> list[str]:
-    return [
-        f"GRANT {rights} ON {tables} TO {role}" for rights, tables, role in NARROWED
-    ]
+    return [f"GRANT {rights} ON {tables} TO {role}" for rights, tables, role in NARROWED]
 
 
 def upgrade() -> None:

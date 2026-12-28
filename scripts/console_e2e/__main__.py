@@ -19,15 +19,11 @@ from scripts._toolkit.processes import NOT_FOUND, run
 SCRIPT_DIR = Path(__file__).resolve().parent
 
 
-def build_commands(
-    config: dict[str, object], install: bool, extra: list[str]
-) -> list[list[str]]:
+def build_commands(config: dict[str, object], install: bool, extra: list[str]) -> list[list[str]]:
     web = str(config["web_dir"])
     commands = []
     if install:
-        commands.append(
-            ["pnpm", "--dir", web, "exec", "playwright", "install", "chromium"]
-        )
+        commands.append(["pnpm", "--dir", web, "exec", "playwright", "install", "chromium"])
     commands.append(["pnpm", "--dir", web, "exec", "playwright", "test", *extra])
     return commands
 
@@ -38,9 +34,7 @@ def main(argv: list[str]) -> int:
         description="Run the console's Playwright checks against a running stack.",
     )
     parser.add_argument("--url", help="console URL (default: the Vite dev server)")
-    parser.add_argument(
-        "--no-install", action="store_true", help="do not install Chromium first"
-    )
+    parser.add_argument("--no-install", action="store_true", help="do not install Chromium first")
     parser.add_argument(
         "playwright_args", nargs=argparse.REMAINDER, help="passed to playwright test"
     )

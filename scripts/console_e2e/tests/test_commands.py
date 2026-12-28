@@ -40,9 +40,7 @@ class BuildCommandsTest(unittest.TestCase):
 
     def test_the_install_step_can_be_skipped(self) -> None:
         commands = build_commands({"web_dir": "apps/web"}, False, [])
-        self.assertEqual(
-            commands, [["pnpm", "--dir", "apps/web", "exec", "playwright", "test"]]
-        )
+        self.assertEqual(commands, [["pnpm", "--dir", "apps/web", "exec", "playwright", "test"]])
 
 
 if __name__ == "__main__":

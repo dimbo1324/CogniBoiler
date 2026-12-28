@@ -27,18 +27,16 @@ SEVERITIES = ("info", "low", "moderate", "high", "critical")
 
 def python_findings(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
     """(package, version, advisory, fixed in) for every known vulnerability."""
-    findings = []
-    for dependency in report.get("dependencies", []):
-        for vulnerability in dependency.get("vulns", []):
-            findings.append(
-                (
-                    str(dependency.get("name", "?")),
-                    str(dependency.get("version", "?")),
-                    str(vulnerability.get("id", "?")),
-                    ", ".join(vulnerability.get("fix_versions", [])) or "no fix yet",
-                )
-            )
-    return findings
+    return [
+        (
+            str(dependency.get("name", "?")),
+            str(dependency.get("version", "?")),
+            str(vulnerability.get("id", "?")),
+            ", ".join(vulnerability.get("fix_versions", [])) or "no fix yet",
+        )
+        for dependency in report.get("dependencies", [])
+        for vulnerability in dependency.get("vulns", [])
+    ]
 
 
 def node_counts(report: dict[str, Any]) -> dict[str, int]:
@@ -94,9 +92,7 @@ def audit_python(root: Path, config: dict[str, Any], reports: Path) -> tuple[boo
         report = json.loads(out)
     except json.JSONDecodeError:
         return False, f"pip-audit gave no report (exit {code}): {err.strip()[:200]}"
-    (reports / "pip-audit.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
-    )
+    (reports / "pip-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     findings = python_findings(report)
     for package, version, advisory, fixed in findings:
         warn(f"{package} {version}: {advisory} (fixed in {fixed})")
@@ -120,9 +116,7 @@ def audit_node(root: Path, config: dict[str, Any], reports: Path) -> tuple[bool,
         report = json.loads(out)
     except json.JSONDecodeError:
         return False, f"pnpm audit gave no report (exit {code}): {err.strip()[:200]}"
-    (reports / "pnpm-audit.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
-    )
+    (reports / "pnpm-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     counts = node_counts(report)
     listed = ", ".join(f"{counts[s]} {s}" for s in SEVERITIES if counts[s]) or "none"
     level = str(config["node_fail_level"])

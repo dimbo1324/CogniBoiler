@@ -193,20 +193,14 @@ class PlantSimulator:
         initial_controls: ControlInputs | None = None,
     ) -> None:
         self._config = config or PlantConfig()
-        self._system = BoilerTurbineSystem(
-            self._config.boiler_params, self._config.turbine_params
-        )
-        self._condenser = CondenserModel(
-            cooling_water_temp=self._config.cooling_water_temp_k
-        )
+        self._system = BoilerTurbineSystem(self._config.boiler_params, self._config.turbine_params)
+        self._condenser = CondenserModel(cooling_water_temp=self._config.cooling_water_temp_k)
         self._emissions = EmissionsCalculator()
         self._health = HealthTracker()
         self._sensors = SensorBank()
         self._faults = FaultRegistry()
         self._run_id = 0
-        self.load_scenario(
-            scenario, initial_state=initial_state, initial_controls=initial_controls
-        )
+        self.load_scenario(scenario, initial_state=initial_state, initial_controls=initial_controls)
 
     # ─── Properties ──────────────────────────────────────────────────────────
 
@@ -258,12 +252,8 @@ class PlantSimulator:
         self._turbine_online = False
         self._turbine_idle_s = 0.0
         self._snapshot = self._evaluate(0.0, NO_DISTURBANCES)
-        self._turbine_online = self._snapshot.turbine.electrical_power > (
-            TURBINE_ONLINE_POWER_W
-        )
-        logger.info(
-            "Plant loaded scenario=%s run_id=%d", definition.name.value, self._run_id
-        )
+        self._turbine_online = self._snapshot.turbine.electrical_power > (TURBINE_ONLINE_POWER_W)
+        logger.info("Plant loaded scenario=%s run_id=%d", definition.name.value, self._run_id)
         return self._snapshot
 
     # ─── Commands and faults ─────────────────────────────────────────────────
@@ -325,9 +315,7 @@ class PlantSimulator:
             self._inject_due_faults()
             disturbances = self._faults.disturbances(self.simulation_time_s)
             self._apply_stuck_valves()
-            self._state = self._system.boiler.step(
-                self._state, self._controls, dt, disturbances
-            )
+            self._state = self._system.boiler.step(self._state, self._controls, dt, disturbances)
             self._step_count += 1
             self._snapshot = self._evaluate(dt, disturbances)
         return self._snapshot
@@ -341,9 +329,7 @@ class PlantSimulator:
             except FaultError as exc:
                 logger.warning("Scheduled fault skipped: %s", exc)
                 continue
-            logger.warning(
-                "Scheduled fault injected: %s (%s)", fault.label, fault.fault_id
-            )
+            logger.warning("Scheduled fault injected: %s (%s)", fault.label, fault.fault_id)
 
     def _apply_stuck_valves(self) -> None:
         stuck = self._faults.stuck_valves(self.simulation_time_s)
@@ -359,9 +345,7 @@ class PlantSimulator:
 
     def _refresh(self) -> None:
         self._apply_stuck_valves()
-        self._snapshot = self._evaluate(
-            0.0, self._faults.disturbances(self.simulation_time_s)
-        )
+        self._snapshot = self._evaluate(0.0, self._faults.disturbances(self.simulation_time_s))
 
     # ─── Evaluation ──────────────────────────────────────────────────────────
 
@@ -475,10 +459,10 @@ class PlantSimulator:
 
 
 __all__ = [
+    "FaultSpec",
     "PlantConfig",
     "PlantFlows",
     "PlantHeat",
     "PlantSimulator",
     "PlantSnapshot",
-    "FaultSpec",
 ]

@@ -57,9 +57,7 @@ def required_role(dependency: object) -> str | None:
 async def get_current_user(
     request: Request,
     db: DbSession,
-    credentials: Annotated[
-        HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)
-    ],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)],
 ) -> CurrentUser:
     """
     FastAPI dependency: the active user behind the bearer token.
@@ -78,9 +76,7 @@ async def get_current_user(
     try:
         user = await resolve_access_token(db, credentials.credentials)
     except AuthenticationError as exc:
-        raise ProblemError(
-            401, exc.code, exc.detail, headers=_BEARER_CHALLENGE
-        ) from exc
+        raise ProblemError(401, exc.code, exc.detail, headers=_BEARER_CHALLENGE) from exc
     set_audit_actor(request, AuditActor(user.id, user.username, user.role))
     return user
 

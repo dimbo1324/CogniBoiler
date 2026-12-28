@@ -35,9 +35,7 @@ class TurbineStatusResponse(BaseModel):
     electrical_power_w: float = Field(..., description="Net electrical output [W].")
     shaft_power_w: float = Field(..., description="Mechanical shaft power [W].")
     enthalpy_in_j_kg: float = Field(..., description="Inlet specific enthalpy [J/kg].")
-    enthalpy_out_j_kg: float = Field(
-        ..., description="Outlet specific enthalpy [J/kg]."
-    )
+    enthalpy_out_j_kg: float = Field(..., description="Outlet specific enthalpy [J/kg].")
     exhaust_pressure_pa: float = Field(..., description="Condenser back-pressure [Pa].")
     steam_flow_kg_s: float = Field(..., description="Steam mass flow [kg/s].")
     timestamp_ms: int = Field(..., description="UTC epoch milliseconds.")

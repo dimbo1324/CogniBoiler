@@ -52,9 +52,7 @@ class TestFile:
         assert LatchMemory(folder).recall() == trip()
         assert [entry.name for entry in folder.iterdir()] == [LATCH_FILE_NAME]
 
-    def test_a_trip_on_a_reading_that_is_not_a_number_is_kept(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_trip_on_a_reading_that_is_not_a_number_is_kept(self, tmp_path: Path) -> None:
         LatchMemory(tmp_path).remember(trip("steam_temp_quality", math.nan))
         recalled = LatchMemory(tmp_path).recall()
         assert recalled is not None
@@ -170,9 +168,7 @@ class TestInThePlc:
         assert svc.mode is RuntimeMode.AUTO
         assert "will come up latched" in caplog.text
 
-    async def test_every_trip_is_written_not_only_the_first(
-        self, tmp_path: Path
-    ) -> None:
+    async def test_every_trip_is_written_not_only_the_first(self, tmp_path: Path) -> None:
         svc = service(LatchMemory(tmp_path))
         await svc.process_state(state(step=0))
         await svc.set_mode(RuntimeMode.ESTOP, "eng")

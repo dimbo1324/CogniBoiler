@@ -139,9 +139,7 @@ class TestRunUntilSignalled:
             await runner
         assert svc.cleaned_up is True
 
-    async def test_an_error_in_main_propagates(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_an_error_in_main_propagates(self, monkeypatch: pytest.MonkeyPatch) -> None:
         handlers = capture_loop_handlers(monkeypatch)
 
         async def main() -> None:

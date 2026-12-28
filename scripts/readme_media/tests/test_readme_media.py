@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import itertools
 import json
 import tempfile
 import unittest
@@ -96,10 +97,7 @@ class TestSelection(unittest.TestCase):
         indexes = [item.at_ms // 1500 for item in chosen]
         self.assertEqual(indexes, sorted(indexes))
         self.assertEqual(indexes[0], 0)
-        gaps = {
-            later - earlier
-            for earlier, later in zip(indexes, indexes[1:], strict=False)
-        }
+        gaps = {later - earlier for earlier, later in itertools.pairwise(indexes)}
         self.assertEqual(gaps, {10})
 
     def test_every_key_frame_survives_the_thinning(self) -> None:
@@ -226,9 +224,7 @@ class TestCaptureFolder(unittest.TestCase):
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()),
         ):
-            return readme_media.capture(
-                self.root, self.config, "http://localhost:8080", False
-            )
+            return readme_media.capture(self.root, self.config, "http://localhost:8080", False)
 
     def test_an_old_frame_is_cleared_before_the_capture(self) -> None:
         raw = self.root / self.config["raw_dir"]

@@ -34,9 +34,7 @@ def revision_module(stem: str) -> ModuleType:
 @pytest.fixture
 def alembic_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Config:
     database = tmp_path / "chain.db"
-    monkeypatch.setattr(
-        settings, "database_url", f"sqlite+aiosqlite:///{database.as_posix()}"
-    )
+    monkeypatch.setattr(settings, "database_url", f"sqlite+aiosqlite:///{database.as_posix()}")
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     config.attributes["database"] = database
@@ -54,8 +52,7 @@ AUDIT_ROW = (
 )
 
 USER_ROW = (
-    "INSERT INTO users (username, hashed_password, is_active, created_at_ms) "
-    "VALUES (?, 'x', 1, 1)"
+    "INSERT INTO users (username, hashed_password, is_active, created_at_ms) VALUES (?, 'x', 1, 1)"
 )
 
 
@@ -77,17 +74,12 @@ class TestTheChain:
             with pytest.raises(sqlite3.DatabaseError, match="append-only"):
                 db.execute("DELETE FROM audit_log")
 
-    def test_it_downgrades_to_nothing_and_upgrades_again(
-        self, alembic_config: Config
-    ) -> None:
+    def test_it_downgrades_to_nothing_and_upgrades_again(self, alembic_config: Config) -> None:
         command.upgrade(alembic_config, "head")
         command.downgrade(alembic_config, "base")
         with connect(alembic_config) as db:
             tables = {
-                row[0]
-                for row in db.execute(
-                    "SELECT name FROM sqlite_master WHERE type = 'table'"
-                )
+                row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
             }
         assert tables <= {"alembic_version"}
         command.upgrade(alembic_config, "head")
@@ -98,9 +90,7 @@ class TestTheChain:
 
 
 class TestCaseInsensitiveUsernames:
-    def test_names_differing_only_in_case_are_refused(
-        self, alembic_config: Config
-    ) -> None:
+    def test_names_differing_only_in_case_are_refused(self, alembic_config: Config) -> None:
         command.upgrade(alembic_config, "head")
         with connect(alembic_config) as db:
             db.execute(USER_ROW, ("Anna",))
@@ -173,8 +163,10 @@ class TestAuditAuthors:
         keep = revision_module("0007_audit_log_keeps_its_authors")
         assert keep.upgrade_statements() == [
             "ALTER TABLE audit_log DROP CONSTRAINT audit_log_user_id_fkey",
-            "ALTER TABLE audit_log ADD CONSTRAINT audit_log_user_id_fkey "
-            "FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT",
+            (
+                "ALTER TABLE audit_log ADD CONSTRAINT audit_log_user_id_fkey "
+                "FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT"
+            ),
         ]
 
     def test_the_downgrade_restores_set_null(self) -> None:

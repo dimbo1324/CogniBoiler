@@ -96,9 +96,7 @@ class TestAlarmService:
         alarm_id = listed.alarms[0].alarm_id
 
         acknowledged = await client.AcknowledgeAlarm(
-            pb2.AcknowledgeAlarmRequest(
-                alarm_id=alarm_id, operator_id="operator1", comment="seen"
-            )
+            pb2.AcknowledgeAlarmRequest(alarm_id=alarm_id, operator_id="operator1", comment="seen")
         )
         assert acknowledged.accepted is True
         assert acknowledged.alarms[0].acknowledged_by == "operator1"
@@ -117,9 +115,7 @@ class TestAlarmService:
             pb2.AlarmState.ALARM_ACTIVE_UNACK,
             pb2.AlarmState.ALARM_ACTIVE_ACK,
         ]
-        assert (
-            detail.transitions[0].from_state == pb2.AlarmState.ALARM_STATE_UNSPECIFIED
-        )
+        assert detail.transitions[0].from_state == pb2.AlarmState.ALARM_STATE_UNSPECIFIED
         assert detail.transitions[1].comment == "seen"
 
         rest = await client.AcknowledgeAll(
@@ -135,9 +131,7 @@ class TestAlarmService:
             for call in (
                 client.GetAlarm(pb2.AlarmRef(alarm_id=alarm_id)),
                 client.AcknowledgeAlarm(
-                    pb2.AcknowledgeAlarmRequest(
-                        alarm_id=alarm_id, operator_id="operator1"
-                    )
+                    pb2.AcknowledgeAlarmRequest(alarm_id=alarm_id, operator_id="operator1")
                 ),
             ):
                 with pytest.raises(grpc.aio.AioRpcError) as failed:
@@ -178,12 +172,8 @@ class TestAlarmService:
             await client.AcknowledgeAlarm(
                 pb2.AcknowledgeAlarmRequest(alarm_id=alarm.id, operator_id="operator1")
             )
-            await client.AcknowledgeAll(
-                pb2.AcknowledgeAllRequest(operator_id="operator1")
-            )
-        lines = [
-            r.getMessage() for r in caplog.records if r.name.endswith("grpc_server")
-        ]
+            await client.AcknowledgeAll(pb2.AcknowledgeAllRequest(operator_id="operator1"))
+        lines = [r.getMessage() for r in caplog.records if r.name.endswith("grpc_server")]
         assert len(lines) == 2
         assert all("operator1" in line and "127.0.0.1" in line for line in lines)
 
@@ -276,9 +266,7 @@ class FakeBroker:
     async def __aexit__(self, *_: object) -> None:
         return None
 
-    async def publish(
-        self, topic: str, payload: bytes, qos: int, retain: bool = False
-    ) -> None:
+    async def publish(self, topic: str, payload: bytes, qos: int, retain: bool = False) -> None:
         assert retain is False
         FakeBroker.publish_calls += 1
         if FakeBroker.publish_calls == FakeBroker.fail_at:
@@ -330,9 +318,7 @@ class TestPublisher:
     async def test_changes_go_out_in_order_on_the_changes_topic(
         self, broker: type[FakeBroker]
     ) -> None:
-        sender = AlarmChangePublisher(
-            "broker", 1883, username="alert-manager", password="pw"
-        )
+        sender = AlarmChangePublisher("broker", 1883, username="alert-manager", password="pw")
         for alarm_id in (1, 2, 3):
             sender.alarm_changed(*change(alarm_id))
         sender.start()
@@ -341,9 +327,7 @@ class TestPublisher:
         await sender.aclose()
         ids = [json.loads(payload)["alarm"]["id"] for _, payload, _ in broker.published]
         assert ids == [1, 2, 3]
-        assert {(topic, qos) for topic, _, qos in broker.published} == {
-            ("alarms/changes", 1)
-        }
+        assert {(topic, qos) for topic, _, qos in broker.published} == {("alarms/changes", 1)}
         assert broker.connections[0]["username"] == "alert-manager"
         assert len(broker.connections) == 1
 
@@ -471,9 +455,7 @@ def delta(before: dict[str, float]) -> dict[str, float]:
 
 
 def rejected(reason: str) -> float:
-    value = REGISTRY.get_sample_value(
-        "alarm_messages_rejected_total", {"reason": reason}
-    )
+    value = REGISTRY.get_sample_value("alarm_messages_rejected_total", {"reason": reason})
     return value or 0.0
 
 
@@ -501,9 +483,7 @@ class TestSubscriber:
             delivery("alerts/warning", b"not json"),
             delivery("alerts/warning", "a text payload"),
         ]
-        intake = AlertSubscriber(
-            "broker", 1883, handler, username="alert-manager", password="pw"
-        )
+        intake = AlertSubscriber("broker", 1883, handler, username="alert-manager", password="pw")
         before = counts()
         task = asyncio.create_task(intake.run())
         try:
@@ -529,8 +509,7 @@ class TestSubscriber:
         assert broker.connections[0]["clean_session"] is False
         assert broker.connections[0]["identifier"] == "alert-manager"
         assert (
-            broker.connections[0]["max_queued_incoming_messages"]
-            == subscriber.INCOMING_QUEUE_LIMIT
+            broker.connections[0]["max_queued_incoming_messages"] == subscriber.INCOMING_QUEUE_LIMIT
         )
 
     def test_a_subscriber_that_never_connected_is_not_connected(self) -> None:
@@ -552,9 +531,7 @@ class TestSubscriber:
 
         intake = AlertSubscriber(handler=Stuck())
         assert intake.stalled is False
-        task = asyncio.create_task(
-            intake._handle_message("alerts/critical", condition_payload())
-        )
+        task = asyncio.create_task(intake._handle_message("alerts/critical", condition_payload()))
         await entered.wait()
         assert intake.stalled is False
         monkeypatch.setattr(subscriber, "STALL_LIMIT_S", 0.0)
@@ -563,9 +540,7 @@ class TestSubscriber:
         await task
         assert intake.stalled is False
 
-    async def test_the_connected_flag_follows_the_session(
-        self, broker: type[FakeBroker]
-    ) -> None:
+    async def test_the_connected_flag_follows_the_session(self, broker: type[FakeBroker]) -> None:
         intake = AlertSubscriber("broker", 1883, RecordingHandler())
         broker.up = False
         task = asyncio.create_task(intake.run())
@@ -577,9 +552,7 @@ class TestSubscriber:
             with pytest.raises(asyncio.CancelledError):
                 await task
 
-    async def test_a_database_hiccup_is_retried(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_a_database_hiccup_is_retried(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(subscriber, "STORE_RETRY_DELAY_S", 0.0)
         handler = RecordingHandler(failures=2)
         intake = AlertSubscriber(handler=handler)
@@ -665,19 +638,13 @@ class TestSubscriber:
         before = counts()
         with caplog.at_level(logging.WARNING, logger="alert_manager.subscriber"):
             await intake._handle_message("alerts/critical", b"[" * 50_000)
-            await intake._handle_message(
-                "alerts/critical", condition_payload(value=10**400)
-            )
-            await intake._handle_message(
-                "alerts/critical", condition_payload(timestamp_ms=1e300)
-            )
+            await intake._handle_message("alerts/critical", condition_payload(value=10**400))
+            await intake._handle_message("alerts/critical", condition_payload(timestamp_ms=1e300))
         assert (delta(before)["invalid"], delta(before)["failed"]) == (3, 0)
         assert handler.conditions == []
         assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
-    async def test_a_payload_that_is_not_bytes_is_counted(
-        self, broker: type[FakeBroker]
-    ) -> None:
+    async def test_a_payload_that_is_not_bytes_is_counted(self, broker: type[FakeBroker]) -> None:
         broker.deliveries = [delivery("alerts/warning", "a text payload")]
         intake = AlertSubscriber("broker", 1883, RecordingHandler())
         before = rejected("not_bytes")
@@ -710,22 +677,16 @@ class TestSubscriber:
 
 
 class TestDatabaseAccess:
-    def test_the_url_prefers_the_service_variable(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_the_url_prefers_the_service_variable(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("ALERT_MANAGER_DATABASE_URL", raising=False)
         monkeypatch.delenv("DATABASE_URL", raising=False)
         assert db.database_url() == db.DEFAULT_DATABASE_URL
         monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://shared/db")
         assert db.database_url() == "postgresql+asyncpg://shared/db"
-        monkeypatch.setenv(
-            "ALERT_MANAGER_DATABASE_URL", "postgresql+asyncpg://alarms/db"
-        )
+        monkeypatch.setenv("ALERT_MANAGER_DATABASE_URL", "postgresql+asyncpg://alarms/db")
         assert db.database_url() == "postgresql+asyncpg://alarms/db"
 
-    def test_postgresql_connections_have_timeouts(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_postgresql_connections_have_timeouts(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Without them a database that accepts connections but stops answering blocks
         # the processor lock, and with it the whole intake, forever.
         seen: dict[str, Any] = {}
@@ -742,9 +703,7 @@ class TestDatabaseAccess:
         assert seen["connect_args"] == {
             "timeout": db.CONNECT_TIMEOUT_S,
             "command_timeout": db.COMMAND_TIMEOUT_S,
-            "server_settings": {
-                "statement_timeout": str(int(db.COMMAND_TIMEOUT_S * 1000))
-            },
+            "server_settings": {"statement_timeout": str(int(db.COMMAND_TIMEOUT_S * 1000))},
         }
 
     def test_a_file_database_gets_no_postgresql_options(
@@ -760,12 +719,8 @@ class TestDatabaseAccess:
         db.create_engine("sqlite+aiosqlite:///alarms.db")
         assert "connect_args" not in seen and "pool_timeout" not in seen
 
-    async def test_missing_tables_are_reported_until_migrated(
-        self, tmp_path: Path
-    ) -> None:
-        engine = db.create_engine(
-            f"sqlite+aiosqlite:///{(tmp_path / 'a.db').as_posix()}"
-        )
+    async def test_missing_tables_are_reported_until_migrated(self, tmp_path: Path) -> None:
+        engine = db.create_engine(f"sqlite+aiosqlite:///{(tmp_path / 'a.db').as_posix()}")
         assert await db.missing_tables(engine) == ["alarm_events", "alarm_transitions"]
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -912,9 +867,7 @@ class TestEntryPoint:
         assert events == ["publisher closed"]
         assert disposed == ["engine"]
 
-    def test_it_runs_under_the_shared_service_runner(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_it_runs_under_the_shared_service_runner(self, monkeypatch: pytest.MonkeyPatch) -> None:
         ran: list[str] = []
 
         async def main(args: argparse.Namespace) -> int:

@@ -49,9 +49,7 @@ class LivenessFile:
             # Keep beating: the file simply stays stale, the healthcheck fails and the
             # container is restarted — but say once why, or the restart looks unexplained.
             if not self._write_failed:
-                logger.warning(
-                    "Liveness file %s cannot be written: %s", self._path, exc
-                )
+                logger.warning("Liveness file %s cannot be written: %s", self._path, exc)
             self._write_failed = True
             return
         if self._write_failed:
@@ -74,9 +72,7 @@ class LivenessFile:
             # Same policy as a failed write: the file ages out and the healthcheck says
             # so, but the service itself keeps running and the reason is logged once.
             if not self._write_failed:
-                logger.warning(
-                    "Liveness directory %s cannot be created: %s", directory, exc
-                )
+                logger.warning("Liveness directory %s cannot be created: %s", directory, exc)
             self._write_failed = True
             return False
         return True

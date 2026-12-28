@@ -159,9 +159,7 @@ class HistorianSubscriber:
         msg = pb.PlantStatusMsg()
         msg.ParseFromString(raw)
         events = self._labels.update(msg)
-        return [build_plant_point(msg)] + [
-            build_simulation_event_point(event) for event in events
-        ]
+        return [build_plant_point(msg)] + [build_simulation_event_point(event) for event in events]
 
     def _boiler(self, raw: bytes) -> list[PointLike] | None:
         msg = pb.BoilerStateMsg()
@@ -193,9 +191,7 @@ class HistorianSubscriber:
         MQTT_RECEIVED.labels(topic).inc()
 
         if topic.startswith(STATUS_PREFIX):
-            point = build_availability_point(
-                topic.removeprefix(STATUS_PREFIX), raw_payload
-            )
+            point = build_availability_point(topic.removeprefix(STATUS_PREFIX), raw_payload)
             points = [point] if point is not None else None
         elif (handler := self._handlers.get(topic)) is not None:
             try:
@@ -203,7 +199,7 @@ class HistorianSubscriber:
             except (DecodeError, ValueError) as exc:
                 logger.warning("Malformed payload on %s: %s", topic, exc)
                 points = None
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 # A payload error must never reach MqttSession: it would drop the
                 # session and lose seconds of telemetry for one bad message.
                 logger.warning(

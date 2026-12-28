@@ -138,9 +138,7 @@ class MQTTPublisher:
 
     async def publish_availability(self, client: Client, status: str) -> None:
         """Publish retained availability state for broker-side liveness tracking."""
-        await self._publish(
-            client, TOPIC_STATUS_PHYSICS_ENGINE, status, qos=1, retain=True
-        )
+        await self._publish(client, TOPIC_STATUS_PHYSICS_ENGINE, status, qos=1, retain=True)
 
     async def publish_snapshot(
         self,
@@ -159,12 +157,8 @@ class MQTTPublisher:
             TOPIC_PLANT,
             plant_status_to_proto(snapshot, status).SerializeToString(),
         )
-        await self._publish(
-            client, TOPIC_BOILER, boiler_to_proto(snapshot).SerializeToString()
-        )
-        await self._publish(
-            client, TOPIC_TURBINE, turbine_to_proto(snapshot).SerializeToString()
-        )
+        await self._publish(client, TOPIC_BOILER, boiler_to_proto(snapshot).SerializeToString())
+        await self._publish(client, TOPIC_TURBINE, turbine_to_proto(snapshot).SerializeToString())
         await self.publish_heartbeat(client)
 
     # ─── Context manager ─────────────────────────────────────────────────────
@@ -184,9 +178,7 @@ class MQTTPublisher:
             identifier=self.config.client_id,  # aiomqtt uses 'identifier'
             username=self.config.username,
             password=self.config.password,
-            will=Will(
-                TOPIC_STATUS_PHYSICS_ENGINE, payload="offline", qos=1, retain=True
-            ),
+            will=Will(TOPIC_STATUS_PHYSICS_ENGINE, payload="offline", qos=1, retain=True),
         )
 
     # ─── Mirror of the live runtime ───────────────────────────────────────────
@@ -210,12 +202,8 @@ class MQTTPublisher:
             await self.publish_availability(client, "online")
             try:
                 while True:
-                    last_sequence, snapshot = await runtime.wait_for_update(
-                        last_sequence
-                    )
-                    await self.publish_snapshot(
-                        client, snapshot, runtime.simulation_status()
-                    )
+                    last_sequence, snapshot = await runtime.wait_for_update(last_sequence)
+                    await self.publish_snapshot(client, snapshot, runtime.simulation_status())
             except asyncio.CancelledError, RuntimeUnavailableError:
                 await self._announce_offline(client)
                 raise

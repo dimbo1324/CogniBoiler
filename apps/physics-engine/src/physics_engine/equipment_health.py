@@ -38,6 +38,8 @@ TURBINE_DESIGN_STARTS: float = 3_000.0  # starts — design start-stop cycles
 
 BOILER_TUBE_DESIGN_HOURS: float = 150_000.0  # h — superheater tube design life
 PUMP_DESIGN_HOURS: float = 100_000.0  # h — feed pump bearing design life
+# Above the boiling point the boiler is alight, and then the feed pump runs.
+PUMP_RUNNING_TUBE_TEMP: float = 373.15  # K
 
 # Thermal fatigue damage per startup event (fraction of turbine design cycles)
 COLD_START_DAMAGE: float = 1.0 / TURBINE_DESIGN_STARTS  # worst case
@@ -56,9 +58,7 @@ TURBINE_HOUR_DAMAGE_RATE: float = 1.0 / TURBINE_DESIGN_HOURS  # per hour
 #   Above design → accelerated; uses power law: rate ∝ (T/T_design)^n
 TUBE_DESIGN_TEMP: float = 823.15  # K — 550°C nominal superheater tube temp
 TUBE_CREEP_EXPONENT: float = 5.0  # typical creep exponent for 9Cr-1Mo steel
-TUBE_NOMINAL_DAMAGE_RATE: float = 1.0 / (
-    BOILER_TUBE_DESIGN_HOURS * 3600.0
-)  # per second
+TUBE_NOMINAL_DAMAGE_RATE: float = 1.0 / (BOILER_TUBE_DESIGN_HOURS * 3600.0)  # per second
 
 # Alarm / warning thresholds
 HEALTH_WARNING_THRESHOLD: float = 0.80  # 80% → schedule maintenance window
@@ -231,7 +231,7 @@ class HealthTracker:
         # ── Feed pump (runs whenever feedwater flow is active) ───────────────
         # Pump operates during startup and whenever the boiler is running,
         # so it is always incremented together with tube hours.
-        if tube_temp_k > 373.15:  # proxy: pump runs when water is hot
+        if tube_temp_k > PUMP_RUNNING_TUBE_TEMP:
             self._pump_hours += dt_hours
 
         # ── Startup events (thermal fatigue spikes) ──────────────────────────

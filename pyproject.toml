@@ -30,28 +30,64 @@ members = [
 
 [dependency-groups]
 dev = [
-  "pytest>=9.0.2",
-  "pytest-asyncio>=1.3.0",
-  "pytest-cov>=7.0.0",
-  "ruff>=0.15.4",
-  "mypy>=1.19.1",
-  "pre-commit>=4.5.1",
-  "httpx>=0.28.1",
-  "grpcio-tools>=1.75.1",
-  "pillow>=12.3.0",
+  "pytest>=9.2.0",
+  "pytest-asyncio>=1.5.0",
+  "pytest-cov>=7.1.0",
+  "pytest-xdist>=3.8.0",
+  "ruff>=0.17.8",
+  "mypy>=2.5.0",
+  "httpx>=0.29.0",
+  "grpcio-tools>=1.86.1",
+  "pillow>=13.0.0",
 ]
 
 [tool.ruff]
 exclude = ["shared/generated"]
-line-length = 88
+line-length = 100
 target-version = "py315"
 
 [tool.ruff.lint]
-ignore = ["E501"]
-select = ["E", "W", "F", "I", "B", "C4", "UP", "N"]
+# What each family is here for, beyond the usual errors and import order:
+#   S      security patterns          ASYNC  blocking calls on the event loop
+#   PLR2004 numbers without a name    C90    functions too tangled to review
+#   DTZ    dates without a zone       BLE    `except Exception` that hides a defect
+#   D100   what is in this file       T20    print() where a log line belongs
+#   ERA    commented-out code         PGH    blanket `type: ignore`
+select = [
+  "E", "W", "F", "I", "N", "UP", "B", "C4", "C90", "ASYNC", "BLE", "D100", "DTZ", "ERA",
+  "FURB", "G", "ISC", "LOG", "PERF", "PGH", "PIE", "PLC", "PLE", "PLR", "PLW", "PTH", "RET",
+  "RUF", "S", "SIM", "T20",
+]
+ignore = [
+  "E501",    # the formatter decides where a line ends
+  "PLR0913", # wide constructors here are named, keyword-only wiring
+  "PLR0917",
+  "RUF001",  # degrees, times signs and Cyrillic are meant
+  "RUF002",
+  "RUF003",
+  "S101",    # an assert states what the type checker cannot see
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.pylint]
+max-returns = 8 # a guard clause per refusal reads better than nested conditions
+allow-magic-value-types = ["str", "bytes"]
+allow-dunder-method-names = ["__get_pydantic_core_schema__"]
 
 [tool.ruff.lint.per-file-ignores]
-"apps/plc-controller/src/plc_controller/server.py" = ["N802"]
+"**/tests/**" = ["ASYNC110", "C901", "D100", "N802", "PLC0415", "PLR", "PLW", "RUF012", "S", "SIM117"]
+"conftest.py" = ["D100"]
+# Developer scripts talk to the terminal and start the tools they are told to.
+"scripts/**" = ["PLC0415", "PLR2004", "S105", "S108", "S310", "S603", "S607", "T20"]
+"dev_tools_scripts_runner.py" = ["PLC0415", "S603", "T20"]
+"ml/**" = ["ASYNC240", "E402", "S", "T20"]
+"infrastructure/**" = ["S603", "S607", "T20"]
+# gRPC names its methods itself.
+"apps/*/src/*/{client,grpc_server,server}.py" = ["N802"]
+# Applied migrations are never edited.
+"apps/api-gateway/migrations/**" = ["ISC004", "S608"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["shared"]

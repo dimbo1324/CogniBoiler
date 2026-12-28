@@ -49,9 +49,7 @@ class TestScenarios:
         self, scenario: ScenarioName, power_mw: float
     ) -> None:
         snapshot = PlantSimulator(scenario=scenario).snapshot
-        assert snapshot.turbine.electrical_power / MW == pytest.approx(
-            power_mw, rel=0.03
-        )
+        assert snapshot.turbine.electrical_power / MW == pytest.approx(power_mw, rel=0.03)
         assert snapshot.scenario is scenario
         assert snapshot.step_count == 0
 
@@ -100,16 +98,12 @@ class TestScenarios:
             PlantSimulator().step(0)
 
     @pytest.mark.parametrize("step_s", [float("nan"), float("inf"), -1.0])
-    def test_a_step_that_is_not_a_positive_number_is_refused(
-        self, step_s: float
-    ) -> None:
+    def test_a_step_that_is_not_a_positive_number_is_refused(self, step_s: float) -> None:
         with pytest.raises(ValueError, match="step_s"):
             PlantConfig(step_s=step_s)
 
     @pytest.mark.parametrize("temp_k", [float("nan"), float("inf"), 0.0, -5.0])
-    def test_a_cooling_water_temperature_must_be_a_positive_number(
-        self, temp_k: float
-    ) -> None:
+    def test_a_cooling_water_temperature_must_be_a_positive_number(self, temp_k: float) -> None:
         with pytest.raises(ValueError, match="cooling_water_temp_k"):
             PlantConfig(cooling_water_temp_k=temp_k)
 
@@ -160,9 +154,7 @@ class TestValvesAndInstruments:
 
     def test_a_valid_spray_command_is_stored_and_kept_when_not_sent(self) -> None:
         plant = PlantSimulator()
-        plant.apply_command(
-            fuel_valve=0.5, feedwater_valve=0.5, steam_valve=0.5, spray_valve=0.3
-        )
+        plant.apply_command(fuel_valve=0.5, feedwater_valve=0.5, steam_valve=0.5, spray_valve=0.3)
         assert plant.step(1).controls.spray_valve_command == 0.3
         plant.apply_command(fuel_valve=0.5, feedwater_valve=0.5, steam_valve=0.5)
         controls = plant.step(1).controls
@@ -179,16 +171,13 @@ class TestValvesAndInstruments:
         leaking = PlantSimulator()
         leaking.inject_fault(FaultSpec(FaultKind.STEAM_LEAK, severity=0.2))
         assert (
-            leaking.step(120).turbine.electrical_power
-            < healthy.step(120).turbine.electrical_power
+            leaking.step(120).turbine.electrical_power < healthy.step(120).turbine.electrical_power
         )
 
 
 class TestMetrics:
     async def test_the_gauges_read_the_runtime_when_scraped(self) -> None:
-        runtime = PhysicsRuntime(
-            PhysicsRuntimeConfig(start_paused=True, speed_factor=5)
-        )
+        runtime = PhysicsRuntime(PhysicsRuntimeConfig(start_paused=True, speed_factor=5))
         observe_runtime(runtime)
         await runtime.start()
         try:
@@ -253,9 +242,7 @@ class TestMirror:
         runtime = PhysicsRuntime(PhysicsRuntimeConfig(start_paused=True))
         await runtime.start()
         publisher = MQTTPublisher(
-            MQTTConfig(
-                host="broker", client_id="physics-engine", username="u", password="p"
-            )
+            MQTTConfig(host="broker", client_id="physics-engine", username="u", password="p")
         )
         mirror = asyncio.create_task(publisher.mirror_runtime(runtime))
         try:

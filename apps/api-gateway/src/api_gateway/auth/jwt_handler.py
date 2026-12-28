@@ -90,9 +90,7 @@ def _public_key() -> str:
     Raises RuntimeError if the key is not configured.
     """
     if not settings.jwt_public_key:
-        raise RuntimeError(
-            "jwt_public_key is not set. Set JWT_PUBLIC_KEY in your .env file."
-        )
+        raise RuntimeError("jwt_public_key is not set. Set JWT_PUBLIC_KEY in your .env file.")
     return settings.jwt_public_key
 
 
@@ -128,9 +126,7 @@ def validate_signing_keys() -> None:
     private = signing_key(_private_key())
     public = verifying_key(_public_key())
     if private.key_size < MIN_KEY_BITS or public.key_size < MIN_KEY_BITS:
-        raise RuntimeError(
-            f"The JWT keys must be RSA keys of at least {MIN_KEY_BITS} bits."
-        )
+        raise RuntimeError(f"The JWT keys must be RSA keys of at least {MIN_KEY_BITS} bits.")
     if private.public_key().public_numbers() != public.public_numbers():
         raise RuntimeError("jwt_private_key and jwt_public_key do not match.")
 
@@ -189,7 +185,7 @@ def issue_access_token(
     return _issue(
         user_id=user_id,
         role=role,
-        token_type="access",
+        token_type="access",  # noqa: S106 - the kind of token
         session_id=session_id,
         issued_at_ms=issued_at_ms,
         expires_at_ms=expires_at_ms,
@@ -211,13 +207,11 @@ def issue_refresh_token(
     """
     issued_at_ms = now_ms()
     if expires_at_ms is None:
-        expires_at_ms = (
-            issued_at_ms + settings.jwt_refresh_token_expire_days * MILLISECONDS_PER_DAY
-        )
+        expires_at_ms = issued_at_ms + settings.jwt_refresh_token_expire_days * MILLISECONDS_PER_DAY
     return _issue(
         user_id=user_id,
         role=role,
-        token_type="refresh",
+        token_type="refresh",  # noqa: S106 - the kind of token
         session_id=session_id,
         issued_at_ms=issued_at_ms,
         expires_at_ms=expires_at_ms,

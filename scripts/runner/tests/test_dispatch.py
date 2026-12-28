@@ -79,8 +79,7 @@ class DefaultLangTest(unittest.TestCase):
 
     def load_with_lang(self, value: str):
         catalog = {
-            p.name: json.loads(p.read_text(encoding="utf-8"))
-            for p in CONFIG_DIR.glob("*.json")
+            p.name: json.loads(p.read_text(encoding="utf-8")) for p in CONFIG_DIR.glob("*.json")
         }
         catalog["meta.json"]["default_lang"] = value
         with tempfile.TemporaryDirectory() as td:

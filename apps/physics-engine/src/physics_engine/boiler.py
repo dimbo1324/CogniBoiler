@@ -195,9 +195,7 @@ class BoilerModel:
         )
         return float(np.clip(flow, 0.0, self.params.max_steam_flow))
 
-    def _feedwater_flow(
-        self, valve_position: float, pump_capacity_factor: float = 1.0
-    ) -> float:
+    def _feedwater_flow(self, valve_position: float, pump_capacity_factor: float = 1.0) -> float:
         """Feedwater mass flow into drum [kg/s]."""
         return valve_position * self.params.max_feedwater_flow * pump_capacity_factor
 
@@ -232,14 +230,11 @@ class BoilerModel:
 
         # ── Water and steam flows ─────────────────────────────────────────────
         water_availability = min(max(state.water_level / DRY_OUT_LEVEL, 0.0), 1.0)
-        feed_headroom = min(
-            max((p.drum_height - state.water_level) / OVERFILL_MARGIN, 0.0), 1.0
-        )
+        feed_headroom = min(max((p.drum_height - state.water_level) / OVERFILL_MARGIN, 0.0), 1.0)
         pump = disturbances.feedwater_capacity_factor
 
         turbine_flow = (
-            self._steam_flow(pressure, controls.steam_valve.position)
-            * water_availability
+            self._steam_flow(pressure, controls.steam_valve.position) * water_availability
         )
         spray_flow = min(
             controls.spray_valve.position * p.max_spray_flow * pump,
@@ -253,16 +248,11 @@ class BoilerModel:
             / PRESSURE_NOMINAL
             * water_availability
         )
-        feedwater = (
-            self._feedwater_flow(controls.feedwater_valve.position, pump)
-            * feed_headroom
-        )
+        feedwater = self._feedwater_flow(controls.feedwater_valve.position, pump) * feed_headroom
         lift = (pressure - SAFETY_VALVE_SET_PRESSURE) / (
             SAFETY_VALVE_FULL_LIFT_PRESSURE - SAFETY_VALVE_SET_PRESSURE
         )
-        relief_flow = (
-            SAFETY_VALVE_CAPACITY * min(max(lift, 0.0), 1.0) * water_availability
-        )
+        relief_flow = SAFETY_VALVE_CAPACITY * min(max(lift, 0.0), 1.0) * water_availability
 
         # ── Gas path ──────────────────────────────────────────────────────────
         h_feedwater_in = properties.liquid_enthalpy(p.feedwater_temp)
@@ -301,15 +291,11 @@ class BoilerModel:
         du_dt = q_drum + feedwater * h_economizer_out - steam_out * h_vapor
         heat_capacity = water_mass * cp_water + p.storage_heat_capacity
         dt_water_dt = (
-            q_drum
-            + feedwater * (h_economizer_out - h_liquid)
-            - steam_out * (h_vapor - h_liquid)
+            q_drum + feedwater * (h_economizer_out - h_liquid) - steam_out * (h_vapor - h_liquid)
         ) / heat_capacity
         dp_dt = (properties.saturation_pressure(water_temp) - pressure) / TAU_PRESSURE
         dh_dt = (feedwater - steam_out) / (rho_water * p.drum_cross_section)
-        dt_gas_dt = (comb.heat_available - q_walls - q_gas_exit) / (
-            FURNACE_GAS_MASS * FLUE_GAS_CP
-        )
+        dt_gas_dt = (comb.heat_available - q_walls - q_gas_exit) / (FURNACE_GAS_MASS * FLUE_GAS_CP)
 
         return BoilerBalance(
             fuel_flow=comb.fuel_flow,

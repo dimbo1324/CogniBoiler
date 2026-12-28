@@ -23,9 +23,7 @@ async def sessions(tmp_path: Path) -> AsyncIterator[async_sessionmaker[AsyncSess
     An in-memory database shares one connection between sessions: a reader closing its
     session would roll back a writer's transaction in flight.
     """
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{(tmp_path / 'alarms.db').as_posix()}"
-    )
+    engine = create_async_engine(f"sqlite+aiosqlite:///{(tmp_path / 'alarms.db').as_posix()}")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield async_sessionmaker(engine, expire_on_commit=False, autoflush=False)

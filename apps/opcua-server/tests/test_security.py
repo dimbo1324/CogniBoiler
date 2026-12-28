@@ -62,12 +62,8 @@ def test_only_oaep_password_encryption_is_accepted() -> None:
             UserName="operator", Password=b"x", EncryptionAlgorithm=algorithm
         )
 
-    assert uses_refused_password_encryption(
-        token("http://www.w3.org/2001/04/xmlenc#rsa-1_5")
-    )
-    assert not uses_refused_password_encryption(
-        token("http://www.w3.org/2001/04/xmlenc#rsa-oaep")
-    )
+    assert uses_refused_password_encryption(token("http://www.w3.org/2001/04/xmlenc#rsa-1_5"))
+    assert not uses_refused_password_encryption(token("http://www.w3.org/2001/04/xmlenc#rsa-oaep"))
     assert not uses_refused_password_encryption(
         token("http://opcfoundation.org/UA/security/rsa-oaep-sha2-256")
     )
@@ -76,19 +72,17 @@ def test_only_oaep_password_encryption_is_accepted() -> None:
 
 
 def test_only_the_open_and_the_encrypted_endpoints_are_offered() -> None:
-    assert SECURITY_POLICIES == [
+    assert [
         ua.SecurityPolicyType.NoSecurity,
         ua.SecurityPolicyType.Basic256Sha256_SignAndEncrypt,
-    ]
+    ] == SECURITY_POLICIES
 
 
 def test_the_self_signed_certificate_names_the_application() -> None:
     certificate = self_signed_certificate()
     parsed = x509.load_pem_x509_certificate(certificate.certificate_pem)
     names = parsed.extensions.get_extension_for_class(x509.SubjectAlternativeName)
-    assert APPLICATION_URI in names.value.get_values_for_type(
-        x509.UniformResourceIdentifier
-    )
+    assert APPLICATION_URI in names.value.get_values_for_type(x509.UniformResourceIdentifier)
     usage = parsed.extensions.get_extension_for_class(x509.KeyUsage).value
     assert usage.key_encipherment and usage.data_encipherment
     key = load_pem_private_key(certificate.private_key_pem, password=None)

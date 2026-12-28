@@ -19,9 +19,7 @@ def alarms(app: FastAPI) -> FakeAlarmClient:
 
 
 async def audit_outcome(client: AsyncClient, admin: dict[str, str], path: str) -> Any:
-    response = await client.get(
-        "/api/v1/audit", params={"endpoint": path}, headers=bearer(admin)
-    )
+    response = await client.get("/api/v1/audit", params={"endpoint": path}, headers=bearer(admin))
     return response.json()["items"][0]["outcome"]
 
 
@@ -249,9 +247,7 @@ class TestAcknowledging:
     async def test_all_alarms_without_a_severity(
         self, app: FastAPI, client: AsyncClient, operator_tokens: dict[str, str]
     ) -> None:
-        await client.post(
-            "/api/v1/alarms/ack-all", json={}, headers=bearer(operator_tokens)
-        )
+        await client.post("/api/v1/alarms/ack-all", json={}, headers=bearer(operator_tokens))
         assert alarms(app).calls[-1] == ("acknowledge_all", ("operator1", "", ""))
 
     async def test_a_viewer_cannot_acknowledge(

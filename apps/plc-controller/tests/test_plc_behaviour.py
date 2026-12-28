@@ -105,13 +105,9 @@ class TestManualMode:
             assert ack.accepted
             await plant.advance(5)
             assert plant.plc.mode is RuntimeMode.MANUAL
-            assert plant.plc.latest_command().fuel_valve == pytest.approx(
-                before.fuel_valve
-            )
+            assert plant.plc.latest_command().fuel_valve == pytest.approx(before.fuel_valve)
 
-    @pytest.mark.parametrize(
-        "source", [pb2.CommandSource.PID, pb2.CommandSource.SAFETY]
-    )
+    @pytest.mark.parametrize("source", [pb2.CommandSource.PID, pb2.CommandSource.SAFETY])
     async def test_sources_reserved_for_the_plc_are_refused(self, source: int) -> None:
         async with rig() as plant:
             ack = await plant.stub.SendCommand(
@@ -165,9 +161,7 @@ class TestTripsAndResets:
             health = await plant.stub.Health(pb2.Empty())
             assert health.status == "degraded"
 
-            reset = await plant.stub.ResetEmergencyStop(
-                pb2.ResetRequest(operator_id="eng")
-            )
+            reset = await plant.stub.ResetEmergencyStop(pb2.ResetRequest(operator_id="eng"))
             assert reset.accepted, reset.reason
             await plant.advance(2)
             status = await plant.stub.GetControlStatus(pb2.Empty())
@@ -183,15 +177,11 @@ class TestTripsAndResets:
         with caplog.at_level(logging.INFO, logger="plc_controller"):
             async with rig() as plant:
                 tripped = await plant.stub.SetControlMode(
-                    pb2.ControlModeRequest(
-                        mode=pb2.ControlMode.ESTOP, operator_id="eng"
-                    )
+                    pb2.ControlModeRequest(mode=pb2.ControlMode.ESTOP, operator_id="eng")
                 )
                 assert tripped.accepted
                 await plant.advance(2)
-                reset = await plant.stub.ResetEmergencyStop(
-                    pb2.ResetRequest(operator_id="eng")
-                )
+                reset = await plant.stub.ResetEmergencyStop(pb2.ResetRequest(operator_id="eng"))
                 assert reset.accepted, reset.reason
         latched = [r for r in caplog.records if "E-Stop latched" in r.getMessage()]
         assert [r.levelno for r in latched] == [logging.WARNING]
@@ -199,9 +189,7 @@ class TestTripsAndResets:
 
     async def test_resetting_without_a_trip_is_a_no_op(self) -> None:
         async with rig() as plant:
-            ack = await plant.stub.ResetEmergencyStop(
-                pb2.ResetRequest(operator_id="eng")
-            )
+            ack = await plant.stub.ResetEmergencyStop(pb2.ResetRequest(operator_id="eng"))
             assert (ack.accepted, ack.reason) == (True, "Emergency stop is not active.")
 
     async def test_a_reset_is_refused_while_the_cause_persists(self) -> None:
@@ -211,9 +199,7 @@ class TestTripsAndResets:
             assert status.emergency_stop_active
             assert not status.reset_permitted
             assert status.reset_blockers
-            ack = await plant.stub.ResetEmergencyStop(
-                pb2.ResetRequest(operator_id="eng")
-            )
+            ack = await plant.stub.ResetEmergencyStop(pb2.ResetRequest(operator_id="eng"))
             assert not ack.accepted
             assert ack.reason.startswith("Reset refused: ")
             assert plant.plc.mode is RuntimeMode.ESTOP
@@ -268,9 +254,7 @@ class TestRuns:
 
     async def test_a_new_plant_run_reseeds_the_load_demand(self) -> None:
         async with rig() as plant:
-            await plant.stub.SetLoadDemand(
-                pb2.LoadDemandRequest(load_w=200 * MW, operator_id="op")
-            )
+            await plant.stub.SetLoadDemand(pb2.LoadDemandRequest(load_w=200 * MW, operator_id="op"))
             await plant.runtime.load_scenario(ScenarioName.PART_LOAD)
             # Step counts restart with the run; one scan past the load reaches it.
             await plant.advance(1)
@@ -346,9 +330,7 @@ class TestCommandStream:
             assert first.operator_id == "plc-auto"
 
     @pytest.mark.parametrize("interval_s", [math.nan, math.inf, -math.inf])
-    async def test_an_interval_that_is_not_a_number_is_refused(
-        self, interval_s: float
-    ) -> None:
+    async def test_an_interval_that_is_not_a_number_is_refused(self, interval_s: float) -> None:
         async with rig() as plant:
             stream = plant.stub.StreamCommands(pb2.StreamRequest(interval_s=interval_s))
             with pytest.raises(grpc.aio.AioRpcError) as refused:
@@ -418,9 +400,7 @@ class TestServe:
         async with rig() as plant:
             for _ in range(3):
                 task = asyncio.create_task(
-                    plc_server.serve(
-                        port := free_port(), physics_target=plant.physics_target
-                    )
+                    plc_server.serve(port := free_port(), physics_target=plant.physics_target)
                 )
                 try:
                     health = await health_of(task, port)
@@ -449,9 +429,9 @@ async def health_of(task: asyncio.Task[None], port: int) -> pb2.HealthStatus | N
         while not task.done():
             try:
                 async with grpc.aio.insecure_channel(f"127.0.0.1:{port}") as channel:
-                    health: pb2.HealthStatus = await pb2_grpc.PLCServiceStub(
-                        channel
-                    ).Health(pb2.Empty(), timeout=1.0)
+                    health: pb2.HealthStatus = await pb2_grpc.PLCServiceStub(channel).Health(
+                        pb2.Empty(), timeout=1.0
+                    )
                 return health
             except grpc.aio.AioRpcError:
                 await asyncio.sleep(0.05)

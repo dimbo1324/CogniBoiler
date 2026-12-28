@@ -4,12 +4,8 @@ from __future__ import annotations
 
 from prometheus_client import Counter, Histogram
 
-POINTS_WRITTEN = Counter(
-    "historian_points_written_total", "Points written to InfluxDB."
-)
-POINTS_FAILED = Counter(
-    "historian_points_failed_total", "Points InfluxDB did not accept."
-)
+POINTS_WRITTEN = Counter("historian_points_written_total", "Points written to InfluxDB.")
+POINTS_FAILED = Counter("historian_points_failed_total", "Points InfluxDB did not accept.")
 WRITE_SECONDS = Histogram(
     "historian_write_seconds",
     "Time of one write call to InfluxDB.",

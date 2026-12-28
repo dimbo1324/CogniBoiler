@@ -138,4 +138,4 @@ FROM runtime AS opcua-server
 COPY --from=env-opcua-server /app/.venv /app/.venv
 USER app
 EXPOSE 4840 9100
-CMD ["python", "-m", "opcua_server", "--opc-port", "4840", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+CMD ["python", "-m", "opcua_server", "--opc-host", "0.0.0.0", "--opc-port", "4840", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]

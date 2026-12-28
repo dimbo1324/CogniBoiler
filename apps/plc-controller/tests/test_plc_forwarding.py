@@ -69,9 +69,7 @@ class TestLatchedTripIsReSent:
         await trip_on_high_level(svc, physics)
         sent = len(physics.commands)
         # A scenario load resets the plant's valves to the scenario's own.
-        await svc.process_state(
-            state(step=0, run_id=2, water_level_m=OVERFLOW, fuel_command=0.6)
-        )
+        await svc.process_state(state(step=0, run_id=2, water_level_m=OVERFLOW, fuel_command=0.6))
         assert len(physics.commands) == sent + 1
         assert physics.commands[-1].fuel_valve == 0.0
         assert physics.commands[-1].source == pb2.CommandSource.SAFETY
@@ -304,9 +302,7 @@ class TestPlantLink:
             captured.update(kwargs, target=target)
             return MagicMock()
 
-        monkeypatch.setattr(
-            client_module.grpc.aio, "insecure_channel", insecure_channel
-        )
+        monkeypatch.setattr(client_module.grpc.aio, "insecure_channel", insecure_channel)
         PhysicsClient(PhysicsClientConfig(target="plant:1"))._connected_stub()
         options = dict(captured["options"])  # type: ignore[call-overload]
         # PhysicsService accepts pings every 5 s, with or without data; a ping more

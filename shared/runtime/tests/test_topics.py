@@ -129,9 +129,7 @@ def test_the_acl_lets_each_publisher_write_exactly_its_topics(
     account: str, published: tuple[str, ...]
 ) -> None:
     writable = [
-        pattern
-        for access, pattern in grants()[account]
-        if access in ("write", "readwrite")
+        pattern for access, pattern in grants()[account] if access in ("write", "readwrite")
     ]
     for topic in published:
         assert any(covers(pattern, topic) for pattern in writable), topic
@@ -144,11 +142,7 @@ def test_the_acl_lets_each_publisher_write_exactly_its_topics(
 def test_the_acl_lets_each_subscriber_read_what_it_subscribes_to(
     account: str, filters: tuple[str, ...]
 ) -> None:
-    readable = [
-        pattern
-        for access, pattern in grants()[account]
-        if access in ("read", "readwrite")
-    ]
+    readable = [pattern for access, pattern in grants()[account] if access in ("read", "readwrite")]
     for topic_filter in filters:
         assert any(covers(pattern, topic_filter) for pattern in readable), topic_filter
     # Exact topics both ways: a wildcard read right would hand a topic added later under

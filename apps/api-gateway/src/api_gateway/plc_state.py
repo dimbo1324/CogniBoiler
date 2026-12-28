@@ -28,9 +28,7 @@ def plc_status_from_proto(message: pb2.PLCStatusMsg) -> PLCStatusResponse:
     """Map the PLC's protobuf status to the REST schema."""
     command = message.latest_command
     trip = message.active_trip
-    mode = cast(
-        Literal["auto", "manual", "estop"], pb2.ControlMode.Name(message.mode).lower()
-    )
+    mode = cast(Literal["auto", "manual", "estop"], pb2.ControlMode.Name(message.mode).lower())
     return PLCStatusResponse(
         mode=mode,
         emergency_stop_active=message.emergency_stop_active,

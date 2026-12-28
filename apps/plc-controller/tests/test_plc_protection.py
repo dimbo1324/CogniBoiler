@@ -34,9 +34,7 @@ from plc_fakes import RecordingPublisher, plc, state
 GOOD = {"drum_pressure": 0, "drum_level": 0}
 OFF_LINE = ArmingState(on_line=False, firing_proven=False)
 ON_LINE_UNPROVEN = ArmingState(on_line=True, firing_proven=False)
-TARGETS = ControlTargets(
-    load_w=300.0e6, pressure_pa=140.0e5, water_level_m=4.8, steam_temp_k=811.0
-)
+TARGETS = ControlTargets(load_w=300.0e6, pressure_pa=140.0e5, water_level_m=4.8, steam_temp_k=811.0)
 
 
 def measurements(**overrides: object) -> ProcessMeasurements:
@@ -155,9 +153,7 @@ class TestTripResponse:
         )
 
     def test_a_low_level_leaves_the_feed_to_the_level_hold(self) -> None:
-        status = SafetyInterlock().check(
-            140.0e5, 0.2, 611.0, 1200.0, dt=1.0, sensor_qualities=GOOD
-        )
+        status = SafetyInterlock().check(140.0e5, 0.2, 611.0, 1200.0, dt=1.0, sensor_qualities=GOOD)
         assert status.level is SafetyLevel.TRIP
         assert status.feedwater_valve_override is None
         assert status.fuel_valve_override == 0.0
@@ -178,9 +174,7 @@ class TestHeldLoopsOnAFailedTransmitter:
     def test_a_bad_level_transmitter_freezes_the_level_trim(self) -> None:
         controller, dt = self.primed()
         before = self.loop(controller, "drum_level")
-        controller.scan(
-            measurements(water_level_m=0.1, qualities={"drum_level": 2}), TARGETS, dt
-        )
+        controller.scan(measurements(water_level_m=0.1, qualities={"drum_level": 2}), TARGETS, dt)
         assert self.loop(controller, "drum_level") == pytest.approx(before)
         # The same reading from a good transmitter moves the loop: the hold is real.
         good, _ = self.primed()
@@ -200,9 +194,7 @@ class TestHeldLoopsOnAFailedTransmitter:
     def test_a_bad_steam_temperature_holds_the_spray_command(self) -> None:
         controller, dt = self.primed()
         output = controller.scan(
-            measurements(
-                steam_temp_k=900.0, spray_command=0.3, qualities={"steam_temp": 2}
-            ),
+            measurements(steam_temp_k=900.0, spray_command=0.3, qualities={"steam_temp": 2}),
             TARGETS,
             dt,
         )

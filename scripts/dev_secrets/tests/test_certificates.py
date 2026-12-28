@@ -41,9 +41,7 @@ class CertificateTest(unittest.TestCase):
             load_pem_private_key,
         )
 
-        generators = build_generators(
-            {"CERT": "cert:opcua", "KEY": "key:opcua"}, PROFILES
-        )
+        generators = build_generators({"CERT": "cert:opcua", "KEY": "key:opcua"}, PROFILES)
         certificate = x509.load_pem_x509_certificate(generators["CERT"]().encode())
         key = load_pem_private_key(generators["KEY"]().encode(), password=None)
         spki = (Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
@@ -51,9 +49,7 @@ class CertificateTest(unittest.TestCase):
             certificate.public_key().public_bytes(*spki),
             key.public_key().public_bytes(*spki),
         )
-        names = certificate.extensions.get_extension_for_class(
-            x509.SubjectAlternativeName
-        )
+        names = certificate.extensions.get_extension_for_class(x509.SubjectAlternativeName)
         self.assertIn(
             "urn:cogniboiler:opcua-server",
             names.value.get_values_for_type(x509.UniformResourceIdentifier),

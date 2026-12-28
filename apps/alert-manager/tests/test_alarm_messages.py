@@ -96,9 +96,7 @@ class TestConditions:
             ({"message": 12}, "message must be a string"),
         ],
     )
-    def test_invalid_conditions_are_rejected(
-        self, overrides: dict[str, Any], problem: str
-    ) -> None:
+    def test_invalid_conditions_are_rejected(self, overrides: dict[str, Any], problem: str) -> None:
         with pytest.raises(PayloadError, match=problem):
             parse_condition("alerts/critical", condition_payload(**overrides))
 
@@ -168,16 +166,12 @@ class TestConditions:
     )
     def test_an_implausible_timestamp_is_rejected(self, timestamp_ms: object) -> None:
         with pytest.raises(PayloadError, match="timestamp_ms"):
-            parse_condition(
-                "alerts/critical", condition_payload(timestamp_ms=timestamp_ms)
-            )
+            parse_condition("alerts/critical", condition_payload(timestamp_ms=timestamp_ms))
 
     def test_a_timestamp_from_the_future_is_rejected(self) -> None:
         tomorrow_and_more = now_ms() + 2 * 86_400_000
         with pytest.raises(PayloadError, match="timestamp_ms"):
-            parse_condition(
-                "alerts/critical", condition_payload(timestamp_ms=tomorrow_and_more)
-            )
+            parse_condition("alerts/critical", condition_payload(timestamp_ms=tomorrow_and_more))
 
     def test_an_integral_float_timestamp_is_accepted(self) -> None:
         report = parse_condition(
@@ -227,9 +221,7 @@ class TestSnapshots:
             ({"source_service": "plc", "active_keys": []}, "timestamp_ms"),
         ],
     )
-    def test_invalid_snapshots_are_rejected(
-        self, payload: dict[str, Any], problem: str
-    ) -> None:
+    def test_invalid_snapshots_are_rejected(self, payload: dict[str, Any], problem: str) -> None:
         with pytest.raises(PayloadError, match=problem):
             parse_snapshot(json.dumps(payload).encode())
 
@@ -246,9 +238,7 @@ class TestChanges:
             comment="seen",
             value=3.1,
         )
-        message = json.loads(
-            change_payload(alarm_view(AlarmState.ACTIVE_ACK), transition)
-        )
+        message = json.loads(change_payload(alarm_view(AlarmState.ACTIVE_ACK), transition))
         assert message["timestamp_ms"] == 2_000
         assert message["alarm"]["state"] == "ACTIVE_ACK"
         assert message["alarm"]["id"] == 7

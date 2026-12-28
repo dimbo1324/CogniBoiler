@@ -13,10 +13,7 @@ from httpx import AsyncClient
 
 def not_stored(headers: object) -> bool:
     assert hasattr(headers, "get")
-    return (
-        headers.get("cache-control") == "no-store"
-        and headers.get("pragma") == "no-cache"
-    )
+    return headers.get("cache-control") == "no-store" and headers.get("pragma") == "no-cache"
 
 
 class TestNoStore:
@@ -36,9 +33,7 @@ class TestNoStore:
         assert response.status_code == 200
         assert not_stored(response.headers)
 
-    async def test_a_refused_sign_in_is_not_stored_either(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_a_refused_sign_in_is_not_stored_either(self, client: AsyncClient) -> None:
         response = await client.post(
             "/auth/login", json={"username": "viewer1", "password": "wrong_password"}
         )
@@ -63,8 +58,6 @@ class TestNoStore:
 
 class TestNoSniff:
     @pytest.mark.parametrize("path", ["/health", "/api/v1/status", "/auth/me"])
-    async def test_every_answer_forbids_sniffing(
-        self, client: AsyncClient, path: str
-    ) -> None:
+    async def test_every_answer_forbids_sniffing(self, client: AsyncClient, path: str) -> None:
         response = await client.get(path)
         assert response.headers["x-content-type-options"] == "nosniff"

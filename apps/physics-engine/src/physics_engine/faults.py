@@ -78,14 +78,10 @@ class FaultSpec:
         target = self.target.strip().lower()
         if self.kind is FaultKind.VALVE_STUCK:
             if target not in {valve.value for valve in ValveId}:
-                raise FaultError(
-                    f"valve_stuck needs a valve target: {', '.join(ValveId)}"
-                )
+                raise FaultError(f"valve_stuck needs a valve target: {', '.join(ValveId)}")
         elif self.kind in (FaultKind.SENSOR_DRIFT, FaultKind.SENSOR_FAILURE):
             if target not in {sensor.value for sensor in SensorId}:
-                raise FaultError(
-                    f"{self.kind.value} needs a sensor target: {', '.join(SensorId)}"
-                )
+                raise FaultError(f"{self.kind.value} needs a sensor target: {', '.join(SensorId)}")
         elif target:
             raise FaultError(f"{self.kind.value} does not take a target")
 
@@ -101,8 +97,7 @@ class FaultSpec:
             low, high = UNUSED_SEVERITY_RANGE
             if not low <= self.severity <= high:
                 raise FaultError(
-                    f"{self.kind.value} severity {self.severity:g} outside "
-                    f"[{low:g}, {high:g}]"
+                    f"{self.kind.value} severity {self.severity:g} outside [{low:g}, {high:g}]"
                 )
 
         return FaultSpec(

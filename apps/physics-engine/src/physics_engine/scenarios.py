@@ -130,9 +130,7 @@ def _idle_conditions(
     superheater_temp: float,
 ) -> InitialConditions:
     water_mass = (
-        properties.liquid_density(water_temp)
-        * params.drum_cross_section
-        * NOMINAL_WATER_LEVEL
+        properties.liquid_density(water_temp) * params.drum_cross_section * NOMINAL_WATER_LEVEL
     )
     return InitialConditions(
         boiler_state=BoilerState(
@@ -155,9 +153,7 @@ def _idle_conditions(
 
 
 @lru_cache(maxsize=16)
-def _default_operating_point(
-    load_w: float, cooling_water_temp_k: float
-) -> OperatingPoint:
+def _default_operating_point(load_w: float, cooling_water_temp_k: float) -> OperatingPoint:
     return solve_operating_point(load_w, cooling_water_temp_k=cooling_water_temp_k)
 
 
@@ -204,9 +200,7 @@ SCENARIOS: dict[ScenarioName, ScenarioDefinition] = {
         ScenarioDefinition(
             name=ScenarioName.HOT_START,
             title="Hot start",
-            description=(
-                "Burners off, turbine isolated, drum hot at 100 bar after a short stop."
-            ),
+            description=("Burners off, turbine isolated, drum hot at 100 bar after a short stop."),
             start=StartKind.HOT_STANDBY,
         ),
         ScenarioDefinition(
@@ -237,9 +231,7 @@ def get_scenario(name: str) -> ScenarioDefinition:
     try:
         return SCENARIOS[ScenarioName(name)]
     except ValueError as exc:
-        raise ScenarioError(
-            f"unknown scenario {name!r}; known: {', '.join(ScenarioName)}"
-        ) from exc
+        raise ScenarioError(f"unknown scenario {name!r}; known: {', '.join(ScenarioName)}") from exc
 
 
 __all__ = [

@@ -52,9 +52,7 @@ class TestWhatIsRecorded:
             ("GET", "/ready", 503, False),
         ],
     )
-    def test_the_policy(
-        self, method: str, path: str, status: int, expected: bool
-    ) -> None:
+    def test_the_policy(self, method: str, path: str, status: int, expected: bool) -> None:
         assert should_audit(method, path, status) is expected
 
     @pytest.mark.parametrize(
@@ -114,12 +112,8 @@ class TestWhatIsRecorded:
     ) -> None:
         # A digest of {"username": ..., "password": ...} is an unsalted, fast password
         # verifier: whoever reads the audit log could crack it offline.
-        body = json.dumps(
-            {"username": "viewer1", "password": "wrong_password"}
-        ).encode()
-        await client.post(
-            "/auth/login", content=body, headers={"Content-Type": "application/json"}
-        )
+        body = json.dumps({"username": "viewer1", "password": "wrong_password"}).encode()
+        await client.post("/auth/login", content=body, headers={"Content-Type": "application/json"})
         row = (await entries(client, admin_tokens, endpoint="/auth/login"))[0]
         assert row["request_body_hash"] is None
         assert row["outcome"] == "refused: invalid credentials"
@@ -131,9 +125,7 @@ class TestWhatIsRecorded:
         await client.post(
             "/auth/login/", json={"username": "viewer1", "password": "wrong_password"}
         )
-        await client.post(
-            "/AUTH/LOGIN", json={"username": "viewer1", "password": "wrong_password"}
-        )
+        await client.post("/AUTH/LOGIN", json={"username": "viewer1", "password": "wrong_password"})
         rows = await entries(client, admin_tokens, method="POST")
         assert {row["endpoint"] for row in rows} >= {"/auth/login/", "/AUTH/LOGIN"}
         assert all(row["request_body_hash"] is None for row in rows)
@@ -223,9 +215,7 @@ class TestWhatIsRecorded:
     async def test_the_query_string_is_the_detail_of_a_read(
         self, client: AsyncClient, admin_tokens: dict[str, str]
     ) -> None:
-        await client.get(
-            "/api/v1/users", params={"active": "true"}, headers=bearer(admin_tokens)
-        )
+        await client.get("/api/v1/users", params={"active": "true"}, headers=bearer(admin_tokens))
         row = (await entries(client, admin_tokens, endpoint="/api/v1/users"))[0]
         assert row["detail"] == "active=true"
 
@@ -313,9 +303,7 @@ class TestReading:
             json={"mode": "manual"},
             headers=bearer(operator_tokens),
         )
-        await client.post(
-            "/auth/login", json={"username": "ghost", "password": "wrong_password"}
-        )
+        await client.post("/auth/login", json={"username": "ghost", "password": "wrong_password"})
         by_user = await entries(client, admin_tokens, username="operator1")
         assert {row["endpoint"] for row in by_user} == {"/api/v1/commands/mode"}
         by_method = await entries(client, admin_tokens, method="POST", min_status=400)

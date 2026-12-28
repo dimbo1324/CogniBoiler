@@ -65,9 +65,7 @@ class ArmingTracker:
     def state(self) -> ArmingState:
         return self._state
 
-    def update(
-        self, steam_flow_kg_s: float, fuel_flow_kg_s: float, dt: float
-    ) -> ArmingState:
+    def update(self, steam_flow_kg_s: float, fuel_flow_kg_s: float, dt: float) -> ArmingState:
         elapsed = dt if math.isfinite(dt) and dt > 0.0 else 0.0
         if math.isfinite(fuel_flow_kg_s):
             if fuel_flow_kg_s >= FLAME_FUEL_FLOW_KG_S:
@@ -263,6 +261,92 @@ class EmergencyStop:
         logger.warning("Emergency stop RESET by operator=%s", operator_id)
 
 
+# ─── One cycle's findings ─────────────────────────────────────────────────────
+
+
+class _Findings:
+    """What one safety check found, in the order it was judged."""
+
+    def __init__(self) -> None:
+        self.events: list[SafetyEvent] = []
+        self._failed_instruments: set[str] = set()
+
+    def record(self, parameter: str, value: float, threshold: float, level: SafetyLevel) -> None:
+        """Log an event and keep it."""
+        trip = level is SafetyLevel.TRIP
+        event = SafetyEvent(
+            timestamp_ms=now_ms(),
+            parameter=parameter,
+            value=value,
+            threshold=threshold,
+            level=level,
+            action=SafetyAction.EMERGENCY_STOP if trip else SafetyAction.WARN,
+        )
+        self.events.append(event)
+        logger.warning("Safety event: %s", event.to_dict())
+
+    def judge(
+        self,
+        parameter: str,
+        value: float,
+        limits: ParameterLimits,
+        *,
+        sensor: str,
+        low_armed: bool = True,
+        high_armed: bool = True,
+    ) -> None:
+        """Hold a measurement against its limits, on the sides that are armed."""
+        # A reading that is not a number leaves the parameter unprotected whatever the
+        # operating state, so it trips as a failed instrument, arming or not.
+        if not math.isfinite(value):
+            self._instrument_failed(sensor)
+            return
+        level = limits.check(value)
+        if level is SafetyLevel.NORMAL:
+            return
+        low_side = value <= limits.warn_low
+        if not (low_armed if low_side else high_armed):
+            return
+        if level is SafetyLevel.TRIP:
+            threshold = limits.trip_low if low_side else limits.trip_high
+        else:
+            threshold = limits.warn_low if low_side else limits.warn_high
+        self.record(parameter, value, threshold, level)
+
+    def judge_instruments(self, qualities: Mapping[str, int]) -> None:
+        """The instruments the unit cannot be protected without."""
+        for sensor in TRIP_SENSORS:
+            # An instrument the plant does not report may be fine or dead: doubtful.
+            quality = qualities.get(sensor, SignalQuality.UNCERTAIN)
+            if quality >= SignalQuality.BAD:
+                self._instrument_failed(sensor)
+            elif quality >= SignalQuality.UNCERTAIN:
+                doubtful = float(SignalQuality.UNCERTAIN)
+                self.record(f"{sensor}_quality", quality, doubtful, SafetyLevel.WARNING)
+
+    def _instrument_failed(self, sensor: str) -> None:
+        """Trip on a failed instrument, once however many checks notice it."""
+        if sensor in self._failed_instruments:
+            return
+        self._failed_instruments.add(sensor)
+        bad = float(SignalQuality.BAD)
+        self.record(f"{sensor}_quality", bad, bad, SafetyLevel.TRIP)
+
+
+def _tripped(events: list[SafetyEvent], cause: SafetyEvent | None) -> SafetyStatus:
+    """The status of a latched trip: its cause decides what the valves do."""
+    overrides = trip_overrides(cause)
+    return SafetyStatus(
+        safe=False,
+        level=SafetyLevel.TRIP,
+        events=events,
+        fuel_valve_override=overrides.fuel,
+        steam_valve_override=overrides.steam,
+        feedwater_valve_override=overrides.feedwater,
+        spray_valve_override=overrides.spray,
+    )
+
+
 # ─── Main safety interlock ────────────────────────────────────────────────────
 
 
@@ -377,7 +461,7 @@ class SafetyInterlock:
             water_temp:       Bulk water temperature [K].
             flue_gas_temp:    Flue gas temperature [K].
             dt:               Time step since last call [s].
-            steam_temp:       Turbine inlet steam temperature [K], if measured.
+            steam_temp:       Main steam temperature [K], if measured.
             arming:           Operating state arming state-dependent protections.
             sensor_qualities: Instrument quality codes by sensor id.
 
@@ -386,95 +470,26 @@ class SafetyInterlock:
         """
         if self.emergency_stop.is_active:
             self._pressure_rate.check(pressure, dt)
-            overrides = trip_overrides(self.emergency_stop.trigger_event)
-            return SafetyStatus(
-                safe=False,
-                level=SafetyLevel.TRIP,
-                fuel_valve_override=overrides.fuel,
-                steam_valve_override=overrides.steam,
-                feedwater_valve_override=overrides.feedwater,
-                spray_valve_override=overrides.spray,
-            )
+            return _tripped([], self.emergency_stop.trigger_event)
 
-        events: list[SafetyEvent] = []
-
-        def record(
-            parameter: str,
-            value: float,
-            threshold: float,
-            level: SafetyLevel,
-        ) -> None:
-            action = (
-                SafetyAction.EMERGENCY_STOP
-                if level is SafetyLevel.TRIP
-                else SafetyAction.WARN
-            )
-            event = SafetyEvent(
-                timestamp_ms=now_ms(),
-                parameter=parameter,
-                value=value,
-                threshold=threshold,
-                level=level,
-                action=action,
-            )
-            events.append(event)
-            logger.warning("Safety event: %s", event.to_dict())
-
-        failed_instruments: set[str] = set()
-
-        def instrument_failed(sensor: str) -> None:
-            if sensor not in failed_instruments:
-                failed_instruments.add(sensor)
-                bad = float(SignalQuality.BAD)
-                record(f"{sensor}_quality", bad, bad, SafetyLevel.TRIP)
-
-        def evaluate(
-            parameter: str,
-            value: float,
-            limits: ParameterLimits,
-            *,
-            sensor: str,
-            low_armed: bool = True,
-            high_armed: bool = True,
-        ) -> None:
-            # A reading that is not a number leaves the parameter unprotected whatever
-            # the operating state, so it trips as a failed instrument, arming or not.
-            if not math.isfinite(value):
-                instrument_failed(sensor)
-                return
-            level = limits.check(value)
-            if level is SafetyLevel.NORMAL:
-                return
-            low_side = value <= limits.warn_low
-            if not (low_armed if low_side else high_armed):
-                return
-            if level is SafetyLevel.TRIP:
-                threshold = limits.trip_low if low_side else limits.trip_high
-            else:
-                threshold = limits.warn_low if low_side else limits.warn_high
-            record(parameter, value, threshold, level)
-
-        # ── Check each parameter ──────────────────────────────────────────────
-        evaluate(
+        # The order matters: the first trip found becomes the cause, and only its
+        # overrides apply. A high pressure (vent) outranks a high level (feed stop) by
+        # being checked first. Combining causes is a control decision.
+        findings = _Findings()
+        findings.judge(
             "pressure_pa",
             pressure,
             self._pressure_limits,
             sensor=SENSOR_DRUM_PRESSURE,
             low_armed=arming.on_line,
         )
-        evaluate(
-            "water_level_m",
-            water_level,
-            self._water_level_limits,
-            sensor=SENSOR_DRUM_LEVEL,
+        findings.judge(
+            "water_level_m", water_level, self._water_level_limits, sensor=SENSOR_DRUM_LEVEL
         )
-        evaluate(
-            "water_temp_k",
-            water_temp,
-            self._water_temp_limits,
-            sensor=SENSOR_DRUM_WATER_TEMP,
+        findings.judge(
+            "water_temp_k", water_temp, self._water_temp_limits, sensor=SENSOR_DRUM_WATER_TEMP
         )
-        evaluate(
+        findings.judge(
             "flue_gas_temp_k",
             flue_gas_temp,
             self._flue_gas_temp_limits,
@@ -482,77 +497,47 @@ class SafetyInterlock:
             low_armed=arming.firing_proven,
         )
         if steam_temp is not None:
-            evaluate(
+            findings.judge(
                 "steam_temp_k",
                 steam_temp,
                 self._steam_temp_limits,
                 sensor=SENSOR_STEAM_TEMP,
                 high_armed=arming.on_line,
             )
-
-        # ── Rate-of-change check for pressure ─────────────────────────────────
-        rate_level = self._pressure_rate.check(pressure, dt)
-        if rate_level is not SafetyLevel.NORMAL:
-            record(
-                "pressure_rate_pa_s",
-                self._pressure_rate.last_rate or 0.0,
-                PRESSURE_RATE_TRIP
-                if rate_level is SafetyLevel.TRIP
-                else PRESSURE_RATE_WARN,
-                rate_level,
-            )
-
-        # ── Instruments the unit cannot be protected without ──────────────────
-        for sensor in TRIP_SENSORS:
-            # An instrument the plant does not report may be fine or dead: doubtful.
-            quality = (sensor_qualities or {}).get(sensor, SignalQuality.UNCERTAIN)
-            if quality >= SignalQuality.BAD:
-                instrument_failed(sensor)
-            elif quality >= SignalQuality.UNCERTAIN:
-                record(
-                    f"{sensor}_quality",
-                    quality,
-                    float(SignalQuality.UNCERTAIN),
-                    SafetyLevel.WARNING,
-                )
-
-        # ── Permissive: block fuel if drum is dry ─────────────────────────────
+        self._judge_pressure_rate(findings, pressure, dt)
+        findings.judge_instruments(sensor_qualities or {})
         if math.isfinite(water_level) and not self.fuel_permitted(water_level):
-            record(
+            findings.record(
                 "fuel_permissive",
                 water_level,
                 self._water_level_limits.trip_low,
                 SafetyLevel.TRIP,
             )
+        return self._conclude(findings.events)
 
-        # ── Update counters and trigger E-stop if needed ──────────────────────
-        trips = [e for e in events if e.level is SafetyLevel.TRIP]
-        if trips:
+    def _judge_pressure_rate(self, findings: _Findings, pressure: float, dt: float) -> None:
+        level = self._pressure_rate.check(pressure, dt)
+        if level is SafetyLevel.NORMAL:
+            return
+        findings.record(
+            "pressure_rate_pa_s",
+            self._pressure_rate.last_rate or 0.0,
+            PRESSURE_RATE_TRIP if level is SafetyLevel.TRIP else PRESSURE_RATE_WARN,
+            level,
+        )
+
+    def _conclude(self, events: list[SafetyEvent]) -> SafetyStatus:
+        """Count the cycle's outcome and latch the E-Stop on its first trip."""
+        cause = next((event for event in events if event.level is SafetyLevel.TRIP), None)
+        if cause is not None:
             self._trip_count += 1
-            # The first trip in evaluation order becomes the cause, and only its
-            # overrides apply: a high pressure (vent) outranks a high level (feed
-            # stop) by being checked first. Combining causes is a control decision.
-            first_trip = trips[0]
-            event = self.emergency_stop.trigger(
-                parameter=first_trip.parameter,
-                value=first_trip.value,
-                threshold=first_trip.threshold,
+            latched = self.emergency_stop.trigger(
+                parameter=cause.parameter, value=cause.value, threshold=cause.threshold
             )
-            overrides = trip_overrides(event)
-            return SafetyStatus(
-                safe=False,
-                level=SafetyLevel.TRIP,
-                events=events,
-                fuel_valve_override=overrides.fuel,
-                steam_valve_override=overrides.steam,
-                feedwater_valve_override=overrides.feedwater,
-                spray_valve_override=overrides.spray,
-            )
-
+            return _tripped(events, latched)
         if events:
             self._warning_count += 1
             return SafetyStatus(safe=False, level=SafetyLevel.WARNING, events=events)
-
         return SafetyStatus(safe=True, level=SafetyLevel.NORMAL)
 
     def trip(self, parameter: str, value: float, threshold: float) -> SafetyEvent:

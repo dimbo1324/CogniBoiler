@@ -257,9 +257,7 @@ def downgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("token_jti"),
     )
-    op.create_index(
-        "ix_token_blacklist_token_jti", "token_blacklist", ["token_jti"], unique=True
-    )
+    op.create_index("ix_token_blacklist_token_jti", "token_blacklist", ["token_jti"], unique=True)
     op.create_index("ix_token_blacklist_user_id", "token_blacklist", ["user_id"])
 
     op.drop_table("refresh_tokens")

@@ -51,9 +51,11 @@ def drifted(fresh_dir: Path, committed_dir: Path) -> list[str]:
     differing = []
     for name in sorted(names):
         fresh, committed = fresh_dir / name, committed_dir / name
-        if not fresh.exists() or not committed.exists():
-            differing.append(name)
-        elif _normalized(fresh) != _normalized(committed):
+        if (
+            not fresh.exists()
+            or not committed.exists()
+            or _normalized(fresh) != _normalized(committed)
+        ):
             differing.append(name)
     return differing
 

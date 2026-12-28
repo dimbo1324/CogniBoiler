@@ -21,9 +21,7 @@ from sqlalchemy.exc import DBAPIError
 
 @pytest.fixture(autouse=True)
 def configured_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        settings, "database_url", "postgresql+asyncpg://owner@db/cogniboiler"
-    )
+    monkeypatch.setattr(settings, "database_url", "postgresql+asyncpg://owner@db/cogniboiler")
 
 
 def test_without_a_database_url_it_stops_and_says_so(
@@ -173,9 +171,7 @@ class TestProvisioning:
         assert HOSTILE not in asked
         assert parameters == {"role": "cogniboiler_gateway", "pw": HOSTILE}
 
-    async def test_the_answer_is_sent_as_it_came_back(
-        self, engine: list[FakeEngine]
-    ) -> None:
+    async def test_the_answer_is_sent_as_it_came_back(self, engine: list[FakeEngine]) -> None:
         # exec_driver_sql, not text(): a colon in a password would otherwise be read as
         # the name of a bind parameter and the statement would fail — or bind something.
         await db_roles.provision("postgresql+asyncpg://owner@db/x", {"role_a": HOSTILE})
@@ -183,9 +179,7 @@ class TestProvisioning:
         quoted = "'" + HOSTILE.replace("'", "''") + "'"
         assert used.executed == ['ALTER ROLE "role_a" WITH LOGIN PASSWORD ' + quoted]
 
-    async def test_bound_parameters_are_hidden_from_errors(
-        self, engine: list[FakeEngine]
-    ) -> None:
+    async def test_bound_parameters_are_hidden_from_errors(self, engine: list[FakeEngine]) -> None:
         await db_roles.provision("postgresql+asyncpg://owner@db/x", {"role_a": "pw"})
         (used,) = engine
         assert used.options["hide_parameters"] is True
@@ -223,17 +217,13 @@ class TestProvisioning:
         (used,) = engine
         assert used.disposed == 1
 
-    async def test_every_role_is_provisioned_in_turn(
-        self, engine: list[FakeEngine]
-    ) -> None:
+    async def test_every_role_is_provisioned_in_turn(self, engine: list[FakeEngine]) -> None:
         await db_roles.provision(
             "postgresql+asyncpg://owner@db/x",
             {"cogniboiler_gateway": "one", "cogniboiler_alarms": "two"},
         )
         (used,) = engine
-        assert [
-            role for _, parameters in used.asked for role in [parameters["role"]]
-        ] == [
+        assert [role for _, parameters in used.asked for role in [parameters["role"]]] == [
             "cogniboiler_gateway",
             "cogniboiler_alarms",
         ]
@@ -254,9 +244,7 @@ class TestProvisioning:
         (used,) = engine
         assert used.disposed == 1
 
-    async def test_no_roles_asks_nothing_and_still_closes(
-        self, engine: list[FakeEngine]
-    ) -> None:
+    async def test_no_roles_asks_nothing_and_still_closes(self, engine: list[FakeEngine]) -> None:
         await db_roles.provision("postgresql+asyncpg://owner@db/x", {})
         (used,) = engine
         assert (used.asked, used.executed, used.disposed) == ([], [], 1)

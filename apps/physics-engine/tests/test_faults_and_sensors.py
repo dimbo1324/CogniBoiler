@@ -65,16 +65,12 @@ class TestSpecifications:
             (FaultSpec(K.SENSOR_FAILURE, "steam_flow", severity=-1.5), "severity"),
         ],
     )
-    def test_invalid_specifications_are_refused(
-        self, spec: FaultSpec, message: str
-    ) -> None:
+    def test_invalid_specifications_are_refused(self, spec: FaultSpec, message: str) -> None:
         with pytest.raises(FaultError, match=message):
             spec.validated()
 
     @pytest.mark.parametrize("severity", [-1.0, 0.0, 0.7, 1.0])
-    def test_an_unused_severity_is_kept_within_its_bounds(
-        self, severity: float
-    ) -> None:
+    def test_an_unused_severity_is_kept_within_its_bounds(self, severity: float) -> None:
         spec = FaultSpec(K.VALVE_STUCK, "spray", severity=severity)
         assert spec.validated().severity == severity
 
@@ -87,21 +83,15 @@ class TestDevelopment:
     @pytest.mark.parametrize(
         ("time_s", "intensity"), [(90.0, 0.0), (100.0, 0.0), (130.0, 0.5), (500.0, 1.0)]
     )
-    def test_a_ramped_fault_grows_linearly(
-        self, time_s: float, intensity: float
-    ) -> None:
-        fault = ActiveFault(
-            "F1", FaultSpec(K.STEAM_LEAK, severity=0.1, ramp_s=60.0), 100.0
-        )
+    def test_a_ramped_fault_grows_linearly(self, time_s: float, intensity: float) -> None:
+        fault = ActiveFault("F1", FaultSpec(K.STEAM_LEAK, severity=0.1, ramp_s=60.0), 100.0)
         assert fault.intensity(time_s) == pytest.approx(intensity)
 
     def test_labels_name_the_target_when_there_is_one(self) -> None:
-        assert ActiveFault(
-            "F1", FaultSpec(K.SENSOR_FAILURE, "drum_level"), 0
-        ).label == ("sensor_failure:drum_level")
-        assert ActiveFault("F2", FaultSpec(K.STEAM_LEAK, severity=0.1), 0).label == (
-            "steam_leak"
+        assert ActiveFault("F1", FaultSpec(K.SENSOR_FAILURE, "drum_level"), 0).label == (
+            "sensor_failure:drum_level"
         )
+        assert ActiveFault("F2", FaultSpec(K.STEAM_LEAK, severity=0.1), 0).label == ("steam_leak")
 
 
 class TestRegistry:
@@ -139,9 +129,7 @@ class TestRegistry:
         registry = FaultRegistry()
         registry.inject(FaultSpec(K.BURNER_FOULING, severity=0.2), 0.0)
         registry.inject(FaultSpec(K.STEAM_LEAK, severity=0.1), 0.0)
-        registry.inject(
-            FaultSpec(K.FEEDWATER_PUMP_FAILURE, severity=0.5, ramp_s=100.0), 0.0
-        )
+        registry.inject(FaultSpec(K.FEEDWATER_PUMP_FAILURE, severity=0.5, ramp_s=100.0), 0.0)
         registry.inject(FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=0.1), 0.0)
         found = registry.disturbances(50.0)
         assert found.combustion_efficiency_factor == pytest.approx(0.8)
@@ -162,9 +150,7 @@ class TestRegistry:
     def test_sensor_faults_are_listed_apart(self) -> None:
         registry = FaultRegistry()
         registry.inject(FaultSpec(K.STEAM_LEAK, severity=0.1), 0.0)
-        drift = registry.inject(
-            FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=0.1), 0.0
-        )
+        drift = registry.inject(FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=0.1), 0.0)
         failure = registry.inject(FaultSpec(K.SENSOR_FAILURE, "fuel_flow"), 0.0)
         assert registry.sensor_faults() == (drift, failure)
 
@@ -172,9 +158,7 @@ class TestRegistry:
 TRUE = {SensorId.DRUM_LEVEL: 4.8, SensorId.FUEL_FLOW: 20.0}
 
 
-def reading(
-    readings: dict[SensorId, SensorReading], sensor: SensorId
-) -> tuple[float, Quality]:
+def reading(readings: dict[SensorId, SensorReading], sensor: SensorId) -> tuple[float, Quality]:
     found = readings[sensor]
     return found.measured_value, found.quality
 
@@ -185,9 +169,7 @@ class TestInstruments:
         assert reading(readings, SensorId.DRUM_LEVEL) == (4.8, Quality.GOOD)
 
     def test_a_drift_grows_and_is_caught_past_the_tolerance(self) -> None:
-        drift = ActiveFault(
-            "F1", FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=0.01), 0.0
-        )
+        drift = ActiveFault("F1", FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=0.01), 0.0)
         bank = SensorBank()
         early = bank.read(TRUE, (drift,), 60.0)
         span = SENSOR_SPANS[SensorId.DRUM_LEVEL]
@@ -202,12 +184,8 @@ class TestInstruments:
         assert reading(late, SensorId.FUEL_FLOW) == (20.0, Quality.GOOD)
 
     def test_a_downward_drift(self) -> None:
-        drift = ActiveFault(
-            "F1", FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=-0.05), 0.0
-        )
-        value, quality = reading(
-            SensorBank().read(TRUE, (drift,), 60.0), SensorId.DRUM_LEVEL
-        )
+        drift = ActiveFault("F1", FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=-0.05), 0.0)
+        value, quality = reading(SensorBank().read(TRUE, (drift,), 60.0), SensorId.DRUM_LEVEL)
         assert value == pytest.approx(4.8 - 0.4)
         assert quality is Quality.UNCERTAIN
 
@@ -221,9 +199,7 @@ class TestInstruments:
 
     def test_a_drift_does_not_move_a_failed_instrument(self) -> None:
         failure = ActiveFault("F1", FaultSpec(K.SENSOR_FAILURE, "drum_level"), 0.0)
-        drift = ActiveFault(
-            "F2", FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=0.1), 0.0
-        )
+        drift = ActiveFault("F2", FaultSpec(K.SENSOR_DRIFT, "drum_level", severity=0.1), 0.0)
         readings = SensorBank().read(TRUE, (failure, drift), 600.0)
         assert reading(readings, SensorId.DRUM_LEVEL) == (4.8, Quality.BAD)
 

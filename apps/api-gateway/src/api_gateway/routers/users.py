@@ -45,9 +45,7 @@ async def create_user(
 
 
 @router.get("/{user_id}", response_model=UserResponse)
-async def get_user(
-    db: DbSession, _: AdminUser, user_id: int = Path(..., ge=1)
-) -> UserResponse:
+async def get_user(db: DbSession, _: AdminUser, user_id: int = Path(..., ge=1)) -> UserResponse:
     return await accounts.get_user(db, user_id)
 
 
@@ -60,13 +58,9 @@ async def update_user(
     user_id: int = Path(..., ge=1),
 ) -> UserResponse:
     """Change the role or block/unblock; the user's sessions are closed."""
-    set_audit_detail(
-        request, f"user_id={user_id} role={body.role} is_active={body.is_active}"
-    )
+    set_audit_detail(request, f"user_id={user_id} role={body.role} is_active={body.is_active}")
     updated = await accounts.update_user(db, admin, user_id, body)
-    set_audit_outcome(
-        request, f"user {user_id}: role={updated.role} active={updated.is_active}"
-    )
+    set_audit_outcome(request, f"user {user_id}: role={updated.role} active={updated.is_active}")
     return updated
 
 

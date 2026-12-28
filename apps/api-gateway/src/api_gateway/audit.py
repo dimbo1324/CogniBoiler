@@ -92,10 +92,7 @@ def should_audit(method: str, path: str, status: int) -> bool:
 def carries_credentials(path: str) -> bool:
     """Whether a request body on this path can hold a password."""
     normalized = path.rstrip("/").lower()
-    return (
-        normalized in CREDENTIAL_PATHS
-        or _CREDENTIAL_PATTERN.fullmatch(normalized) is not None
-    )
+    return normalized in CREDENTIAL_PATHS or _CREDENTIAL_PATTERN.fullmatch(normalized) is not None
 
 
 def client_address(scope: Scope) -> str:
@@ -119,7 +116,7 @@ def _log_unstored(entry: AuditLog) -> None:
         entry.outcome,
         entry.detail,
         entry.request_body_hash,
-        exc_info=True,
+        exc_info=True,  # noqa: LOG014 - called from the handlers of write_audit_entry
     )
 
 
@@ -134,7 +131,7 @@ async def write_audit_entry(app: FastAPI, entry: AuditLog) -> None:
         # in the log, then let the cancellation proceed.
         _log_unstored(entry)
         raise
-    except Exception:
+    except Exception:  # noqa: BLE001 - whatever failed, the record goes to the log
         _log_unstored(entry)
 
 
@@ -194,9 +191,7 @@ class AuditMiddleware:
                         ip_address=client_address(scope)[:45],
                         method=method,
                         endpoint=path[:256],
-                        request_body_hash=(
-                            digest.hexdigest() if digest and body_bytes else None
-                        ),
+                        request_body_hash=(digest.hexdigest() if digest and body_bytes else None),
                         response_status=status,
                         duration_ms=int((time.perf_counter() - started) * 1000),
                         timestamp_ms=received_at_ms,

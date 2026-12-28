@@ -39,25 +39,19 @@ from iapws import IAPWS97
 
 from physics_engine.metrics import PROPERTY_FALLBACKS
 
-_orig_region3 = _iapws97._Region3  # noqa: SLF001
+_orig_region3 = _iapws97._Region3
 
 
 def _patched_region3(rho: object, t: object) -> dict[str, Any]:
     """Scalar-safe wrapper around iapws._Region3."""
-    rho_f: float
-    t_f: float
-    if isinstance(rho, np.ndarray):
-        rho_f = float(rho.flat[0])
-    else:
-        rho_f = float(cast(Any, rho))
-    if isinstance(t, np.ndarray):
-        t_f = float(t.flat[0])
-    else:
-        t_f = float(cast(Any, t))
-    return cast(dict[str, Any], _orig_region3(rho_f, t_f))
+    return cast(dict[str, Any], _orig_region3(_scalar(rho), _scalar(t)))
 
 
-_iapws97._Region3 = _patched_region3  # noqa: SLF001
+def _scalar(value: object) -> float:
+    return float(value.flat[0] if isinstance(value, np.ndarray) else cast(Any, value))
+
+
+_iapws97._Region3 = _patched_region3
 
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -244,17 +238,13 @@ def isentropic_enthalpy(entropy_in: float, pressure_out: float) -> float:
     """
     entropy_in = _to_float(entropy_in)
     pressure_out = _to_float(pressure_out)
-    state = _state_or_none(
-        "isentropic_enthalpy", P=_mpa(pressure_out), s=entropy_in / 1000.0
-    )
+    state = _state_or_none("isentropic_enthalpy", P=_mpa(pressure_out), s=entropy_in / 1000.0)
     if state is None:
         state = _saturated(pressure_out, 1.0)
     return float(state.h) * 1000.0  # kJ/kg -> J/kg
 
 
-def steam_state_from_enthalpy(
-    enthalpy: float, pressure_pa: float
-) -> tuple[float, float]:
+def steam_state_from_enthalpy(enthalpy: float, pressure_pa: float) -> tuple[float, float]:
     """
     Temperature [K] and specific entropy [J/(kg·K)] of steam at (h, P).
 

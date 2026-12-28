@@ -79,18 +79,14 @@ def _ensure_bucket(client: Any, org_id: str, name: str, days: int) -> None:
     bucket = buckets.find_bucket_by_name(name)
     wanted = days * SECONDS_PER_DAY
     if bucket is None:
-        buckets.create_bucket(
-            bucket_name=name, org_id=org_id, retention_rules=_retention(days)
-        )
+        buckets.create_bucket(bucket_name=name, org_id=org_id, retention_rules=_retention(days))
         logger.info("Created bucket %s with %d-day retention", name, days)
         return
     current = [rule.every_seconds for rule in bucket.retention_rules or []]
     if current != [wanted]:
         bucket.retention_rules = _retention(days)
         buckets.update_bucket(bucket)
-        logger.info(
-            "Bucket %s retention set to %d days (was %s s)", name, days, current
-        )
+        logger.info("Bucket %s retention set to %d days (was %s s)", name, days, current)
 
 
 def _ensure_task(client: Any, org_id: str, flux: str) -> None:
@@ -120,9 +116,7 @@ def apply_policy(url: str, token: str, policy: StoragePolicy) -> None:
             raise LookupError(f"organization {policy.org!r} not found")
         org_id = str(organizations[0].id)
         _ensure_bucket(client, org_id, policy.raw_bucket, policy.raw_retention_days)
-        _ensure_bucket(
-            client, org_id, policy.aggregate_bucket, policy.aggregate_retention_days
-        )
+        _ensure_bucket(client, org_id, policy.aggregate_bucket, policy.aggregate_retention_days)
         _ensure_task(client, org_id, downsample_flux(policy))
     finally:
         client.close()
@@ -134,7 +128,7 @@ async def ensure_storage(url: str, token: str, policy: StoragePolicy) -> None:
     while True:
         try:
             await asyncio.to_thread(apply_policy, url, token, policy)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - InfluxDB may not be up yet: try again
             failures += 1
             log = logger.warning if failures == 1 else logger.debug
             log(

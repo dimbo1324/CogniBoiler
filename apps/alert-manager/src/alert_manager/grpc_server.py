@@ -89,13 +89,13 @@ class AlarmServicer(pb2_grpc.AlarmServiceServicer):  # type: ignore[misc]
         self._is_subscribed = is_subscribed
         self._started = time.monotonic()
 
-    async def Health(  # noqa: N802
+    async def Health(
         self, request: pb2.Empty, context: grpc.aio.ServicerContext
     ) -> pb2.HealthStatus:
         try:
             await self._queries.ping()
             status = "running" if self._is_subscribed() else "degraded"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - a health answer never raises
             logger.warning("AlarmService health: database unreachable: %s", exc)
             status = "degraded"
         return pb2.HealthStatus(
@@ -105,7 +105,7 @@ class AlarmServicer(pb2_grpc.AlarmServiceServicer):  # type: ignore[misc]
             uptime_seconds=time.monotonic() - self._started,
         )
 
-    async def ListAlarms(  # noqa: N802
+    async def ListAlarms(
         self, request: pb2.ListAlarmsRequest, context: grpc.aio.ServicerContext
     ) -> pb2.AlarmListMsg:
         if request.severity not in _SEVERITIES:
@@ -124,11 +124,9 @@ class AlarmServicer(pb2_grpc.AlarmServiceServicer):  # type: ignore[misc]
                 offset=request.offset,
             )
         )
-        return pb2.AlarmListMsg(
-            alarms=[alarm_to_proto(alarm) for alarm in alarms], total=total
-        )
+        return pb2.AlarmListMsg(alarms=[alarm_to_proto(alarm) for alarm in alarms], total=total)
 
-    async def GetAlarm(  # noqa: N802
+    async def GetAlarm(
         self, request: pb2.AlarmRef, context: grpc.aio.ServicerContext
     ) -> pb2.AlarmDetailMsg:
         try:
@@ -141,7 +139,7 @@ class AlarmServicer(pb2_grpc.AlarmServiceServicer):  # type: ignore[misc]
             transitions=[transition_to_proto(t) for t in transitions],
         )
 
-    async def AcknowledgeAlarm(  # noqa: N802
+    async def AcknowledgeAlarm(
         self, request: pb2.AcknowledgeAlarmRequest, context: grpc.aio.ServicerContext
     ) -> pb2.AcknowledgeResult:
         try:
@@ -155,9 +153,7 @@ class AlarmServicer(pb2_grpc.AlarmServiceServicer):  # type: ignore[misc]
             await context.abort(grpc.StatusCode.NOT_FOUND, str(exc))
             raise
         except LifecycleError as exc:
-            return pb2.AcknowledgeResult(
-                accepted=False, reason=str(exc), timestamp_ms=now_ms()
-            )
+            return pb2.AcknowledgeResult(accepted=False, reason=str(exc), timestamp_ms=now_ms())
         logger.info(
             "AcknowledgeAlarm %d by %s from %s",
             request.alarm_id,
@@ -168,7 +164,7 @@ class AlarmServicer(pb2_grpc.AlarmServiceServicer):  # type: ignore[misc]
             accepted=True, timestamp_ms=now_ms(), alarms=[alarm_to_proto(alarm)]
         )
 
-    async def AcknowledgeAll(  # noqa: N802
+    async def AcknowledgeAll(
         self, request: pb2.AcknowledgeAllRequest, context: grpc.aio.ServicerContext
     ) -> pb2.AcknowledgeResult:
         if request.severity not in _SEVERITIES:
@@ -196,9 +192,7 @@ class AlarmServicer(pb2_grpc.AlarmServiceServicer):  # type: ignore[misc]
         )
 
 
-async def start_server(
-    servicer: AlarmServicer, port: int
-) -> tuple[grpc.aio.Server, int]:
+async def start_server(servicer: AlarmServicer, port: int) -> tuple[grpc.aio.Server, int]:
     """Start the AlarmService; the server (the caller stops it) and its bound port."""
     server = grpc.aio.server(interceptors=[ServerObservability()])
     pb2_grpc.add_AlarmServiceServicer_to_server(servicer, server)

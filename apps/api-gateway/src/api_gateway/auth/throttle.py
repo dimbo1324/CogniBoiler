@@ -142,9 +142,7 @@ class LoginThrottle:
 
     def retry_after_s(self, username: str, client: str) -> int:
         """Whole seconds until another attempt is allowed; 0 when it is allowed now."""
-        return self._wait(
-            self._account_key(username), self._client_key(client), self._clock()
-        )
+        return self._wait(self._account_key(username), self._client_key(client), self._clock())
 
     def _wait(self, account_key: str, client: str, now: float) -> int:
         wait = max(

@@ -57,9 +57,7 @@ def generate_types(root: Path, config: dict[str, Any], schema: Path, out: Path) 
     )
     if completed.returncode != 0:
         raise RuntimeError(
-            completed.stderr.strip()
-            or completed.stdout.strip()
-            or "openapi-typescript failed"
+            completed.stderr.strip() or completed.stdout.strip() or "openapi-typescript failed"
         )
 
 
@@ -82,9 +80,7 @@ def check(root: Path, config: dict[str, Any]) -> int:
 
     if not _frontend_ready(root, config):
         if os.environ.get("CI"):
-            fail(
-                "apps/web/node_modules is missing; the console types cannot be checked"
-            )
+            fail("apps/web/node_modules is missing; the console types cannot be checked")
             return 1
         warn("console types not checked: apps/web/node_modules is missing")
         return 0
@@ -92,9 +88,7 @@ def check(root: Path, config: dict[str, Any]) -> int:
         out = Path(temp) / "schema.gen.ts"
         generate_types(root, config, schema_path, out)
         fresh_types = out.read_text(encoding="utf-8")
-    committed_types = (
-        types_path.read_text(encoding="utf-8") if types_path.exists() else ""
-    )
+    committed_types = types_path.read_text(encoding="utf-8") if types_path.exists() else ""
     if _normalized(committed_types) != _normalized(fresh_types):
         fail(
             f"{config['types']} is out of date — run: "
@@ -108,9 +102,7 @@ def check(root: Path, config: dict[str, Any]) -> int:
 def write(root: Path, config: dict[str, Any]) -> int:
     schema_path = root / str(config["schema"])
     schema_path.parent.mkdir(parents=True, exist_ok=True)
-    schema_path.write_text(
-        render(export_schema(root, config)), encoding="utf-8", newline="\n"
-    )
+    schema_path.write_text(render(export_schema(root, config)), encoding="utf-8", newline="\n")
     info(str(config["schema"]))
     if not _frontend_ready(root, config):
         warn("console types not generated: run pnpm --dir apps/web install first")

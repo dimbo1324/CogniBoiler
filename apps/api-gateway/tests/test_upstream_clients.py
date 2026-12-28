@@ -1,7 +1,6 @@
 """The gateway's upstream clients against in-process gRPC servers and a fake InfluxDB."""
 
 # Servicer methods carry the RPC names of the contract.
-# ruff: noqa: N802
 
 from __future__ import annotations
 
@@ -56,9 +55,7 @@ class Physics(pb2_grpc.PhysicsServiceServicer):
         self.metadata = _metadata(context)
         return pb2.HealthStatus(service="physics-engine", status="running")
 
-    async def GetSystemState(
-        self, request: pb2.Empty, context: Any
-    ) -> pb2.SystemStateMsg:
+    async def GetSystemState(self, request: pb2.Empty, context: Any) -> pb2.SystemStateMsg:
         return system_state()
 
     async def StreamSystemState(
@@ -85,23 +82,17 @@ class Physics(pb2_grpc.PhysicsServiceServicer):
     async def StepSimulation(self, request: Any, context: Any) -> pb2.SimulationAck:
         return self._ack("step", request)
 
-    async def ListScenarios(
-        self, request: pb2.Empty, context: Any
-    ) -> pb2.ScenarioListMsg:
+    async def ListScenarios(self, request: pb2.Empty, context: Any) -> pb2.ScenarioListMsg:
         return pb2.ScenarioListMsg(current="nominal")
 
     async def LoadScenario(self, request: Any, context: Any) -> pb2.SimulationAck:
         return self._ack("scenario", request)
 
-    async def InjectFault(
-        self, request: pb2.FaultRequest, context: Any
-    ) -> pb2.FaultAck:
+    async def InjectFault(self, request: pb2.FaultRequest, context: Any) -> pb2.FaultAck:
         self.requests.append(("inject", request))
         return pb2.FaultAck(accepted=True)
 
-    async def ClearFault(
-        self, request: pb2.FaultClearRequest, context: Any
-    ) -> pb2.FaultAck:
+    async def ClearFault(self, request: pb2.FaultClearRequest, context: Any) -> pb2.FaultAck:
         self.requests.append(("clear", request))
         return pb2.FaultAck(accepted=True)
 
@@ -123,9 +114,7 @@ class PLC(pb2_grpc.PLCServiceServicer):
     async def UpdateSetpoints(self, request: Any, context: Any) -> pb2.CommandAck:
         return self._ack("setpoints", request)
 
-    async def GetControlStatus(
-        self, request: pb2.Empty, context: Any
-    ) -> pb2.PLCStatusMsg:
+    async def GetControlStatus(self, request: pb2.Empty, context: Any) -> pb2.PLCStatusMsg:
         return plc_status()
 
     async def ResetEmergencyStop(self, request: Any, context: Any) -> pb2.CommandAck:
@@ -154,9 +143,7 @@ class Alarms(pb2_grpc.AlarmServiceServicer):
             await context.abort(grpc.StatusCode.NOT_FOUND, "no such alarm")
         return pb2.AlarmDetailMsg(alarm=alarm(7))
 
-    async def AcknowledgeAlarm(
-        self, request: Any, context: Any
-    ) -> pb2.AcknowledgeResult:
+    async def AcknowledgeAlarm(self, request: Any, context: Any) -> pb2.AcknowledgeResult:
         self.requests.append(("ack", request))
         return pb2.AcknowledgeResult(accepted=True)
 
@@ -189,9 +176,7 @@ async def upstreams() -> AsyncIterator[Upstreams]:
 
 
 class TestPhysicsClient:
-    async def test_the_channel_pings_a_silent_stream(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    async def test_the_channel_pings_a_silent_stream(self, monkeypatch: pytest.MonkeyPatch) -> None:
         opened: list[dict[str, Any]] = []
         real_channel = grpc.aio.insecure_channel
 
@@ -251,22 +236,16 @@ class TestPhysicsClient:
         assert requests["inject"].target == "spray"
         assert requests["clear"].all is True
 
-    async def test_the_state_stream_yields_each_step(
-        self, upstreams: Upstreams
-    ) -> None:
+    async def test_the_state_stream_yields_each_step(self, upstreams: Upstreams) -> None:
         client = PhysicsGatewayClient(PhysicsGatewayConfig(target=upstreams.target))
         try:
-            received = [
-                message async for message in client.stream_system_state(interval_s=0.5)
-            ]
+            received = [message async for message in client.stream_system_state(interval_s=0.5)]
         finally:
             await client.close()
         assert len(received) == 3
         assert upstreams.physics.requests[0][1].interval_s == 0.5
 
-    async def test_the_correlation_id_travels_in_the_metadata(
-        self, upstreams: Upstreams
-    ) -> None:
+    async def test_the_correlation_id_travels_in_the_metadata(self, upstreams: Upstreams) -> None:
         client = PhysicsGatewayClient(PhysicsGatewayConfig(target=upstreams.target))
         try:
             with correlation_scope("request-42"):
@@ -276,9 +255,7 @@ class TestPhysicsClient:
         assert upstreams.physics.metadata[CORRELATION_METADATA_KEY] == "request-42"
 
     async def test_an_unreachable_service_raises_an_rpc_error(self) -> None:
-        client = PhysicsGatewayClient(
-            PhysicsGatewayConfig(target="127.0.0.1:1", timeout_s=0.5)
-        )
+        client = PhysicsGatewayClient(PhysicsGatewayConfig(target="127.0.0.1:1", timeout_s=0.5))
         try:
             with pytest.raises(grpc.RpcError):
                 await client.health()
@@ -390,15 +367,11 @@ CONFIG = HistorianQueryConfig(
 
 
 class TestHistorianQueries:
-    def test_a_query_times_out_instead_of_holding_its_thread(
-        self, influx: FakeInflux
-    ) -> None:
+    def test_a_query_times_out_instead_of_holding_its_thread(self, influx: FakeInflux) -> None:
         HistorianQueryClient(CONFIG).close()
         assert influx.timeout_ms == HistorianQueryConfig().timeout_ms == 5000
 
-    async def test_queries_run_on_threads_of_their_own(
-        self, influx: FakeInflux
-    ) -> None:
+    async def test_queries_run_on_threads_of_their_own(self, influx: FakeInflux) -> None:
         client = HistorianQueryClient(CONFIG)
         try:
             name = await client.run(lambda: threading.current_thread().name)
@@ -407,9 +380,7 @@ class TestHistorianQueries:
             client.close()
         assert name.startswith("historian-query")
 
-    def test_rows_carry_their_time_in_epoch_milliseconds(
-        self, influx: FakeInflux
-    ) -> None:
+    def test_rows_carry_their_time_in_epoch_milliseconds(self, influx: FakeInflux) -> None:
         influx.tables = [
             [
                 {

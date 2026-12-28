@@ -35,9 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 class SupportsPublish(Protocol):
     """The part of an MQTT client the publisher needs."""
 
-    async def publish(
-        self, topic: str, payload: bytes, *, qos: int, retain: bool
-    ) -> object: ...
+    async def publish(self, topic: str, payload: bytes, *, qos: int, retain: bool) -> object: ...
 
 
 @dataclass(frozen=True)
@@ -75,9 +73,7 @@ class QueuedMqttPublisher[ClientT: SupportsPublish]:
     ) -> None:
         if limit < 1:
             raise ValueError("limit must be >= 1")
-        if periodic is not None and (
-            periodic_interval_s is None or periodic_interval_s <= 0.0
-        ):
+        if periodic is not None and (periodic_interval_s is None or periodic_interval_s <= 0.0):
             raise ValueError("periodic_interval_s must be > 0 when periodic is set")
         self._session = session
         self._name = name
@@ -131,9 +127,7 @@ class QueuedMqttPublisher[ClientT: SupportsPublish]:
             self._session.run(self._work), name=f"{self._name} MQTT queue"
         )
 
-    async def aclose(
-        self, drain_timeout_s: float = DEFAULT_CLOSE_DRAIN_TIMEOUT_S
-    ) -> None:
+    async def aclose(self, drain_timeout_s: float = DEFAULT_CLOSE_DRAIN_TIMEOUT_S) -> None:
         """Queue "offline" if configured, give the queue a moment to drain, then stop.
 
         The wait happens only while connected: with the broker away there is nothing
@@ -196,11 +190,7 @@ class QueuedMqttPublisher[ClientT: SupportsPublish]:
             self._wakeup.clear()
             if self._queue:
                 continue
-            timeout = (
-                None
-                if self._periodic is None
-                else max(next_periodic - loop.time(), 0.0)
-            )
+            timeout = None if self._periodic is None else max(next_periodic - loop.time(), 0.0)
             with contextlib.suppress(TimeoutError):
                 async with asyncio.timeout(timeout):
                     await self._wakeup.wait()

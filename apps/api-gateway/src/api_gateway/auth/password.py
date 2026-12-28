@@ -28,11 +28,7 @@ MEMORY_COST_KIB = 65536
 PARALLELISM = 4
 
 _hasher = PasswordHash(
-    [
-        Argon2Hasher(
-            time_cost=TIME_COST, memory_cost=MEMORY_COST_KIB, parallelism=PARALLELISM
-        )
-    ]
+    [Argon2Hasher(time_cost=TIME_COST, memory_cost=MEMORY_COST_KIB, parallelism=PARALLELISM)]
 )
 
 

@@ -28,20 +28,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_HOST,
         help="interface for the gRPC server; 0.0.0.0 only inside a private network",
     )
-    parser.add_argument(
-        "--port", type=int, default=DEFAULT_PORT, help="gRPC listen port"
-    )
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="gRPC listen port")
     parser.add_argument(
         "--physics-target",
         default=DEFAULT_PHYSICS_TARGET,
         help="PhysicsService host:port target",
     )
-    parser.add_argument(
-        "--mqtt-host", default=DEFAULT_MQTT_HOST, help="MQTT broker host"
-    )
-    parser.add_argument(
-        "--mqtt-port", type=int, default=DEFAULT_MQTT_PORT, help="MQTT broker port"
-    )
+    parser.add_argument("--mqtt-host", default=DEFAULT_MQTT_HOST, help="MQTT broker host")
+    parser.add_argument("--mqtt-port", type=int, default=DEFAULT_MQTT_PORT, help="MQTT broker port")
     parser.add_argument(
         "--state-dir",
         type=Path,
@@ -54,9 +48,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_METRICS_PORT,
         help="Prometheus /metrics port, 0 to disable",
     )
-    parser.add_argument(
-        "--metrics-host", default="127.0.0.1", help="interface for /metrics"
-    )
+    parser.add_argument("--metrics-host", default="127.0.0.1", help="interface for /metrics")
     return parser.parse_args(argv)
 
 

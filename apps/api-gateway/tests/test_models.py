@@ -96,9 +96,7 @@ class TestSchema:
     async def test_users_columns_exist(self, db_engine) -> None:  # type: ignore[no-untyped-def]
         async with db_engine.connect() as conn:
             cols = await conn.run_sync(
-                lambda sync_conn: {
-                    c["name"] for c in inspect(sync_conn).get_columns("users")
-                }
+                lambda sync_conn: {c["name"] for c in inspect(sync_conn).get_columns("users")}
             )
         assert {
             "id",
@@ -112,9 +110,7 @@ class TestSchema:
     async def test_roles_columns_exist(self, db_engine) -> None:  # type: ignore[no-untyped-def]
         async with db_engine.connect() as conn:
             cols = await conn.run_sync(
-                lambda sync_conn: {
-                    c["name"] for c in inspect(sync_conn).get_columns("roles")
-                }
+                lambda sync_conn: {c["name"] for c in inspect(sync_conn).get_columns("roles")}
             )
         assert {"id", "name", "description"} <= cols
 
@@ -122,9 +118,7 @@ class TestSchema:
     async def test_audit_log_columns_exist(self, db_engine) -> None:  # type: ignore[no-untyped-def]
         async with db_engine.connect() as conn:
             cols = await conn.run_sync(
-                lambda sync_conn: {
-                    c["name"] for c in inspect(sync_conn).get_columns("audit_log")
-                }
+                lambda sync_conn: {c["name"] for c in inspect(sync_conn).get_columns("audit_log")}
             )
         expected = {
             "id",
@@ -205,12 +199,8 @@ class TestUserCRUD:
         from sqlalchemy.exc import IntegrityError
 
         ts = int(time.time() * 1000)
-        u1 = User(
-            username="dup", hashed_password="h1", is_active=True, created_at_ms=ts
-        )
-        u2 = User(
-            username="dup", hashed_password="h2", is_active=True, created_at_ms=ts
-        )
+        u1 = User(username="dup", hashed_password="h1", is_active=True, created_at_ms=ts)
+        u2 = User(username="dup", hashed_password="h2", is_active=True, created_at_ms=ts)
         db_session.add(u1)
         await db_session.flush()
         db_session.add(u2)
@@ -250,9 +240,7 @@ class TestUserRoleCRUD:
         import time
 
         ts = int(time.time() * 1000)
-        user = User(
-            username="eng1", hashed_password="h", is_active=True, created_at_ms=ts
-        )
+        user = User(username="eng1", hashed_password="h", is_active=True, created_at_ms=ts)
         role = Role(name="engineer", description="Engineer role")
         db_session.add_all([user, role])
         await db_session.flush()
@@ -279,9 +267,7 @@ class TestUserRoleCRUD:
         from sqlalchemy.exc import IntegrityError
 
         ts = int(time.time() * 1000)
-        user = User(
-            username="op2", hashed_password="h", is_active=True, created_at_ms=ts
-        )
+        user = User(username="op2", hashed_password="h", is_active=True, created_at_ms=ts)
         role = Role(name="operator", description="Operator role")
         db_session.add_all([user, role])
         await db_session.flush()
@@ -299,9 +285,7 @@ class TestRefreshToken:
         import time
 
         ts = int(time.time() * 1000)
-        user = User(
-            username="usr_bl", hashed_password="h", is_active=True, created_at_ms=ts
-        )
+        user = User(username="usr_bl", hashed_password="h", is_active=True, created_at_ms=ts)
         db_session.add(user)
         await db_session.flush()
 
@@ -337,9 +321,7 @@ class TestRefreshToken:
         from sqlalchemy.exc import IntegrityError
 
         ts = int(time.time() * 1000)
-        user = User(
-            username="usr_bl2", hashed_password="h", is_active=True, created_at_ms=ts
-        )
+        user = User(username="usr_bl2", hashed_password="h", is_active=True, created_at_ms=ts)
         db_session.add(user)
         await db_session.flush()
 
@@ -415,9 +397,7 @@ class TestAuditLog:
         assert entry.user_id is None
 
     @pytest.mark.asyncio
-    async def test_multiple_audit_entries_allowed(
-        self, db_session: AsyncSession
-    ) -> None:
+    async def test_multiple_audit_entries_allowed(self, db_session: AsyncSession) -> None:
         """audit_log must accept multiple entries — no unique constraint on rows."""
         import time
 

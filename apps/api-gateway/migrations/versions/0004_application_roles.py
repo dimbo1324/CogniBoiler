@@ -70,8 +70,7 @@ def upgrade() -> None:
         f"GRANT SELECT, INSERT, UPDATE, DELETE ON {', '.join(GATEWAY_READ_WRITE)} "
         f"TO {GATEWAY_ROLE}",
         f"GRANT SELECT, INSERT ON {', '.join(GATEWAY_APPEND_ONLY)} TO {GATEWAY_ROLE}",
-        f"GRANT SELECT, INSERT, UPDATE, DELETE ON {', '.join(ALARMS_READ_WRITE)} "
-        f"TO {ALARMS_ROLE}",
+        f"GRANT SELECT, INSERT, UPDATE, DELETE ON {', '.join(ALARMS_READ_WRITE)} TO {ALARMS_ROLE}",
         *_grant_sequences(GATEWAY_ROLE, GATEWAY_READ_WRITE + GATEWAY_APPEND_ONLY),
         *_grant_sequences(ALARMS_ROLE, ALARMS_READ_WRITE),
     ]

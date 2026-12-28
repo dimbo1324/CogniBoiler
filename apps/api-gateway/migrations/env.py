@@ -29,7 +29,7 @@ from alembic import context
 # Adding a new model -> import it here -> alembic revision --autogenerate
 # will pick it up automatically.
 from api_gateway.config import settings
-from api_gateway.models.user import Base  # noqa: F401 — registers all models
+from api_gateway.models.user import Base
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 

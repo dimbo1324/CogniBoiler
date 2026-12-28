@@ -48,9 +48,7 @@ EVENT_QOS = 1
 class _Frames:
     """Publishes one kind of frame; a message that cannot become one is skipped."""
 
-    def __init__(
-        self, hub: RealtimeHub, channel: Channel, kind: str, source: str
-    ) -> None:
+    def __init__(self, hub: RealtimeHub, channel: Channel, kind: str, source: str) -> None:
         self._hub = hub
         self._channel = channel
         self._kind = kind
@@ -77,14 +75,14 @@ class _Defects:
 
     def failed(self) -> None:
         if self._failing:
-            logger.debug("Realtime source %s failed again", self._source, exc_info=True)
+            logger.debug("Realtime source %s failed again", self._source, exc_info=True)  # noqa: LOG014 - called from a handler
             return
         self._failing = True
         logger.error(
             "Realtime source %s failed; restarting it in %.0f s",
             self._source,
             RECONNECT_DELAY_S,
-            exc_info=True,
+            exc_info=True,  # noqa: LOG014 - called from a handler
         )
 
     def cleared(self) -> None:
@@ -98,9 +96,7 @@ def report_source_end(task: asyncio.Task[None]) -> None:
         return
     error = task.exception()
     if error is None:
-        logger.error(
-            "Realtime source %s returned; its channel is dead", task.get_name()
-        )
+        logger.error("Realtime source %s returned; its channel is dead", task.get_name())
     else:
         logger.error(
             "Realtime source %s died; its channel is dead",
@@ -123,9 +119,7 @@ class _Route:
         self.kind = kind
         self._parse = parse
         self.topic = topic
-        self._rejects = OutageLog(
-            logger, f"Realtime source {self.topic}: valid messages"
-        )
+        self._rejects = OutageLog(logger, f"Realtime source {self.topic}: valid messages")
 
     def forward(self, hub: RealtimeHub, raw: object) -> None:
         try:
@@ -153,14 +147,12 @@ async def run_telemetry(hub: RealtimeHub, physics: PhysicsGatewayClient) -> None
                 frames.publish(plant_state, message)
         except grpc.RpcError as exc:
             outage.failed(exc)
-        except Exception:
+        except Exception:  # noqa: BLE001 - logged by `defects`; the source starts again
             defects.failed()
         await asyncio.sleep(RECONNECT_DELAY_S)
 
 
-async def run_plc_status(
-    hub: RealtimeHub, plc: PLCGatewayClient, interval_s: float
-) -> None:
+async def run_plc_status(hub: RealtimeHub, plc: PLCGatewayClient, interval_s: float) -> None:
     outage = OutageLog(logger, "Realtime source plc status")
     defects = _Defects("plc status")
     frames = _Frames(hub, Channel.PLC, "status", "plc status")
@@ -174,7 +166,7 @@ async def run_plc_status(
             outage.failed(exc)
             await asyncio.sleep(RECONNECT_DELAY_S)
             continue
-        except Exception:
+        except Exception:  # noqa: BLE001 - logged by `defects`; the source starts again
             defects.failed()
             await asyncio.sleep(RECONNECT_DELAY_S)
             continue
@@ -199,9 +191,7 @@ async def run_mqtt_events(
         route.topic: route
         for route in (
             _Route(TOPIC_PLC_EVENTS, Channel.PLC, "event", PlcEventMessage.parse),
-            _Route(
-                TOPIC_ALARM_CHANGES, Channel.ALARMS, "change", AlarmChangeMessage.parse
-            ),
+            _Route(TOPIC_ALARM_CHANGES, Channel.ALARMS, "change", AlarmChangeMessage.parse),
         )
     }
 

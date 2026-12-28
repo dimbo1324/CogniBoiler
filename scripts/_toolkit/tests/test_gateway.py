@@ -41,7 +41,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def do_GET(self) -> None:  # noqa: N802 — the stdlib's naming
+    def do_GET(self) -> None:
         _Handler.seen.append(
             {"path": self.path, "authorization": self.headers.get("Authorization")}
         )
@@ -58,7 +58,7 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             self._answer(404, {"detail": "Not Found", "code": "not_found"})
 
-    def do_POST(self) -> None:  # noqa: N802 — the stdlib's naming
+    def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length", "0"))
         payload = json.loads(self.rfile.read(length) or b"null")
         _Handler.seen.append(
@@ -93,9 +93,7 @@ def gateway() -> Iterator[str]:
 
 class DigTest(unittest.TestCase):
     def test_nested_keys_are_followed(self) -> None:
-        self.assertEqual(
-            dig({"boiler": {"pressure_pa": 1.5}}, "boiler", "pressure_pa"), 1.5
-        )
+        self.assertEqual(dig({"boiler": {"pressure_pa": 1.5}}, "boiler", "pressure_pa"), 1.5)
 
     def test_a_missing_key_or_a_non_object_yields_none(self) -> None:
         self.assertIsNone(dig({"boiler": {}}, "boiler", "pressure_pa"))

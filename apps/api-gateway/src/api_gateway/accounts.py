@@ -36,9 +36,12 @@ from api_gateway.schemas.users import (
     UserUpdateRequest,
 )
 
-_hash_slots: weakref.WeakKeyDictionary[
-    asyncio.AbstractEventLoop, tuple[int, asyncio.Semaphore]
-] = weakref.WeakKeyDictionary()
+# A password of one or two repeated characters passes any length rule.
+MIN_DIFFERENT_CHARACTERS = 5
+
+_hash_slots: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, tuple[int, asyncio.Semaphore]] = (
+    weakref.WeakKeyDictionary()
+)
 
 
 def _hashing_slots() -> asyncio.Semaphore:
@@ -72,7 +75,7 @@ def check_password_policy(username: str, password: str) -> None:
             "users.password_weak",
             "The password must not contain the username.",
         )
-    if len(set(password)) < 5:
+    if len(set(password)) < MIN_DIFFERENT_CHARACTERS:
         raise ProblemError(
             422,
             "users.password_weak",
@@ -83,9 +86,7 @@ def check_password_policy(username: str, password: str) -> None:
 async def _role_row(db: AsyncSession, name: str) -> Role:
     role = await db.scalar(select(Role).where(Role.name == name))
     if role is None:
-        raise ProblemError(
-            409, "users.role_missing", f"The role {name} is not provisioned."
-        )
+        raise ProblemError(409, "users.role_missing", f"The role {name} is not provisioned.")
     return role
 
 
@@ -150,11 +151,7 @@ async def list_users(
     users = (
         (
             await db.execute(
-                select(User)
-                .where(*filters)
-                .order_by(User.username)
-                .limit(limit)
-                .offset(offset)
+                select(User).where(*filters).order_by(User.username).limit(limit).offset(offset)
             )
         )
         .scalars()
@@ -187,9 +184,7 @@ async def list_users(
         )
         for user in users
     ]
-    return UserPageResponse(
-        items=items, total=int(total or 0), limit=limit, offset=offset
-    )
+    return UserPageResponse(items=items, total=int(total or 0), limit=limit, offset=offset)
 
 
 async def get_user(db: AsyncSession, user_id: int) -> UserResponse:
@@ -205,9 +200,7 @@ async def create_user(db: AsyncSession, request: UserCreateRequest) -> UserRespo
         select(User.id).where(func.lower(User.username) == request.username.lower())
     )
     if exists is not None:
-        raise ProblemError(
-            409, "users.username_taken", "An account with this username exists."
-        )
+        raise ProblemError(409, "users.username_taken", "An account with this username exists.")
     now = now_ms()
     user = User(
         username=request.username,
@@ -233,9 +226,7 @@ async def update_user(
 ) -> UserResponse:
     account = await _account_or_404(db, user_id)
     role_changes = request.role is not None and request.role != account.role
-    activity_changes = (
-        request.is_active is not None and request.is_active != account.is_active
-    )
+    activity_changes = request.is_active is not None and request.is_active != account.is_active
     if not role_changes and not activity_changes:
         return await get_user(db, user_id)
 
@@ -290,9 +281,7 @@ async def change_own_password(
     """Verify the current password and set a new one; closes every session."""
     account = await _account_or_404(db, actor.id)
     if not await verify_password_async(current_password, account.hashed_password):
-        raise ProblemError(
-            403, "auth.password_mismatch", "The current password is not correct."
-        )
+        raise ProblemError(403, "auth.password_mismatch", "The current password is not correct.")
     if current_password == new_password:
         raise ProblemError(
             422,

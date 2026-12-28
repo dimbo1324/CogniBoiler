@@ -20,9 +20,7 @@ async def list_audit_entries(
     _: AdminUser,
     user_id: int | None = Query(default=None, ge=1),
     username: str | None = Query(default=None, max_length=64),
-    method: str | None = Query(
-        default=None, pattern="^(GET|POST|PUT|PATCH|DELETE|WS)$"
-    ),
+    method: str | None = Query(default=None, pattern="^(GET|POST|PUT|PATCH|DELETE|WS)$"),
     endpoint: str | None = Query(
         default=None, max_length=256, description="Path prefix, e.g. /api/v1/commands."
     ),
@@ -37,9 +35,7 @@ async def list_audit_entries(
 ) -> AuditPageResponse:
     """Audit entries matching every given filter."""
     if from_ms is not None and to_ms is not None and from_ms > to_ms:
-        raise ProblemError(
-            422, "request.invalid_range", "from_ms must not be after to_ms."
-        )
+        raise ProblemError(422, "request.invalid_range", "from_ms must not be after to_ms.")
     filters: list[ColumnElement[bool]] = []
     if user_id is not None:
         filters.append(AuditLog.user_id == user_id)

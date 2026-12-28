@@ -97,17 +97,13 @@ def upgrade() -> None:
             "state IN ('ACTIVE_UNACK', 'ACTIVE_ACK', 'CLEARED_UNACK', 'CLEARED')",
             name="ck_alarm_events_state",
         ),
-        sa.CheckConstraint(
-            "severity IN ('warning', 'critical')", name="ck_alarm_events_severity"
-        ),
+        sa.CheckConstraint("severity IN ('warning', 'critical')", name="ck_alarm_events_severity"),
     )
     op.create_index("ix_alarm_events_key", "alarm_events", ["key"])
     op.create_index("ix_alarm_events_parameter", "alarm_events", ["parameter"])
     op.create_index("ix_alarm_events_severity", "alarm_events", ["severity"])
     op.create_index("ix_alarm_events_raised_at_ms", "alarm_events", ["raised_at_ms"])
-    op.create_index(
-        "ix_alarm_events_state_raised", "alarm_events", ["state", "raised_at_ms"]
-    )
+    op.create_index("ix_alarm_events_state_raised", "alarm_events", ["state", "raised_at_ms"])
     # At most one open alarm per condition, enforced by the database.
     op.create_index(
         "uq_alarm_events_open_key",

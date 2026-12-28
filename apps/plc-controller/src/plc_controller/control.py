@@ -228,16 +228,10 @@ class UnitController:
 
         fuel_demand = m.fuel_flow_kg_s
         self._turbine.reset(initial_output=m.commands.steam)
-        self._pressure.reset(
-            initial_output=fuel_demand - self.load.value * FUEL_PER_WATT
-        )
-        self._fuel.reset(
-            initial_output=m.commands.fuel - fuel_demand / FUEL_VALVE_CAPACITY_KG_S
-        )
+        self._pressure.reset(initial_output=fuel_demand - self.load.value * FUEL_PER_WATT)
+        self._fuel.reset(initial_output=m.commands.fuel - fuel_demand / FUEL_VALVE_CAPACITY_KG_S)
         if not keep_level:
-            self._level.reset(
-                initial_output=m.feedwater_flow_kg_s - m.drum_steam_flow_kg_s
-            )
+            self._level.reset(initial_output=m.feedwater_flow_kg_s - m.drum_steam_flow_kg_s)
             self._feedwater.reset(
                 initial_output=m.commands.feedwater
                 - m.feedwater_flow_kg_s / FEEDWATER_VALVE_CAPACITY_KG_S
@@ -246,9 +240,7 @@ class UnitController:
         self._primed = True
         self._last_output = None
 
-    def hold_level(
-        self, m: ProcessMeasurements, level_target_m: float, dt: float
-    ) -> float:
+    def hold_level(self, m: ProcessMeasurements, level_target_m: float, dt: float) -> float:
         """Feedwater valve that keeps the drum at its level while nothing else runs.
 
         Like `scan`, it needs finite measurements.
@@ -260,9 +252,7 @@ class UnitController:
 
     # ─── Scan ────────────────────────────────────────────────────────────────
 
-    def scan(
-        self, m: ProcessMeasurements, targets: ControlTargets, dt: float
-    ) -> ControlOutput:
+    def scan(self, m: ProcessMeasurements, targets: ControlTargets, dt: float) -> ControlOutput:
         """Compute valve demands for one scan of `dt` seconds of plant time.
 
         The measurements must be finite (`ProcessMeasurements.finite`): a reading that
@@ -299,12 +289,8 @@ class UnitController:
             loops=(
                 LoopStatus("load", load_sp, m.electrical_power_w, steam_valve, "W"),
                 LoopStatus("pressure", pressure_sp, m.pressure_pa, fuel_demand, "Pa"),
-                LoopStatus(
-                    "fuel_flow", fuel_demand, m.fuel_flow_kg_s, fuel_valve, "kg/s"
-                ),
-                LoopStatus(
-                    "drum_level", level_sp, m.water_level_m, feedwater_demand, "m"
-                ),
+                LoopStatus("fuel_flow", fuel_demand, m.fuel_flow_kg_s, fuel_valve, "kg/s"),
+                LoopStatus("drum_level", level_sp, m.water_level_m, feedwater_demand, "m"),
                 LoopStatus(
                     "feedwater_flow",
                     feedwater_demand,
@@ -312,9 +298,7 @@ class UnitController:
                     feedwater_valve,
                     "kg/s",
                 ),
-                LoopStatus(
-                    "steam_temp", steam_temp_sp, m.steam_temp_k, spray_valve, "K"
-                ),
+                LoopStatus("steam_temp", steam_temp_sp, m.steam_temp_k, spray_valve, "K"),
             ),
         )
         self._last_output = output
@@ -391,15 +375,11 @@ class UnitController:
         self._level.constrain(demand - steam)
 
         base = demand / FEEDWATER_VALVE_CAPACITY_KG_S
-        valve = clamp(
-            base + self._feedwater.step(demand, m.feedwater_flow_kg_s, dt), 0.0, 1.0
-        )
+        valve = clamp(base + self._feedwater.step(demand, m.feedwater_flow_kg_s, dt), 0.0, 1.0)
         self._feedwater.constrain(valve - base)
         return demand, valve
 
-    def _steam_temperature(
-        self, m: ProcessMeasurements, steam_temp_sp: float, dt: float
-    ) -> float:
+    def _steam_temperature(self, m: ProcessMeasurements, steam_temp_sp: float, dt: float) -> float:
         if m.steam_flow_kg_s < SPRAY_MIN_STEAM_FLOW_KG_S:
             # The steam warms with the boiler meanwhile; the setpoint goes with it, so the
             # loop later limits the rise from there instead of cooling the steam back.

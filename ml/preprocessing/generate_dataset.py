@@ -32,14 +32,14 @@ import pandas as pd
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO_ROOT / "shared" / "generated"))
 
-import cogniboiler_pb2 as pb2  # noqa: E402
-from physics_engine.faults import FaultKind, FaultSpec  # noqa: E402
-from physics_engine.plant import PlantSimulator, PlantSnapshot  # noqa: E402
-from physics_engine.proto_mapping import system_state_to_proto  # noqa: E402
-from physics_engine.runtime import RunState, SimulationStatus  # noqa: E402
-from physics_engine.scenarios import ScenarioName  # noqa: E402
-from physics_engine.sensors import SensorId  # noqa: E402
-from plc_controller.service import PLCService  # noqa: E402
+import cogniboiler_pb2 as pb2
+from physics_engine.faults import FaultKind, FaultSpec
+from physics_engine.plant import PlantSimulator, PlantSnapshot
+from physics_engine.proto_mapping import system_state_to_proto
+from physics_engine.runtime import RunState, SimulationStatus
+from physics_engine.scenarios import ScenarioName
+from physics_engine.sensors import SensorId
+from plc_controller.service import PLCService
 
 logging.basicConfig(
     level=logging.INFO,
@@ -122,9 +122,7 @@ class _PlantClient:
             fuel_valve=command.fuel_valve,
             feedwater_valve=command.feedwater_valve,
             steam_valve=command.steam_valve,
-            spray_valve=(
-                command.spray_valve if command.HasField("spray_valve") else None
-            ),
+            spray_valve=(command.spray_valve if command.HasField("spray_valve") else None),
         )
         return pb2.CommandAck(accepted=True)
 

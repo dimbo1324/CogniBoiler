@@ -23,9 +23,7 @@ def upgrade() -> None:
     op.create_table(
         "users",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
-        sa.Column(
-            "username", sa.String(64), nullable=False, comment="Unique login name"
-        ),
+        sa.Column("username", sa.String(64), nullable=False, comment="Unique login name"),
         sa.Column(
             "hashed_password",
             sa.String(256),
@@ -120,9 +118,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("token_jti"),
     )
-    op.create_index(
-        "ix_token_blacklist_token_jti", "token_blacklist", ["token_jti"], unique=True
-    )
+    op.create_index("ix_token_blacklist_token_jti", "token_blacklist", ["token_jti"], unique=True)
     op.create_index("ix_token_blacklist_user_id", "token_blacklist", ["user_id"])
 
     # ── audit_log ──────────────────────────────────────────────────────────

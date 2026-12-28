@@ -49,9 +49,7 @@ def _check_tools(
             warn(f"{name:<9} did not answer in time ({resolved})")
             continue
         if code != 0:
-            warn(
-                f"{name:<9} found but `{name} {' '.join(version_args)}` failed ({resolved})"
-            )
+            warn(f"{name:<9} found but `{name} {' '.join(version_args)}` failed ({resolved})")
             continue
         ok(f"{name:<9} {_first_line(output)}")
     return missing_required, missing_optional
@@ -75,9 +73,7 @@ def _check_python_pin(root: Path) -> None:
         root,
     )
     if code != 0:
-        warn(
-            f"project environment unusable (pinned {pinned}) — run: uv sync --all-packages"
-        )
+        warn(f"project environment unusable (pinned {pinned}) — run: uv sync --all-packages")
         return
     actual = _first_line(output)
     if actual.startswith(pinned):
@@ -95,17 +91,13 @@ def _check_docker_daemon(root: Path) -> None:
     if code == 0:
         ok(f"docker daemon answers (engine {_first_line(output)})")
     else:
-        warn(
-            "docker is installed but the daemon does not answer — start Docker Desktop"
-        )
+        warn("docker is installed but the daemon does not answer — start Docker Desktop")
 
 
 def _check_git_settings(root: Path) -> list[str]:
     problems: list[str] = []
     hook = root / ".git" / "hooks" / "pre-commit"
-    if hook.exists() and "pre-commit" in hook.read_text(
-        encoding="utf-8", errors="replace"
-    ):
+    if hook.exists() and "pre-commit" in hook.read_text(encoding="utf-8", errors="replace"):
         ok("pre-commit hook installed")
     else:
         warn("pre-commit hook NOT installed — commits will not be formatted")

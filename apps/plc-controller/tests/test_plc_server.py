@@ -133,9 +133,7 @@ class TestPLCGrpc:
         """Start PhysicsService and PLCService on free OS ports."""
         # The plant starts paused and advances only when a test steps it, so no test
         # depends on how fast this machine runs the plant (debt Д2).
-        self.physics_runtime = PhysicsRuntime(
-            PhysicsRuntimeConfig(dt=1.0, start_paused=True)
-        )
+        self.physics_runtime = PhysicsRuntime(PhysicsRuntimeConfig(dt=1.0, start_paused=True))
         await self.physics_runtime.start()
 
         self.physics_server = grpc.aio.server()
@@ -149,9 +147,7 @@ class TestPLCGrpc:
         self.physics_stub = pb2_grpc.PhysicsServiceStub(self.physics_channel)
 
         self.plc_service = PLCService(
-            physics_client=PhysicsClient(
-                PhysicsClientConfig(target=f"127.0.0.1:{physics_port}")
-            ),
+            physics_client=PhysicsClient(PhysicsClientConfig(target=f"127.0.0.1:{physics_port}")),
             retry_delay_s=0.05,
             enable_alert_publishing=False,
         )
@@ -337,9 +333,7 @@ class TestPLCGrpc:
         await physics_server.start()
 
         plc_service = PLCService(
-            physics_client=PhysicsClient(
-                PhysicsClientConfig(target=f"127.0.0.1:{physics_port}")
-            ),
+            physics_client=PhysicsClient(PhysicsClientConfig(target=f"127.0.0.1:{physics_port}")),
             retry_delay_s=0.05,
             enable_alert_publishing=False,
         )

@@ -30,6 +30,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.message import Message
+from http import HTTPStatus
 from typing import IO, Any, Protocol
 
 from cogniboiler_observability import CORRELATION_HEADER, current_correlation_id
@@ -98,9 +99,7 @@ class GatewayClient:
         self._base_url = base_url.rstrip("/")
         # No proxy from the environment and no redirects: the user's password and
         # access token go to the configured gateway and nowhere else.
-        self._opener = urllib.request.build_opener(
-            urllib.request.ProxyHandler({}), _NoRedirect()
-        )
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
         self._executor = ThreadPoolExecutor(
             max_workers=HTTP_WORKERS, thread_name_prefix="opcua-gateway"
         )
@@ -118,14 +117,8 @@ class GatewayClient:
         token: str | None,
         client_address: str | None = None,
     ) -> GatewayReply:
-        data = (
-            None
-            if payload is None
-            else json.dumps(payload, allow_nan=False).encode("utf-8")
-        )
-        request = urllib.request.Request(
-            f"{self._base_url}{path}", data=data, method=method
-        )
+        data = None if payload is None else json.dumps(payload, allow_nan=False).encode("utf-8")
+        request = urllib.request.Request(f"{self._base_url}{path}", data=data, method=method)  # noqa: S310 - http(s) is checked in __init__
         request.add_header("Accept", "application/json")
         request.add_header("User-Agent", USER_AGENT)
         if data is not None:
@@ -164,15 +157,11 @@ class GatewayClient:
         token: str | None = None,
         client_address: str | None = None,
     ) -> GatewayReply:
-        call = functools.partial(
-            self._request, method, path, payload, token, client_address
-        )
+        call = functools.partial(self._request, method, path, payload, token, client_address)
         # run_in_executor, unlike to_thread, does not carry the context over: the
         # correlation id lives in a context variable.
         context = contextvars.copy_context()
-        return await asyncio.get_running_loop().run_in_executor(
-            self._executor, context.run, call
-        )
+        return await asyncio.get_running_loop().run_in_executor(self._executor, context.run, call)
 
     async def login(
         self, username: str, password: str, client_address: str | None = None
@@ -184,7 +173,7 @@ class GatewayClient:
                 {"username": username, "password": password},
                 client_address=client_address,
             )
-        if reply.status != 200:
+        if reply.status != HTTPStatus.OK:
             logger.warning(
                 "OPC UA sign-in of %s refused by the gateway: HTTP %d %s",
                 unverified_name(username),
@@ -196,9 +185,7 @@ class GatewayClient:
         if tokens is None:
             logger.warning("OPC UA sign-in: the gateway's answer lacks the tokens")
             return None
-        logger.info(
-            "OPC UA sign-in of %s accepted (role %s)", tokens.username, tokens.role
-        )
+        logger.info("OPC UA sign-in of %s accepted (role %s)", tokens.username, tokens.role)
         return tokens
 
     async def refresh(
@@ -210,7 +197,7 @@ class GatewayClient:
             {"refresh_token": refresh_token},
             client_address=client_address,
         )
-        tokens = _tokens(reply.body) if reply.status == 200 else None
+        tokens = _tokens(reply.body) if reply.status == HTTPStatus.OK else None
         if tokens is None:
             logger.warning(
                 "Gateway refused to refresh an OPC UA session: HTTP %d %s",
@@ -219,9 +206,7 @@ class GatewayClient:
             )
         return tokens
 
-    async def logout(
-        self, refresh_token: str, client_address: str | None = None
-    ) -> None:
+    async def logout(self, refresh_token: str, client_address: str | None = None) -> None:
         await self.request(
             "POST",
             "/auth/logout",
@@ -295,12 +280,10 @@ class GatewaySession:
             if self._tokens is None:
                 try:
                     self._tokens = await self._login
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     # The password went with the failed attempt: the session cannot
                     # sign in again, so it says so once and stays closed.
-                    logger.warning(
-                        "OPC UA sign-in failed: %s: %s", type(exc).__name__, exc
-                    )
+                    logger.warning("OPC UA sign-in failed: %s: %s", type(exc).__name__, exc)
                     self._closed = True
                     return None
                 if self._tokens is None:
@@ -341,9 +324,7 @@ class GatewaySession:
             tokens = await self._login_result()
         if tokens is not None:
             try:
-                await self._client.logout(
-                    tokens.refresh_token, client_address=self._client_address
-                )
+                await self._client.logout(tokens.refresh_token, client_address=self._client_address)
             except GatewayUnavailableError as exc:
                 logger.info("Gateway sign-out skipped: %s", exc)
 
@@ -352,5 +333,5 @@ class GatewaySession:
             return None
         try:
             return await self._login
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None

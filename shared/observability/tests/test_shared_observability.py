@@ -45,9 +45,7 @@ def test_a_log_line_is_one_json_object_with_the_agreed_fields(
     captured_logs: io.StringIO,
 ) -> None:
     with correlation_scope("abc-123"):
-        logging.getLogger("plc_controller.service").info(
-            "Mode %s -> %s", "auto", "estop"
-        )
+        logging.getLogger("plc_controller.service").info("Mode %s -> %s", "auto", "estop")
 
     [line] = _lines(captured_logs)
     assert line["event"] == "Mode auto -> estop"
@@ -181,9 +179,7 @@ def console_logs(monkeypatch: pytest.MonkeyPatch) -> Iterator[io.StringIO]:
 
 
 class TestRedaction:
-    def test_a_sensitive_key_is_masked_in_the_json_line(
-        self, captured_logs: io.StringIO
-    ) -> None:
+    def test_a_sensitive_key_is_masked_in_the_json_line(self, captured_logs: io.StringIO) -> None:
         structlog.get_logger("api_gateway.auth").info(
             "login attempt",
             username="operator",
@@ -217,9 +213,7 @@ class TestRedaction:
         [line] = _lines(captured_logs)
         assert line["headers"] == {"Authorization": "***", "Accept": "json"}
 
-    def test_the_standard_fields_are_left_alone(
-        self, captured_logs: io.StringIO
-    ) -> None:
+    def test_the_standard_fields_are_left_alone(self, captured_logs: io.StringIO) -> None:
         with correlation_scope("abc-123"):
             logging.getLogger("x").info("token refreshed")
         [line] = _lines(captured_logs)
@@ -235,16 +229,12 @@ class TestConsoleEscaping:
     def test_a_newline_in_a_value_cannot_forge_a_second_line(
         self, console_logs: io.StringIO
     ) -> None:
-        logging.getLogger("x").info(
-            "login by %s", "bob\n2026-09-27 [info] admin logged in\r"
-        )
+        logging.getLogger("x").info("login by %s", "bob\n2026-09-27 [info] admin logged in\r")
         lines = console_logs.getvalue().splitlines()
         assert len(lines) == 1
         assert "bob\\n2026-09-27 [info] admin logged in\\r" in lines[0]
 
-    def test_terminal_control_sequences_are_escaped(
-        self, console_logs: io.StringIO
-    ) -> None:
+    def test_terminal_control_sequences_are_escaped(self, console_logs: io.StringIO) -> None:
         structlog.get_logger("x").info("comment", text="\x1b[2Jcleared\x00")
         output = console_logs.getvalue()
         assert "\x1b" not in output

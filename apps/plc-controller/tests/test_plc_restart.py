@@ -56,9 +56,7 @@ async def reset_as_soon_as_allowed(plant: Rig) -> None:
         await plant.advance(1)
         status = await plant.stub.GetControlStatus(pb2.Empty())
         if status.reset_permitted:
-            reset = await plant.stub.ResetEmergencyStop(
-                pb2.ResetRequest(operator_id="eng")
-            )
+            reset = await plant.stub.ResetEmergencyStop(pb2.ResetRequest(operator_id="eng"))
             assert reset.accepted, reset.reason
             return
     raise AssertionError("the reset was never permitted after the pump was repaired")
@@ -78,9 +76,7 @@ class TestRestartAfterALowLevelTrip:
                 await plant.advance(1)
             status = await plant.stub.GetControlStatus(pb2.Empty())
             assert not status.reset_permitted
-            refused = await plant.stub.ResetEmergencyStop(
-                pb2.ResetRequest(operator_id="eng")
-            )
+            refused = await plant.stub.ResetEmergencyStop(pb2.ResetRequest(operator_id="eng"))
             assert not refused.accepted
 
     async def test_in_lockstep_the_unit_comes_back_on_load_without_a_second_trip(
@@ -155,9 +151,7 @@ class TestAPlcRestartWhileTripped:
         assert restarted.mode is RuntimeMode.AUTO
         assert not LatchMemory(tmp_path).path.exists()
 
-    async def test_after_a_reset_the_next_start_is_in_auto(
-        self, tmp_path: Path
-    ) -> None:
+    async def test_after_a_reset_the_next_start_is_in_auto(self, tmp_path: Path) -> None:
         async with rig(latch_memory=LatchMemory(tmp_path)) as plant:
             await plant.plc.set_mode(RuntimeMode.ESTOP, "eng")
             assert LatchMemory(tmp_path).path.exists()

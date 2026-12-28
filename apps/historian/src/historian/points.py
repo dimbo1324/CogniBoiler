@@ -79,14 +79,10 @@ def build_plant_point(msg: pb.PlantStatusMsg) -> PointLike:
         .field("run_id", float(msg.simulation.run_id))
         .field(
             "paused",
-            1.0
-            if msg.simulation.run_state == pb.SimulationRunState.SIMULATION_PAUSED
-            else 0.0,
+            1.0 if msg.simulation.run_state == pb.SimulationRunState.SIMULATION_PAUSED else 0.0,
         )
         .field("fault_count", float(len(msg.active_faults)))
-        .field(
-            "uncertain_sensor_count", float(qualities.count(pb.SensorQuality.UNCERTAIN))
-        )
+        .field("uncertain_sensor_count", float(qualities.count(pb.SensorQuality.UNCERTAIN)))
         .field("bad_sensor_count", float(qualities.count(pb.SensorQuality.BAD)))
         .field("fault_labels", ",".join(sorted(f.label for f in msg.active_faults)))
     )

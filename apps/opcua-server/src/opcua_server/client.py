@@ -20,13 +20,11 @@ OPEN_ALARMS_LISTED = 200
 
 
 class _PlcStatusReader(Protocol):
-    async def GetControlStatus(  # noqa: N802
-        self, request: Any, *, timeout: float
-    ) -> Any: ...
+    async def GetControlStatus(self, request: Any, *, timeout: float) -> Any: ...  # noqa: ASYNC109 - gRPC's own keyword
 
 
 class _AlarmReader(Protocol):
-    async def ListAlarms(self, request: Any, *, timeout: float) -> Any: ...  # noqa: N802
+    async def ListAlarms(self, request: Any, *, timeout: float) -> Any: ...  # noqa: ASYNC109 - gRPC's own keyword
 
 
 class PLCStatusClient:
@@ -40,9 +38,7 @@ class PLCStatusClient:
         await self._channel.close()
 
     async def get_control_status(self) -> pb2.PLCStatusMsg:
-        status: pb2.PLCStatusMsg = await self._stub.GetControlStatus(
-            pb2.Empty(), timeout=TIMEOUT_S
-        )
+        status: pb2.PLCStatusMsg = await self._stub.GetControlStatus(pb2.Empty(), timeout=TIMEOUT_S)
         return status
 
 

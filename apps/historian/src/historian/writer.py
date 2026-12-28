@@ -152,18 +152,14 @@ def add_numeric_fields(
 # ─── Point builders ───────────────────────────────────────────────────────────
 
 
-def build_boiler_point(
-    msg: pb.BoilerStateMsg, scenario: str | None = None
-) -> PointLike:
+def build_boiler_point(msg: pb.BoilerStateMsg, scenario: str | None = None) -> PointLike:
     """
     Build an InfluxDB Point from a BoilerStateMsg protobuf message.
 
     Every sensor, flow and heat-duty field is written on a single Point.
     The quality enum is stored as a tag for fast filtering.
     """
-    point = new_point(MEASUREMENT_BOILER).tag(
-        "quality", _QUALITY_TAG.get(msg.quality, "unknown")
-    )
+    point = new_point(MEASUREMENT_BOILER).tag("quality", _QUALITY_TAG.get(msg.quality, "unknown"))
     if scenario:
         point = point.tag("scenario", scenario)
     point = add_numeric_fields(point, msg)
@@ -174,9 +170,7 @@ def _telemetry_time_ns(timestamp_ms: int) -> int:
     return timestamp_ns(plausible_timestamp_ms(timestamp_ms) or now_ms())
 
 
-def build_turbine_point(
-    msg: pb.TurbineStateMsg, scenario: str | None = None
-) -> PointLike:
+def build_turbine_point(msg: pb.TurbineStateMsg, scenario: str | None = None) -> PointLike:
     """Build an InfluxDB Point from a TurbineStateMsg protobuf message."""
     point = new_point(MEASUREMENT_TURBINE)
     if scenario:
@@ -249,7 +243,7 @@ class InfluxWriter:
         started = time.perf_counter()
         try:
             self._write_api.write(bucket=self._bucket, record=points)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - counted, logged and reported in health
             self._record_failure(len(points), exc)
             return 0
         finally:

@@ -74,11 +74,7 @@ class TestEnergy:
 
     def test_the_gas_loses_what_the_superheater_gains(self) -> None:
         state = at()
-        gas_loss = (
-            RATED_GAS_FLOW
-            * 1_300.0
-            * (state.flue_gas_temp_in - state.flue_gas_temp_out)
-        )
+        gas_loss = RATED_GAS_FLOW * 1_300.0 * (state.flue_gas_temp_in - state.flue_gas_temp_out)
         assert gas_loss == pytest.approx(state.heat_transferred)
 
     def test_settled_metal_stops_moving(self) -> None:
@@ -92,9 +88,7 @@ class TestEnergy:
         assert primary > final > properties.saturation_temperature(DRUM_PA)
 
     def test_without_steam_the_metal_settles_at_saturation(self) -> None:
-        settled = SuperheaterModel().settled_metal(
-            DRUM_PA, 0.0, NO_SPRAY, GAS_K, RATED_GAS_FLOW
-        )
+        settled = SuperheaterModel().settled_metal(DRUM_PA, 0.0, NO_SPRAY, GAS_K, RATED_GAS_FLOW)
         saturation = properties.saturation_temperature(DRUM_PA)
         assert settled == (saturation, saturation)
 
@@ -156,8 +150,6 @@ class TestOperatingPoints:
     @pytest.mark.parametrize("cooling_water_k", [276.15, 281.0, 286.0, 293.0, 300.0])
     def test_a_steady_point_exists_at_any_season(self, cooling_water_k: float) -> None:
         # At 286 K the rounded expansion once left the solver 0.1 MW from every solution.
-        point: OperatingPoint = solve_operating_point(
-            250.0e6, cooling_water_temp_k=cooling_water_k
-        )
+        point: OperatingPoint = solve_operating_point(250.0e6, cooling_water_temp_k=cooling_water_k)
         assert point.balance.derivatives == pytest.approx((0.0,) * 7, abs=1.0)
         assert 0.0 < point.controls.fuel_valve_command < 1.0

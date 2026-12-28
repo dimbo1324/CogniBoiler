@@ -114,6 +114,4 @@ class AlarmQueries:
                     .order_by(AlarmTransition.at_ms, AlarmTransition.id)
                 )
             ).all()
-        return AlarmView.from_row(alarm), [
-            TransitionView.from_row(row) for row in transitions
-        ]
+        return AlarmView.from_row(alarm), [TransitionView.from_row(row) for row in transitions]

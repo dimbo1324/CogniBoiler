@@ -236,14 +236,10 @@ class TestStatusProjection:
         assert not blocked.reset_permitted
         assert list(blocked.reset_blockers) == ["drum level low"]
         # Not tripped at all: there is nothing to permit.
-        assert not status(
-            emergency_stop_active=False, reset_blockers=[]
-        ).reset_permitted
+        assert not status(emergency_stop_active=False, reset_blockers=[]).reset_permitted
 
     def test_conditions_and_loops_are_projected_in_order(self) -> None:
-        rule = ConditionRule(
-            "water_level_m", "m", Severity.CRITICAL, Direction.LOW, 1.0, 0.2
-        )
+        rule = ConditionRule("water_level_m", "m", Severity.CRITICAL, Direction.LOW, 1.0, 0.2)
         condition = AlarmCondition(rule=rule, value=0.9, since_ms=1_000)
         loops = (
             LoopStatus("pressure", 140.0e5, 139.0e5, 0.6, "Pa"),
@@ -258,9 +254,7 @@ class TestStatusProjection:
 
 class TestAlarmValues:
     def test_a_reading_from_a_bad_instrument_is_left_out_entirely(self) -> None:
-        values = alarm_values(
-            measurements(qualities={SENSOR_DRUM_LEVEL: SignalQuality.BAD}), None
-        )
+        values = alarm_values(measurements(qualities={SENSOR_DRUM_LEVEL: SignalQuality.BAD}), None)
         assert "water_level_m" not in values
         assert "pressure_pa" in values
         # The instrument's own quality is still judged: that is what raises the alarm.
@@ -288,9 +282,7 @@ class TestAlarmValues:
 class TestResetBlockers:
     def critical(self) -> AlarmCondition:
         return AlarmCondition(
-            rule=ConditionRule(
-                "water_level_m", "m", Severity.CRITICAL, Direction.LOW, 1.0, 0.2
-            ),
+            rule=ConditionRule("water_level_m", "m", Severity.CRITICAL, Direction.LOW, 1.0, 0.2),
             value=0.9,
             since_ms=0,
         )
@@ -311,9 +303,7 @@ class TestResetBlockers:
         assert blocking_conditions([self.warning("water_level_m")], "water_level_m")
 
     def test_a_warning_elsewhere_does_not_block(self) -> None:
-        assert (
-            blocking_conditions([self.warning("steam_temp_k")], "water_level_m") == []
-        )
+        assert blocking_conditions([self.warning("steam_temp_k")], "water_level_m") == []
 
     def test_an_interlock_cause_is_read_as_the_parameter_it_depends_on(self) -> None:
         # The fuel permissive trips on the drum level; the reset waits for that warning.

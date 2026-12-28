@@ -70,9 +70,7 @@ class ClientInfo:
         return self.user_agent[:256] or None
 
 
-async def open_session(
-    db: AsyncSession, account: Account, client: ClientInfo
-) -> SessionTokens:
+async def open_session(db: AsyncSession, account: Account, client: ClientInfo) -> SessionTokens:
     """Start a session for a verified account and record the sign-in. Commits."""
     session_id = str(uuid4())
     refresh = issue_refresh_token(account.id, account.role, session_id)
@@ -91,17 +89,13 @@ async def open_session(
         )
     )
     await db.execute(
-        update(User)
-        .where(User.id == account.id)
-        .values(last_login_at_ms=refresh.issued_at_ms)
+        update(User).where(User.id == account.id).values(last_login_at_ms=refresh.issued_at_ms)
     )
     await db.commit()
     return SessionTokens(access=access, refresh=refresh, account=account)
 
 
-async def rotate_session(
-    db: AsyncSession, token: str, client: ClientInfo
-) -> SessionTokens:
+async def rotate_session(db: AsyncSession, token: str, client: ClientInfo) -> SessionTokens:
     """
     Exchange a refresh token for a new token pair. Commits.
 
@@ -142,8 +136,7 @@ async def rotate_session(
         revoked = await revoke_family(db, record.family_id, "reuse")
         await db.commit()
         logger.warning(
-            "Refresh token reused: session %s of user %d revoked (%d tokens), "
-            "client %s",
+            "Refresh token reused: session %s of user %d revoked (%d tokens), client %s",
             record.family_id,
             record.user_id,
             revoked,

@@ -65,9 +65,7 @@ class InfluxDBClientLike(Protocol):
     def close(self) -> None: ...
 
 
-def _new_influx_client(
-    url: str, token: str, org: str, timeout_ms: int
-) -> InfluxDBClientLike:
+def _new_influx_client(url: str, token: str, org: str, timeout_ms: int) -> InfluxDBClientLike:
     """Create a typed wrapper around the untyped third-party Influx client."""
     client = _InfluxDBClient(url=url, token=token, org=org, timeout=timeout_ms)
     return cast(InfluxDBClientLike, client)
@@ -188,9 +186,7 @@ from(bucket: {flux_string(bucket)})
 """
 
 
-def build_kpi_query(
-    *, bucket: str, start_ms: int, end_ms: int, aggregated: bool
-) -> str:
+def build_kpi_query(*, bucket: str, start_ms: int, end_ms: int, aggregated: bool) -> str:
     """
     Flux for the KPI inputs over a range: the mean of each input, the peak NOx, the
     lowest health index and the number of samples. Rows: _field, stat, _value.
@@ -232,9 +228,7 @@ class HistorianQueryClient:
 
     def __init__(self, config: HistorianQueryConfig) -> None:
         self.config = config
-        self._client = _new_influx_client(
-            config.url, config.token, config.org, config.timeout_ms
-        )
+        self._client = _new_influx_client(config.url, config.token, config.org, config.timeout_ms)
         self._query_api = self._client.query_api()
         self._executor = ThreadPoolExecutor(
             max_workers=config.query_threads, thread_name_prefix="historian-query"
@@ -259,9 +253,7 @@ class HistorianQueryClient:
                 values = dict(cast(QueryRecordLike, record).values)
                 record_time = values.get("_time")
                 if record_time is not None:
-                    values["timestamp_ms"] = int(
-                        record_time.astimezone(UTC).timestamp() * 1000
-                    )
+                    values["timestamp_ms"] = int(record_time.astimezone(UTC).timestamp() * 1000)
                 rows.append(values)
         return rows
 

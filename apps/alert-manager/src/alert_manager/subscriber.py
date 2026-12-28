@@ -141,29 +141,21 @@ class AlertSubscriber:
         finally:
             self._busy_since = None
 
-    async def _process(
-        self, handler: MessageHandler, topic: str, raw_payload: bytes
-    ) -> None:
+    async def _process(self, handler: MessageHandler, topic: str, raw_payload: bytes) -> None:
         try:
             if topic == TOPIC_ALERT_SNAPSHOT:
                 snapshot = parse_snapshot(raw_payload)
-                await self._with_retries(
-                    topic, lambda: handler.handle_snapshot(snapshot)
-                )
+                await self._with_retries(topic, lambda: handler.handle_snapshot(snapshot))
             else:
                 report = parse_condition(topic, raw_payload)
-                await self._with_retries(
-                    topic, lambda: handler.handle_condition(report)
-                )
+                await self._with_retries(topic, lambda: handler.handle_condition(report))
         except PayloadError as exc:
             MESSAGES_REJECTED.labels(exc.reason).inc()
             logger.warning("Alarm message on %s rejected: %s", topic, exc)
             return
         except SQLAlchemyError as exc:
             MESSAGES_FAILED.inc()
-            logger.warning(
-                "Alarm message on %s could not be stored and is dropped: %s", topic, exc
-            )
+            logger.warning("Alarm message on %s could not be stored and is dropped: %s", topic, exc)
             return
         except Exception:
             MESSAGES_FAILED.inc()
@@ -171,9 +163,7 @@ class AlertSubscriber:
             return
 
     @staticmethod
-    async def _with_retries(
-        topic: str, operation: Callable[[], Awaitable[None]]
-    ) -> None:
+    async def _with_retries(topic: str, operation: Callable[[], Awaitable[None]]) -> None:
         attempt = 0
         while True:
             attempt += 1

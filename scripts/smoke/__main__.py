@@ -100,9 +100,7 @@ def login_all(
     return tokens
 
 
-def run_checks(
-    base_url: str, config: dict[str, Any], env: dict[str, str], wait_s: float
-) -> Report:
+def run_checks(base_url: str, config: dict[str, Any], env: dict[str, str], wait_s: float) -> Report:
     report = Report()
     setpoints = config["nominal_setpoints"]
 
@@ -190,9 +188,7 @@ def run_checks(
 
     admin = tokens.get("admin")
     if admin:
-        audit = call(
-            base_url, "GET", "/api/v1/audit?endpoint=/auth/login&limit=20", token=admin
-        )
+        audit = call(base_url, "GET", "/api/v1/audit?endpoint=/auth/login&limit=20", token=admin)
         entries = dig(audit.body, "items")
         count = len(entries) if isinstance(entries, list) else 0
         report.record(
@@ -232,9 +228,7 @@ def main(argv: list[str]) -> int:
     config = load_config(SCRIPT_DIR, "smoke.json")
     base_url = str(args.base_url or config["base_url"]).rstrip("/")
     wait_s = float(
-        args.history_wait_s
-        if args.history_wait_s is not None
-        else config["history_wait_s"]
+        args.history_wait_s if args.history_wait_s is not None else config["history_wait_s"]
     )
 
     try:
@@ -260,9 +254,7 @@ def main(argv: list[str]) -> int:
         report.rows.append(("audit log append-only on PostgreSQL", "skipped"))
     else:
         for outcome in check_append_only(config, root):
-            report.record(
-                f"audit log append-only: {outcome.name}", outcome.passed, outcome.detail
-            )
+            report.record(f"audit log append-only: {outcome.name}", outcome.passed, outcome.detail)
 
     summary("smoke", report.rows)
     return 1 if report.failed else 0

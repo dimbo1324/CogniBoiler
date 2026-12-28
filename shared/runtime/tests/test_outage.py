@@ -52,9 +52,7 @@ class TestOutageLog:
         assert levels(caplog) == []
         assert outage.down is False
 
-    def test_a_second_outage_warns_again(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    def test_a_second_outage_warns_again(self, caplog: pytest.LogCaptureFixture) -> None:
         outage = OutageLog(logging.getLogger(LOGGER), "telemetry")
         with caplog.at_level(logging.WARNING, logger=LOGGER):
             outage.failed(OSError("one"))

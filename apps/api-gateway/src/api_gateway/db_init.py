@@ -48,9 +48,7 @@ async def seed_roles_and_demo_users() -> None:
     async with session_factory()() as session:
         role_names = [name for name, _ in ROLE_DESCRIPTIONS]
         role_rows = (
-            (await session.execute(select(Role).where(Role.name.in_(role_names))))
-            .scalars()
-            .all()
+            (await session.execute(select(Role).where(Role.name.in_(role_names)))).scalars().all()
         )
         existing_roles = {role.name: role for role in role_rows}
         for name, description in ROLE_DESCRIPTIONS:
@@ -62,13 +60,9 @@ async def seed_roles_and_demo_users() -> None:
 
         for username, password in demo_users():
             if not password:
-                logger.warning(
-                    "Demo user %r not seeded: its password is empty", username
-                )
+                logger.warning("Demo user %r not seeded: its password is empty", username)
                 continue
-            await _ensure_default_user(
-                session, existing_roles[username], username, password
-            )
+            await _ensure_default_user(session, existing_roles[username], username, password)
         await session.commit()
 
 
@@ -100,7 +94,5 @@ async def _ensure_default_user(
         )
         if any_role is not None:
             return
-        logger.warning(
-            "Demo user %r had no role; gave it the %r role", username, role.name
-        )
+        logger.warning("Demo user %r had no role; gave it the %r role", username, role.name)
     session.add(UserRole(user_id=user.id, role_id=role.id, granted_at_ms=now_ms()))

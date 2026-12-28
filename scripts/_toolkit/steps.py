@@ -64,9 +64,7 @@ def run_steps(
 
     Returns a process exit code: 0 if every required step passed.
     """
-    rows: list[tuple[str, str]] = [
-        (label, f"skipped ({reason})") for label, reason in skipped
-    ]
+    rows: list[tuple[str, str]] = [(label, f"skipped ({reason})") for label, reason in skipped]
     for label, reason in skipped:
         warn(f"{label} — skipped: {reason}")
     failed = False

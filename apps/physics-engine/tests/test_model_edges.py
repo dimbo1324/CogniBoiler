@@ -58,9 +58,7 @@ class TestCombustion:
         assert model.calculate(0.5, excess_air_ratio=9.0).excess_air_ratio == 2.0
 
     @pytest.mark.parametrize(("factor", "applied"), [(1.5, 1.0), (-0.2, 0.0)])
-    def test_the_fouling_factor_is_a_fraction(
-        self, factor: float, applied: float
-    ) -> None:
+    def test_the_fouling_factor_is_a_fraction(self, factor: float, applied: float) -> None:
         model = CombustionModel()
         clean = model.calculate(fuel_valve=0.5)
         fouled = model.calculate(fuel_valve=0.5, efficiency_factor=factor)
@@ -92,13 +90,9 @@ class TestPropertyTables:
     def test_the_tables_agree_with_iapws(self, temp_k: float) -> None:
         liquid = IAPWS97(T=temp_k, x=0.0)
         vapour = IAPWS97(T=temp_k, x=1.0)
-        assert properties.saturation_pressure(temp_k) == pytest.approx(
-            liquid.P * 1.0e6, rel=1e-3
-        )
+        assert properties.saturation_pressure(temp_k) == pytest.approx(liquid.P * 1.0e6, rel=1e-3)
         assert properties.liquid_density(temp_k) == pytest.approx(liquid.rho, rel=1e-3)
-        assert properties.liquid_enthalpy(temp_k) == pytest.approx(
-            liquid.h * 1000.0, rel=1e-3
-        )
+        assert properties.liquid_enthalpy(temp_k) == pytest.approx(liquid.h * 1000.0, rel=1e-3)
         assert properties.vapor_enthalpy_at_pressure(liquid.P * 1.0e6) == pytest.approx(
             vapour.h * 1000.0, rel=1e-3
         )
@@ -134,9 +128,7 @@ class TestSteamIsobars:
         assert steam.enthalpy_of_vapor(temp_k) == pytest.approx(enthalpy, rel=1.5e-3)
 
     @pytest.mark.parametrize("exhaust_pa", [3_100.0, 7_000.0, 24_000.0])
-    def test_an_expansion_into_the_condenser_agrees_with_iapws(
-        self, exhaust_pa: float
-    ) -> None:
+    def test_an_expansion_into_the_condenser_agrees_with_iapws(self, exhaust_pa: float) -> None:
         exhaust = properties.isobar(exhaust_pa)
         inlet = steam_tables.steam_enthalpy(805.0, 114.0e5)
         for entropy in (6_300.0, 6_700.0, 7_300.0):
@@ -150,9 +142,9 @@ class TestSteamIsobars:
     def test_temperature_and_enthalpy_convert_both_ways_exactly(self) -> None:
         steam = properties.isobar(133.3e5)
         for temp_k in (640.0, 700.0, 811.0, 1_100.0):
-            assert steam.temperature_at(
-                steam.enthalpy_of_vapor(temp_k)
-            ) == pytest.approx(temp_k, rel=1.0e-12)
+            assert steam.temperature_at(steam.enthalpy_of_vapor(temp_k)) == pytest.approx(
+                temp_k, rel=1.0e-12
+            )
 
     def test_steam_below_saturation_is_taken_as_dry_saturated(self) -> None:
         steam = properties.isobar(140.0e5)
@@ -172,9 +164,7 @@ class TestSteamIsobars:
 
 
 class TestOperatingPoint:
-    @pytest.mark.parametrize(
-        "fraction", [MIN_LOAD_FRACTION - 0.01, MAX_LOAD_FRACTION + 0.01]
-    )
+    @pytest.mark.parametrize("fraction", [MIN_LOAD_FRACTION - 0.01, MAX_LOAD_FRACTION + 0.01])
     def test_a_load_outside_the_range_is_refused(self, fraction: float) -> None:
         with pytest.raises(OperatingPointError, match="outside"):
             solve_operating_point(fraction * RATED_POWER)
@@ -203,9 +193,7 @@ class TestStartClassification:
         )
         health = plant._update_health(1.0, plant._state, balance, online)
         assert health.turbine_starts == before.turbine_starts + 1
-        assert health.turbine_damage - before.turbine_damage == pytest.approx(
-            damage, rel=0.05
-        )
+        assert health.turbine_damage - before.turbine_damage == pytest.approx(damage, rel=0.05)
         again = plant._update_health(1.0, plant._state, balance, online)
         assert again.turbine_starts == health.turbine_starts
 

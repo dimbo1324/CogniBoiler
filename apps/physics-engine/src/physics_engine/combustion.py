@@ -29,6 +29,10 @@ from physics_engine.constants import (
 # Specific heat of combustion air [J/(kg·K)]
 CP_AIR: float = 1010.0
 
+# Up to 5 % excess air every molecule of gas finds its oxygen and nothing is spent on
+# heating air that burns nothing.
+CLEAN_BURN_AIR_RATIO: float = 1.05
+
 
 @dataclass
 class CombustionState:
@@ -98,19 +102,17 @@ class CombustionModel:
             # Fuel-rich: incomplete combustion, CO formation
             # Efficiency drops rapidly below stoichiometric
             eta = COMBUSTION_EFFICIENCY * (0.5 + 0.5 * excess_air_ratio)
-        elif excess_air_ratio <= 1.05:
+        elif excess_air_ratio <= CLEAN_BURN_AIR_RATIO:
             # Optimal zone: near-perfect combustion
             eta = COMBUSTION_EFFICIENCY
         else:
             # Excess air: more complete combustion but heat lost to extra flue gas
             # Each 10% excess air reduces efficiency ~0.5%
-            excess = excess_air_ratio - 1.05
+            excess = excess_air_ratio - CLEAN_BURN_AIR_RATIO
             eta = COMBUSTION_EFFICIENCY - 0.05 * excess
         return max(0.0, min(1.0, eta))
 
-    def _adiabatic_flame_temp(
-        self, heat_released: float, flue_gas_flow: float
-    ) -> float:
+    def _adiabatic_flame_temp(self, heat_released: float, flue_gas_flow: float) -> float:
         """
         Estimate adiabatic flame temperature [K].
 
@@ -142,11 +144,7 @@ class CombustionModel:
             CombustionState with all calculated quantities.
         """
         fuel_valve = max(0.0, min(1.0, fuel_valve))
-        lam = (
-            excess_air_ratio
-            if excess_air_ratio is not None
-            else self.nominal_excess_air
-        )
+        lam = excess_air_ratio if excess_air_ratio is not None else self.nominal_excess_air
         lam = max(0.5, min(lam, 2.0))  # physical limits
 
         # ── Fuel and air flows ────────────────────────────────────────────────

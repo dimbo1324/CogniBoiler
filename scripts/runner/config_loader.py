@@ -75,10 +75,7 @@ class ConfigLoader:
         raw = self._read_json("cadences.json")
         if not isinstance(raw, dict):
             raise ConfigValidationError("cadences.json must be a JSON object")
-        return {
-            key: self._text(value, f"cadences.json[{key!r}]")
-            for key, value in raw.items()
-        }
+        return {key: self._text(value, f"cadences.json[{key!r}]") for key, value in raw.items()}
 
     def _load_meta(self) -> dict[str, str]:
         raw = self._read_json("meta.json")
@@ -114,8 +111,7 @@ class ConfigLoader:
             category = entry["category"]
             if category not in category_keys:
                 raise ConfigValidationError(
-                    f"{where}: unknown category {category!r} "
-                    f"(known: {sorted(category_keys)})"
+                    f"{where}: unknown category {category!r} (known: {sorted(category_keys)})"
                 )
 
             module = entry["module"]
@@ -179,15 +175,11 @@ class ConfigLoader:
             raise ConfigValidationError(f"{where}: expected a non-empty string")
         return raw
 
-    def _string_list(
-        self, entry: dict[str, Any], key: str, where: str
-    ) -> tuple[str, ...]:
+    def _string_list(self, entry: dict[str, Any], key: str, where: str) -> tuple[str, ...]:
         """An optional list of non-empty strings. A bare string is refused rather
         than split into characters."""
         raw = entry.get(key, [])
-        if not isinstance(raw, list) or not all(
-            isinstance(item, str) and item for item in raw
-        ):
+        if not isinstance(raw, list) or not all(isinstance(item, str) and item for item in raw):
             raise ConfigValidationError(
                 f"{where}.{key}: expected a list of non-empty strings, got {raw!r}"
             )
@@ -199,22 +191,17 @@ class ConfigLoader:
         has_inline = "cadence" in entry
         has_ref = "cadence_ref" in entry
         if has_inline and has_ref:
-            raise ConfigValidationError(
-                f"{where}: has both 'cadence' and 'cadence_ref' — pick one"
-            )
+            raise ConfigValidationError(f"{where}: has both 'cadence' and 'cadence_ref' — pick one")
         if has_ref:
             ref = entry["cadence_ref"]
             if ref not in cadences:
                 raise ConfigValidationError(
-                    f"{where}: cadence_ref {ref!r} not in cadences.json "
-                    f"(known: {sorted(cadences)})"
+                    f"{where}: cadence_ref {ref!r} not in cadences.json (known: {sorted(cadences)})"
                 )
             return cadences[ref]
         if has_inline:
             return self._text(entry["cadence"], f"{where}.cadence")
-        raise ConfigValidationError(
-            f"{where}: must set either 'cadence' or 'cadence_ref'"
-        )
+        raise ConfigValidationError(f"{where}: must set either 'cadence' or 'cadence_ref'")
 
     def _require_scripts_module(self, module: Any, where: str) -> None:
         """A script is launched with ``python -m <module>``. Anything importable would
@@ -233,6 +220,5 @@ class ConfigLoader:
             )
         if not (package_dir / "__main__.py").is_file():
             raise ConfigValidationError(
-                f"{where}: {module!r} has no __main__.py, so `python -m {module}` "
-                "would not run"
+                f"{where}: {module!r} has no __main__.py, so `python -m {module}` would not run"
             )

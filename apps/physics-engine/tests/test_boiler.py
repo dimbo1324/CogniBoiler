@@ -80,9 +80,7 @@ class TestPhysics:
             feedwater_valve_command=1.0,
             steam_valve_command=0.0,  # closed — no steam leaving
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 120), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 120), dt=1.0)
 
         assert result.y.shape[1] > 10, "Solver produced too few points"
 
@@ -108,9 +106,7 @@ class TestPhysics:
             feedwater_valve_command=0.0,  # no feedwater
             steam_valve_command=0.8,  # steam leaving
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 120), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 120), dt=1.0)
 
         assert result.y.shape[1] > 10, "Solver produced too few points"
 
@@ -135,9 +131,7 @@ class TestPhysics:
             feedwater_valve_command=1.0,  # maximum feedwater
             steam_valve_command=0.0,  # closed
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 120), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 120), dt=1.0)
 
         assert result.y.shape[1] > 10, "Solver produced too few points"
 
@@ -162,9 +156,7 @@ class TestPhysics:
             feedwater_valve_command=0.3,
             steam_valve_command=0.3,
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 300), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 300), dt=1.0)
 
         assert result.y.shape[1] > 10, "Solver produced too few points"
 
@@ -189,9 +181,7 @@ class TestPhysics:
             feedwater_valve_command=0.5,
             steam_valve_command=0.0,
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 60), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 60), dt=1.0)
 
         energy = result.y[0]  # U [J]
         assert energy[-1] > energy[0], (
@@ -224,18 +214,14 @@ class TestEvents:
             feedwater_valve_command=0.3,
             steam_valve_command=0.0,  # no steam release — pressure builds
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 3600), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 3600), dt=1.0)
 
         # status=1 means a terminal event was triggered
         assert result.status == 1, (
             f"Expected terminal event, got status={result.status}: {result.message}"
         )
         termination = offline.check_result(result)
-        assert "PRESSURE HIGH" in termination, (
-            f"Expected PRESSURE HIGH alarm, got: {termination}"
-        )
+        assert "PRESSURE HIGH" in termination, f"Expected PRESSURE HIGH alarm, got: {termination}"
 
     def test_drum_dry_event_fires(
         self,
@@ -250,9 +236,7 @@ class TestEvents:
             feedwater_valve_command=0.0,  # no water input
             steam_valve_command=1.0,  # maximum steam output
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 3600), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 3600), dt=1.0)
 
         assert result.status == 1, (
             f"Expected terminal event, got status={result.status}: {result.message}"
@@ -273,17 +257,13 @@ class TestEvents:
             feedwater_valve_command=1.0,  # maximum feedwater
             steam_valve_command=0.0,  # no steam release
         )
-        result = offline.simulate(
-            model, initial_state, controls, t_span=(0, 3600), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, controls, t_span=(0, 3600), dt=1.0)
 
         assert result.status == 1, (
             f"Expected terminal event, got status={result.status}: {result.message}"
         )
         termination = offline.check_result(result)
-        assert "DRUM OVERFLOW" in termination, (
-            f"Expected DRUM OVERFLOW alarm, got: {termination}"
-        )
+        assert "DRUM OVERFLOW" in termination, f"Expected DRUM OVERFLOW alarm, got: {termination}"
 
 
 # ─── Numerical stability tests ────────────────────────────────────────────────
@@ -303,9 +283,7 @@ class TestNumerics:
         """
         Balanced operating point must complete full 300 s without solver failure.
         """
-        result = offline.simulate(
-            model, initial_state, nominal_controls, t_span=(0, 300), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, nominal_controls, t_span=(0, 300), dt=1.0)
 
         assert result.status != -1, f"Solver failed: {result.message}"
         assert result.y.shape[0] == 7, "Result must have 7 state variables"
@@ -320,14 +298,10 @@ class TestNumerics:
         """
         ODE result must have shape (7, N) matching the 7D state vector.
         """
-        result = offline.simulate(
-            model, initial_state, nominal_controls, t_span=(0, 60), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, nominal_controls, t_span=(0, 60), dt=1.0)
 
         assert result.y.ndim == 2, "result.y must be 2D array"
-        assert result.y.shape[0] == 7, (
-            f"Expected 7 state variables, got {result.y.shape[0]}"
-        )
+        assert result.y.shape[0] == 7, f"Expected 7 state variables, got {result.y.shape[0]}"
 
     def test_state_values_are_physically_plausible(
         self,
@@ -346,9 +320,7 @@ class TestNumerics:
             T_gas > 273 K       — flue gas above freezing
             T_w   > 273 K       — water above freezing
         """
-        result = offline.simulate(
-            model, initial_state, nominal_controls, t_span=(0, 300), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, nominal_controls, t_span=(0, 300), dt=1.0)
 
         u = result.y[0]  # J
         p = result.y[1]  # Pa
@@ -373,9 +345,7 @@ class TestNumerics:
         """
         get_state_at() must return a valid BoilerState at any time index.
         """
-        result = offline.simulate(
-            model, initial_state, nominal_controls, t_span=(0, 60), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, nominal_controls, t_span=(0, 60), dt=1.0)
 
         state_mid = offline.state_at(result, index=result.y.shape[1] // 2)
 
@@ -393,9 +363,7 @@ class TestNumerics:
         """
         check_result() must always return a non-empty string.
         """
-        result = offline.simulate(
-            model, initial_state, nominal_controls, t_span=(0, 60), dt=1.0
-        )
+        result = offline.simulate(model, initial_state, nominal_controls, t_span=(0, 60), dt=1.0)
 
         message = offline.check_result(result)
         assert isinstance(message, str)
@@ -463,10 +431,7 @@ class TestRk4Step:
             main_steam_temp=params.ambient_temp,
         )
         assert model._bounded(replace(bounded, water_level=-1.0)).water_level == 0.0
-        assert (
-            model._bounded(replace(bounded, water_temp=0.0)).water_temp
-            == WATER_TEMP_MIN
-        )
+        assert model._bounded(replace(bounded, water_temp=0.0)).water_temp == WATER_TEMP_MIN
 
     def test_a_non_finite_state_raises_instead_of_being_clamped(
         self,

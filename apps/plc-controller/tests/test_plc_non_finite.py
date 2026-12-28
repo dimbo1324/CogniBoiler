@@ -79,9 +79,7 @@ class TestInterlock:
         assert math.isfinite(trigger.value)
 
     @pytest.mark.parametrize("value", NON_FINITE)
-    def test_a_non_finite_steam_temperature_trips_whatever_the_arming(
-        self, value: float
-    ) -> None:
+    def test_a_non_finite_steam_temperature_trips_whatever_the_arming(self, value: float) -> None:
         interlock = SafetyInterlock()
         interlock.check(
             **NOMINAL_READINGS,
@@ -135,9 +133,7 @@ class TestRateAndArming:
 
 class TestControllers:
     def pid(self) -> PIDController:
-        return PIDController(
-            PIDParameters(kp=1.0, ki=0.5, kd=0.0, output_min=0.0, output_max=10.0)
-        )
+        return PIDController(PIDParameters(kp=1.0, ki=0.5, kd=0.0, output_min=0.0, output_max=10.0))
 
     @pytest.mark.parametrize(
         ("setpoint", "measurement", "dt"),

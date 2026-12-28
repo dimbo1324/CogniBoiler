@@ -78,4 +78,4 @@ def test_the_scan_catches_a_command_path(source: str, named: str) -> None:
 
 
 def test_the_scan_sees_the_reads_the_server_makes() -> None:
-    assert EXPECTED_READS <= names_used()
+    assert names_used() >= EXPECTED_READS

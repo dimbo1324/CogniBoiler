@@ -119,9 +119,7 @@ def self_signed_certificate(
     )
 
 
-def check_certificate(
-    certificate: ServerCertificate, now: dt.datetime | None = None
-) -> None:
+def check_certificate(certificate: ServerCertificate, now: dt.datetime | None = None) -> None:
     """
     Refuse a pair that cannot work, before any client finds out one handshake at a
     time: a key that is not the certificate's, or a certificate already expired. Warn
@@ -129,9 +127,7 @@ def check_certificate(
     """
     try:
         parsed = x509.load_pem_x509_certificate(certificate.certificate_pem)
-        key = serialization.load_pem_private_key(
-            certificate.private_key_pem, password=None
-        )
+        key = serialization.load_pem_private_key(certificate.private_key_pem, password=None)
     except (ValueError, TypeError) as exc:
         raise ValueError(
             f"{CERT_ENV} or {KEY_ENV} is not a PEM certificate and unencrypted key: "
@@ -145,9 +141,7 @@ def check_certificate(
     moment = now or dt.datetime.now(dt.UTC)
     expires = parsed.not_valid_after_utc
     if expires <= moment:
-        raise ValueError(
-            f"the certificate in {CERT_ENV} expired at {expires:%Y-%m-%dT%H:%M:%SZ}"
-        )
+        raise ValueError(f"the certificate in {CERT_ENV} expired at {expires:%Y-%m-%dT%H:%M:%SZ}")
     if expires - moment <= EXPIRY_WARNING:
         logger.warning(
             "The OPC UA server certificate expires at %s UTC; renew it with dev-secrets",

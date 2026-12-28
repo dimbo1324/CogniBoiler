@@ -59,9 +59,7 @@ def opener(
     return open_client, made
 
 
-async def run_until(
-    session: MqttSession[FakeClient], work: Work, done: asyncio.Event
-) -> None:
+async def run_until(session: MqttSession[FakeClient], work: Work, done: asyncio.Event) -> None:
     """Run a session until `done`, then cancel it — the only way one ever ends."""
     task = asyncio.create_task(session.run(work))
     try:
@@ -482,9 +480,7 @@ class TestAFailureThatIsABug:
         session: MqttSession[FakeClient] = MqttSession(
             open_client, name="gateway", reconnect_delay_s=0.0
         )
-        work = failing_work(
-            TypeError("one"), KeyError("two"), TypeError("three"), KeyError("four")
-        )
+        work = failing_work(TypeError("one"), KeyError("two"), TypeError("three"), KeyError("four"))
         with caplog.at_level(logging.DEBUG, logger="cogniboiler_runtime.mqtt"):
             with pytest.raises(asyncio.CancelledError):
                 await session.run(work)

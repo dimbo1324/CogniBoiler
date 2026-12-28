@@ -50,9 +50,7 @@ class PhysicsClient:
     def _connected_stub(self) -> pb2_grpc.PhysicsServiceStub:
         """The stub, creating the gRPC channel lazily."""
         if self._channel is None or self._stub is None:
-            self._channel = observed_channel(
-                self.config.target, options=KEEPALIVE_OPTIONS
-            )
+            self._channel = observed_channel(self.config.target, options=KEEPALIVE_OPTIONS)
             self._stub = pb2_grpc.PhysicsServiceStub(self._channel)
         return self._stub
 
@@ -66,15 +64,11 @@ class PhysicsClient:
 
     async def health(self) -> pb2.HealthStatus:
         """Fetch PhysicsService health."""
-        return await self._connected_stub().Health(
-            pb2.Empty(), timeout=self.config.timeout_s
-        )
+        return await self._connected_stub().Health(pb2.Empty(), timeout=self.config.timeout_s)
 
     async def stream_system_state(self) -> AsyncGenerator[pb2.SystemStateMsg]:
         """Every plant state the PhysicsService publishes, as it is published."""
-        call = self._connected_stub().StreamSystemState(
-            pb2.StreamRequest(interval_s=0.0)
-        )
+        call = self._connected_stub().StreamSystemState(pb2.StreamRequest(interval_s=0.0))
         try:
             async for state in call:
                 yield state

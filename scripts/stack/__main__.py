@@ -65,9 +65,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="the same as --profile infra: only the broker and the databases",
     )
-    up.add_argument(
-        "--no-build", action="store_true", help="reuse existing service images"
-    )
+    up.add_argument("--no-build", action="store_true", help="reuse existing service images")
 
     actions.add_parser("status", help="list containers and their health")
 
@@ -81,9 +79,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="also delete PostgreSQL, InfluxDB, Grafana and broker data",
     )
-    down.add_argument(
-        "--yes", action="store_true", help="do not ask before deleting volumes"
-    )
+    down.add_argument("--yes", action="store_true", help="do not ask before deleting volumes")
     return parser
 
 
@@ -128,8 +124,7 @@ def main(argv: list[str]) -> int:
 
     if args.action == "up" and not (root / str(config["env_file"])).exists():
         fail(
-            f"{config['env_file']} is missing — run: "
-            "python dev_tools_scripts_runner.py dev-secrets"
+            f"{config['env_file']} is missing — run: python dev_tools_scripts_runner.py dev-secrets"
         )
         return 1
 
@@ -137,9 +132,7 @@ def main(argv: list[str]) -> int:
         prepare_log_dir(root / str(config["log_dir"]))
 
     if args.action == "down" and args.volumes:
-        question = (
-            "Delete the stack's volumes (PostgreSQL, InfluxDB, Grafana, broker data)?"
-        )
+        question = "Delete the stack's volumes (PostgreSQL, InfluxDB, Grafana, broker data)?"
         if not confirm(question, assume_yes=args.yes):
             info("nothing deleted")
             return 1

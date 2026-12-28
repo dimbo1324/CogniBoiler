@@ -140,9 +140,7 @@ def first_that_fits(
         if len(data) <= budget_bytes:
             return attempt, data
         tried.append(f"{attempt.describe()}: {len(data) / BYTES_PER_KIB:.0f} KiB")
-    raise MediaError(
-        f"nothing fits {budget_bytes / BYTES_PER_KIB:.0f} KiB — " + "; ".join(tried)
-    )
+    raise MediaError(f"nothing fits {budget_bytes / BYTES_PER_KIB:.0f} KiB — " + "; ".join(tried))
 
 
 def encode_png(source: Path, attempt: Attempt) -> bytes:
@@ -160,9 +158,7 @@ def encode_png(source: Path, attempt: Attempt) -> bytes:
     return buffer.getvalue()
 
 
-def encode_gif(
-    sources: Sequence[Path], shown_ms: Sequence[int], attempt: Attempt
-) -> bytes:
+def encode_gif(sources: Sequence[Path], shown_ms: Sequence[int], attempt: Attempt) -> bytes:
     """Frames as one looping GIF with a palette shared by every frame.
 
     One palette for the whole animation keeps a colour from flickering between frames,
@@ -172,9 +168,7 @@ def encode_gif(
     from PIL import Image
 
     if len(sources) != len(shown_ms) or not sources:
-        raise MediaError(
-            "a GIF needs as many durations as frames, and one frame at least"
-        )
+        raise MediaError("a GIF needs as many durations as frames, and one frame at least")
     frames = []
     for source in sources:
         with Image.open(source) as opened:
@@ -192,9 +186,7 @@ def encode_gif(
     for position, image in enumerate(sample):
         strip.paste(image, (0, position * image.height))
     palette = strip.quantize(colors=attempt.colors, dither=Image.Dither.NONE)
-    indexed = [
-        image.quantize(palette=palette, dither=Image.Dither.NONE) for image in frames
-    ]
+    indexed = [image.quantize(palette=palette, dither=Image.Dither.NONE) for image in frames]
     buffer = io.BytesIO()
     indexed[0].save(
         buffer,

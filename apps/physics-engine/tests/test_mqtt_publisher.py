@@ -111,9 +111,7 @@ class TestBoilerStateToProto:
         msg = boiler_state_to_proto(boiler_state)
         assert msg.quality == pb.SensorQuality.GOOD
 
-    def test_timestamp_is_the_moment_of_conversion(
-        self, boiler_state: BoilerState
-    ) -> None:
+    def test_timestamp_is_the_moment_of_conversion(self, boiler_state: BoilerState) -> None:
         before = now_ms()
         msg = boiler_state_to_proto(boiler_state)
         assert before <= msg.timestamp_ms <= now_ms()
@@ -151,9 +149,7 @@ class TestTurbineStateToProto:
         msg = turbine_state_to_proto(turbine_state)
         assert msg.exhaust_pressure_pa == pytest.approx(turbine_state.exhaust_pressure)
 
-    def test_timestamp_is_the_moment_of_conversion(
-        self, turbine_state: TurbineState
-    ) -> None:
+    def test_timestamp_is_the_moment_of_conversion(self, turbine_state: TurbineState) -> None:
         before = now_ms()
         msg = turbine_state_to_proto(turbine_state)
         assert before <= msg.timestamp_ms <= now_ms()
@@ -163,9 +159,7 @@ class TestTurbineStateToProto:
         raw = msg.SerializeToString()
         restored = pb.TurbineStateMsg()
         restored.ParseFromString(raw)
-        assert restored.electrical_power_w == pytest.approx(
-            turbine_state.electrical_power
-        )
+        assert restored.electrical_power_w == pytest.approx(turbine_state.electrical_power)
 
 
 # ─── MQTTPublisher tests ──────────────────────────────────────────────────────
@@ -206,9 +200,7 @@ class TestMQTTPublisher:
         await publisher.publish_snapshot(mock_client, snapshot, status)
         raw = mock_client.publish.call_args_list[2].args[1]
         msg = pb.TurbineStateMsg.FromString(raw)
-        assert msg.electrical_power_w == pytest.approx(
-            snapshot.turbine.electrical_power
-        )
+        assert msg.electrical_power_w == pytest.approx(snapshot.turbine.electrical_power)
 
     async def test_publish_heartbeat_payload_is_numeric_string(
         self,

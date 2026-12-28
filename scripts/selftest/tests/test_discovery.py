@@ -42,9 +42,7 @@ class DiscoveryTest(unittest.TestCase):
             (scripts / "other/tests").mkdir(parents=True)
             (scripts / "other/__init__.py").write_text("", encoding="utf-8")
             (scripts / "other/tests/test_hidden.py").write_text("", encoding="utf-8")
-            self.assertEqual(
-                unreachable_test_modules(scripts), ["other/tests/test_hidden.py"]
-            )
+            self.assertEqual(unreachable_test_modules(scripts), ["other/tests/test_hidden.py"])
 
 
 if __name__ == "__main__":

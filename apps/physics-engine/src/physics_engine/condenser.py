@@ -65,6 +65,9 @@ CP_WATER: float = 4_186.0
 # and the 75 °C a vacuum condenser can reach.
 MIN_CONDENSING_APPROACH_K: float = 3.0
 MAX_CONDENSING_TEMP_K: float = 348.15
+# Bisection stops within half a kilowatt of the ~550 MW a full load rejects.
+HEAT_BALANCE_TOLERANCE_W: float = 500.0
+MAX_BISECTIONS: int = 40
 
 # With no steam to condense the cooling water still leaves slightly warmer than it came.
 IDLE_COOLING_WATER_RISE_K: float = 1.0
@@ -197,9 +200,7 @@ class CondenserModel:
         """
         steam_flow = max(0.0, steam_flow)
         t_cw_in = (
-            cooling_water_temp
-            if cooling_water_temp is not None
-            else self.cooling_water_temp_in
+            cooling_water_temp if cooling_water_temp is not None else self.cooling_water_temp_in
         )
 
         # Idle condenser — return design minimum conditions
@@ -215,9 +216,8 @@ class CondenserModel:
             )
 
         # ── NTU-effectiveness (condensing approximation) ──────────────────────
-        # For a condensing fluid: C_steam → ∞, so:
-        #   effectiveness = 1 − exp(−NTU)
-        #   NTU = UA / C_cw
+        # The capacity rate of a condensing fluid is unbounded, which leaves the
+        # effectiveness 1 - exp(-NTU) with NTU = UA over the cooling water's capacity rate.
         c_cw = self.cooling_water_flow * CP_WATER  # W/K
         ntu = self.ua / c_cw
         effectiveness = 1.0 - math.exp(-ntu)
@@ -278,7 +278,7 @@ class CondenserModel:
         t_lo = t_cw_in + MIN_CONDENSING_APPROACH_K
         t_hi = MAX_CONDENSING_TEMP_K
 
-        for _ in range(40):
+        for _ in range(MAX_BISECTIONS):
             t_mid = (t_lo + t_hi) / 2.0
 
             # Steam-side heat: condensation from h_in to saturated liquid at T_mid
@@ -288,7 +288,7 @@ class CondenserModel:
             # Cooling water side
             q_cw = c_cw * effectiveness * (t_mid - t_cw_in)
 
-            if abs(q_steam - q_cw) < 500.0:  # W — 0.5 kW convergence
+            if abs(q_steam - q_cw) < HEAT_BALANCE_TOLERANCE_W:
                 break
             if q_steam > q_cw:
                 t_lo = t_mid  # higher T needed to reject more heat to CW

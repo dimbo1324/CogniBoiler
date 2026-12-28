@@ -7,7 +7,7 @@ import asyncio
 import json
 import logging
 import threading
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -68,12 +68,8 @@ class FakeInflux:
     def find_bucket_by_name(self, name: str) -> Bucket | None:
         return FakeInflux.buckets.get(name)
 
-    def create_bucket(
-        self, *, bucket_name: str, org_id: str, retention_rules: list[Any]
-    ) -> None:
-        FakeInflux.buckets[bucket_name] = Bucket(
-            name=bucket_name, retention_rules=retention_rules
-        )
+    def create_bucket(self, *, bucket_name: str, org_id: str, retention_rules: list[Any]) -> None:
+        FakeInflux.buckets[bucket_name] = Bucket(name=bucket_name, retention_rules=retention_rules)
 
     def update_bucket(self, bucket: Bucket) -> None:
         FakeInflux.updated.append(bucket.name)
@@ -143,20 +139,15 @@ class TestStoragePolicy:
     def test_an_interpolation_in_a_bucket_name_stays_text(self) -> None:
         # ${...} inside a Flux string literal is evaluated as an expression.
         flux = downsample_flux(
-            StoragePolicy(
-                org="cogniboiler", raw_bucket="a${r}", aggregate_bucket="sensors_1m"
-            )
+            StoragePolicy(org="cogniboiler", raw_bucket="a${r}", aggregate_bucket="sensors_1m")
         )
         assert 'from(bucket: "a\\${r}")' in flux
         assert '"a${' not in flux
 
-    def test_missing_buckets_and_task_are_created(
-        self, influx: type[FakeInflux]
-    ) -> None:
+    def test_missing_buckets_and_task_are_created(self, influx: type[FakeInflux]) -> None:
         apply_policy("http://influx:8086", "token", POLICY)
         assert {
-            name: bucket.retention_rules[0].every_seconds
-            for name, bucket in influx.buckets.items()
+            name: bucket.retention_rules[0].every_seconds for name, bucket in influx.buckets.items()
         } == {"sensors": 7 * DAY_S, "sensors_1m": 90 * DAY_S}
         (task,) = influx.created_tasks
         assert task.flux == downsample_flux(POLICY)
@@ -173,16 +164,12 @@ class TestStoragePolicy:
         assert influx.buckets["sensors"].retention_rules[0].every_seconds == 7 * DAY_S
 
     def test_an_identical_active_task_is_kept(self, influx: type[FakeInflux]) -> None:
-        influx.tasks = [
-            SimpleNamespace(id="t1", flux=downsample_flux(POLICY), status="active")
-        ]
+        influx.tasks = [SimpleNamespace(id="t1", flux=downsample_flux(POLICY), status="active")]
         apply_policy("http://influx:8086", "token", POLICY)
         assert influx.created_tasks == []
         assert influx.deleted_tasks == []
 
-    def test_an_outdated_or_inactive_task_is_replaced(
-        self, influx: type[FakeInflux]
-    ) -> None:
+    def test_an_outdated_or_inactive_task_is_replaced(self, influx: type[FakeInflux]) -> None:
         influx.tasks = [
             SimpleNamespace(id="old", flux="option task = {}", status="active"),
             SimpleNamespace(id="off", flux=downsample_flux(POLICY), status="inactive"),
@@ -242,7 +229,7 @@ class RecordingWriter:
         return [p.to_line_protocol() for batch in self.batches for p in batch]
 
 
-def plant(scenario: str, run_id: int, faults: list[str] = []) -> bytes:  # noqa: B006
+def plant(scenario: str, run_id: int, faults: Sequence[str] = ()) -> bytes:
     return pb.PlantStatusMsg(
         simulation=pb.SimulationStatusMsg(scenario=scenario, run_id=run_id),
         active_faults=[pb.FaultMsg(fault_id=f, label=f) for f in faults],
@@ -321,9 +308,7 @@ class TestSubscriber:
         store = RecordingWriter()
         sub = HistorianSubscriber(store)  # type: ignore[arg-type]
         huge = (
-            b'{"kind": "trip", "timestamp_ms": 1741000000000, "pad": "'
-            + b"x" * (64 * 1024)
-            + b'"}'
+            b'{"kind": "trip", "timestamp_ms": 1741000000000, "pad": "' + b"x" * (64 * 1024) + b'"}'
         )
         await sub._handle_message("plc/events", huge)
         assert sub.stats["skipped"] == 1
@@ -503,9 +488,7 @@ class TestSubscriberSession:
         ]
         options = broker.connections[0]
         assert (options["clean_session"], options["identifier"]) == (False, "historian")
-        assert (
-            options["max_queued_incoming_messages"] == subscriber.INCOMING_QUEUE_LIMIT
-        )
+        assert options["max_queued_incoming_messages"] == subscriber.INCOMING_QUEUE_LIMIT
         assert (options["username"], options["password"]) == ("historian", "pw")
         assert len(store.lines) == 1
         assert sub.stats["skipped"] == 1
@@ -516,9 +499,7 @@ class TestSubscriberSession:
         # What the container healthcheck reads before the first session opens.
         assert HistorianSubscriber(RecordingWriter()).connected is False  # type: ignore[arg-type]
 
-    async def test_without_a_client_id_the_session_is_clean(
-        self, broker: type[FakeBroker]
-    ) -> None:
+    async def test_without_a_client_id_the_session_is_clean(self, broker: type[FakeBroker]) -> None:
         sub = HistorianSubscriber(RecordingWriter())  # type: ignore[arg-type]
         task = asyncio.create_task(sub.run())
         try:
@@ -550,9 +531,7 @@ class TestStats:
 
 
 class TestEntryPoint:
-    def test_it_runs_under_the_shared_service_runner(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_it_runs_under_the_shared_service_runner(self, monkeypatch: pytest.MonkeyPatch) -> None:
         ran: list[str] = []
 
         async def main(args: argparse.Namespace, token: str) -> None:
@@ -615,9 +594,7 @@ class TestEntryPoint:
         monkeypatch.setattr(service, "start_metrics_server", lambda port, host: None)
         monkeypatch.setattr(service, "STATS_INTERVAL_S", 0.01)
         monkeypatch.setenv("MQTT_PASSWORD", "broker-pass")
-        monkeypatch.setattr(
-            "sys.argv", ["historian", "--liveness-file", str(tmp_path / "alive")]
-        )
+        monkeypatch.setattr("sys.argv", ["historian", "--liveness-file", str(tmp_path / "alive")])
         args = entry.parse_args()
         with caplog.at_level(logging.WARNING, logger="historian"):
             task = asyncio.create_task(service.main(args, ""))
@@ -642,9 +619,7 @@ class TestEntryPoint:
     ) -> None:
         # Up to batch_size - 1 points (about 2 s of data) were lost on every stop.
         broker.hold = True
-        broker.deliveries = [
-            SimpleNamespace(topic="status/physics-engine", payload=b"online")
-        ]
+        broker.deliveries = [SimpleNamespace(topic="status/physics-engine", payload=b"online")]
         store = RecordingWriter()
         made: list[HistorianSubscriber] = []
 

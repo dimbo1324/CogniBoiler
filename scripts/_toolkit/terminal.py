@@ -25,6 +25,7 @@ the process and would leave the user's terminal changed after a script they ran 
 from __future__ import annotations
 
 import codecs
+import functools
 import sys
 from typing import IO, Any
 
@@ -53,8 +54,6 @@ _SUBSTITUTIONS = {
 #: interpreter and idempotent, so a second call is harmless.
 ERROR_HANDLER = "cogniboiler.degrade"
 
-_registered = False
-
 
 def _degrade(error: UnicodeError) -> tuple[str, int]:
     """Replace characters the target encoding cannot represent.
@@ -72,12 +71,10 @@ def _degrade(error: UnicodeError) -> tuple[str, int]:
     return replacement, error.end
 
 
+@functools.cache
 def _register() -> None:
-    global _registered
-    if _registered:
-        return
+    """Teach the codecs the error handler, once per process."""
     codecs.register_error(ERROR_HANDLER, _degrade)
-    _registered = True
 
 
 def _harden(stream: IO[Any] | None) -> None:

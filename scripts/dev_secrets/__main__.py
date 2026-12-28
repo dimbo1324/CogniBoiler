@@ -164,9 +164,7 @@ def main(argv: list[str]) -> int:
     try:
         template = parse(template_path.read_text(encoding="utf-8"))
         existing = (
-            values(parse(target_path.read_text(encoding="utf-8")))
-            if target_path.exists()
-            else {}
+            values(parse(target_path.read_text(encoding="utf-8"))) if target_path.exists() else {}
         )
         for group in config["set_together"]:
             present = [key for key in group if existing.get(key)]

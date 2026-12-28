@@ -23,7 +23,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from physics_engine.combustion import CLEAN_BURN_AIR_RATIO
 from physics_engine.constants import FUEL_CO2_YIELD, FUEL_HEATING_VALUE
+
+# Thermal NOx peaks between stoichiometric air and this ratio: beyond it the extra air cools
+# the flame faster than it feeds the reaction.
+NOX_PEAK_AIR_RATIO: float = 1.15
 
 # ─── Physical constants ───────────────────────────────────────────────────────
 
@@ -169,19 +174,19 @@ class EmissionsCalculator:
         #   Excess air (λ > 1.15): lower flame T due to dilution → less NOx
         if lam < 1.0:
             nox_lambda_factor = lam  # linear drop
-        elif lam <= 1.15:
+        elif lam <= NOX_PEAK_AIR_RATIO:
             nox_lambda_factor = 1.0  # optimal zone
         else:
-            nox_lambda_factor = max(0.4, 1.0 - 0.4 * (lam - 1.15))  # dilution
+            nox_lambda_factor = max(0.4, 1.0 - 0.4 * (lam - NOX_PEAK_AIR_RATIO))  # dilution
 
         nox_rate = fuel_flow * ei_nox_base * nox_lambda_factor
 
         # ── CO: incomplete combustion ──────────────────────────────────────────
-        if lam >= 1.05:
+        if lam >= CLEAN_BURN_AIR_RATIO:
             co_ei = CO_BASE_EI
         elif lam >= 1.0:
             # Rises sharply between λ=1.00 and λ=1.05
-            alpha = (1.05 - lam) / 0.05
+            alpha = (CLEAN_BURN_AIR_RATIO - lam) / (CLEAN_BURN_AIR_RATIO - 1.0)
             co_ei = CO_BASE_EI + alpha * CO_RICH_PENALTY
         else:
             # Fuel-rich: large CO spike (incomplete combustion)

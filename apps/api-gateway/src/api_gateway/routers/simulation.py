@@ -96,14 +96,13 @@ async def _record_runs(
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()
-        logger.error(
+        logger.exception(
             "scenario_runs NOT stored: %s by %s run_id=%d scenario=%s faults=%s",
             kind,
             user.username,
             status.run_id,
             status.scenario,
             [row.fault_label for row in rows],
-            exc_info=True,
         )
 
 
@@ -205,8 +204,7 @@ async def inject_fault(
     """Inject a labelled fault; the physics engine validates target and severity."""
     set_audit_detail(
         request,
-        f"kind={body.kind} target={body.target} severity={body.severity:g} "
-        f"ramp_s={body.ramp_s:g}",
+        f"kind={body.kind} target={body.target} severity={body.severity:g} ramp_s={body.ramp_s:g}",
     )
     async with upstream_call(request, PHYSICS_SERVICE):
         ack = await physics.inject_fault(
@@ -234,9 +232,7 @@ async def clear_fault(
     physics: PhysicsClient,
     fault_id: str = Path(..., min_length=1, max_length=64),
 ) -> FaultAckResponse:
-    return await _clear(
-        request, db, user, physics, pb2.FaultClearRequest(fault_id=fault_id)
-    )
+    return await _clear(request, db, user, physics, pb2.FaultClearRequest(fault_id=fault_id))
 
 
 @router.delete("/simulation/faults", response_model=FaultAckResponse)
@@ -300,10 +296,7 @@ async def list_scenario_runs(
         .all()
     )
     return ScenarioRunPageResponse(
-        items=[
-            ScenarioRunResponse.model_validate(row, from_attributes=True)
-            for row in rows
-        ],
+        items=[ScenarioRunResponse.model_validate(row, from_attributes=True) for row in rows],
         total=int(total or 0),
         limit=limit,
         offset=offset,

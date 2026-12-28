@@ -134,48 +134,36 @@ class TestParameterLimits:
 
 class TestRateOfChangeLimiter:
     def test_first_call_always_normal(self) -> None:
-        limiter = RateOfChangeLimiter(
-            "pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP
-        )
+        limiter = RateOfChangeLimiter("pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP)
         assert limiter.check(140.0e5, dt=1.0) == SafetyLevel.NORMAL
 
     def test_slow_change_returns_normal(self) -> None:
-        limiter = RateOfChangeLimiter(
-            "pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP
-        )
+        limiter = RateOfChangeLimiter("pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP)
         limiter.check(140.0e5, dt=1.0)  # seed
         # 1 bar/s change — well below warn_rate (5 bar/s)
         assert limiter.check(141.0e5, dt=1.0) == SafetyLevel.NORMAL
 
     def test_fast_change_returns_warning(self) -> None:
-        limiter = RateOfChangeLimiter(
-            "pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP
-        )
+        limiter = RateOfChangeLimiter("pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP)
         limiter.check(140.0e5, dt=1.0)  # seed
         # 7 bar/s — above warn (5) but below trip (10)
         assert limiter.check(147.0e5, dt=1.0) == SafetyLevel.WARNING
 
     def test_very_fast_change_returns_trip(self) -> None:
-        limiter = RateOfChangeLimiter(
-            "pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP
-        )
+        limiter = RateOfChangeLimiter("pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP)
         limiter.check(140.0e5, dt=1.0)  # seed
         # 15 bar/s — above trip (10)
         assert limiter.check(155.0e5, dt=1.0) == SafetyLevel.TRIP
 
     def test_reset_clears_history(self) -> None:
-        limiter = RateOfChangeLimiter(
-            "pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP
-        )
+        limiter = RateOfChangeLimiter("pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP)
         limiter.check(140.0e5, dt=1.0)  # seed
         limiter.reset()
         # After reset, first call is always NORMAL regardless of value
         assert limiter.check(200.0e5, dt=1.0) == SafetyLevel.NORMAL
 
     def test_zero_dt_returns_normal(self) -> None:
-        limiter = RateOfChangeLimiter(
-            "pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP
-        )
+        limiter = RateOfChangeLimiter("pressure", PRESSURE_RATE_WARN, PRESSURE_RATE_TRIP)
         limiter.check(140.0e5, dt=1.0)  # seed
         # dt=0 -> skip check, return NORMAL
         assert limiter.check(200.0e5, dt=0.0) == SafetyLevel.NORMAL
@@ -554,9 +542,7 @@ class TestInstrumentPolicy:
         }
 
     def test_a_bad_non_trip_instrument_does_not_trip(self) -> None:
-        status, latched = self.check(
-            {"drum_pressure": 0, "drum_level": 0, "steam_temp": 2}
-        )
+        status, latched = self.check({"drum_pressure": 0, "drum_level": 0, "steam_temp": 2})
         assert status.level is SafetyLevel.NORMAL
         assert not latched
 
@@ -589,7 +575,7 @@ class TestThresholdsAreConstants:
 
 class TestNamedThresholds:
     def test_the_on_line_threshold_is_a_tenth_of_rated_steam_flow(self) -> None:
-        assert ON_LINE_STEAM_FLOW_KG_S == pytest.approx(24.5)
+        assert pytest.approx(24.5) == ON_LINE_STEAM_FLOW_KG_S
 
     @pytest.mark.parametrize(
         ("parameter", "deadband"),
@@ -603,9 +589,7 @@ class TestNamedThresholds:
             ("drum_level_quality", 0.5),
         ],
     )
-    def test_the_alarm_deadbands_are_unchanged(
-        self, parameter: str, deadband: float
-    ) -> None:
+    def test_the_alarm_deadbands_are_unchanged(self, parameter: str, deadband: float) -> None:
         rules = [r for r in DEFAULT_RULES if r.parameter == parameter]
         assert rules
         assert {r.deadband for r in rules} == {deadband}

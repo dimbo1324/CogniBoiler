@@ -21,18 +21,14 @@ class DegradingErrorHandlerTest(unittest.TestCase):
 
     def _write(self, text: str, encoding: str) -> str:
         buffer = io.BytesIO()
-        stream = io.TextIOWrapper(
-            buffer, encoding=encoding, errors=terminal.ERROR_HANDLER
-        )
+        stream = io.TextIOWrapper(buffer, encoding=encoding, errors=terminal.ERROR_HANDLER)
         stream.write(text)
         stream.flush()
         return buffer.getvalue().decode(encoding)
 
     def test_an_em_dash_does_not_kill_a_cp866_console(self) -> None:
         # The exact string shape every script's first heading has.
-        self.assertEqual(
-            self._write("cogniboiler — check", "cp866"), "cogniboiler -- check"
-        )
+        self.assertEqual(self._write("cogniboiler — check", "cp866"), "cogniboiler -- check")
 
     def test_cyrillic_survives_the_legacy_russian_code_pages(self) -> None:
         # Cyrillic was never the problem, and a fix that mangled it to fix the dash

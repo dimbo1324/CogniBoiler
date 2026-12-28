@@ -60,18 +60,14 @@ _DUMMY_HASH = hash_password("cogniboiler-dummy-password")
 
 
 def _invalid_credentials() -> ProblemError:
-    return ProblemError(
-        401, "auth.invalid_credentials", "Invalid username or password."
-    )
+    return ProblemError(401, "auth.invalid_credentials", "Invalid username or password.")
 
 
 def _throttle(request: Request) -> LoginThrottle:
     return request.app.state.login_throttle  # type: ignore[no-any-return]
 
 
-def _begin_attempt(
-    request: Request, username: str, client_ip: str, refusal: str
-) -> Attempt:
+def _begin_attempt(request: Request, username: str, client_ip: str, refusal: str) -> Attempt:
     """Charge an attempt to the throttle, or refuse it with 429 and Retry-After."""
     attempt = _throttle(request).begin_attempt(username, client_ip)
     if not attempt.allowed:
@@ -94,9 +90,7 @@ def _client(request: Request) -> ClientInfo:
 
 
 def _set_refresh_cookie(response: Response, tokens: SessionTokens) -> None:
-    max_age = max(
-        (tokens.refresh.expires_at_ms - tokens.refresh.issued_at_ms) // 1000, 0
-    )
+    max_age = max((tokens.refresh.expires_at_ms - tokens.refresh.issued_at_ms) // 1000, 0)
     response.set_cookie(
         settings.refresh_cookie_name,
         tokens.refresh.token,
@@ -131,18 +125,14 @@ async def _audit_user(request: Request, db: DbSession, user_id: int | None) -> N
         return
     account = await load_account(db, user_id=user_id)
     if account is not None:
-        set_audit_actor(
-            request, AuditActor(account.id, account.username, account.role or None)
-        )
+        set_audit_actor(request, AuditActor(account.id, account.username, account.role or None))
 
 
 def _token_response(tokens: SessionTokens) -> TokenResponse:
     return TokenResponse(
         access_token=tokens.access.token,
         refresh_token=tokens.refresh.token,
-        expires_in=max(
-            (tokens.access.expires_at_ms - tokens.access.issued_at_ms) // 1000, 0
-        ),
+        expires_in=max((tokens.access.expires_at_ms - tokens.access.issued_at_ms) // 1000, 0),
         access_expires_at_ms=tokens.access.expires_at_ms,
         session_expires_at_ms=tokens.refresh.expires_at_ms,
         username=tokens.account.username,
@@ -209,9 +199,7 @@ async def refresh(
     )
     if not token:
         REFRESH_REJECTIONS.labels("auth.refresh_missing").inc()
-        raise ProblemError(
-            401, "auth.refresh_missing", "No refresh token was presented."
-        )
+        raise ProblemError(401, "auth.refresh_missing", "No refresh token was presented.")
     try:
         tokens = await rotate_session(db, token, _client(request))
     except RefreshRejectedError as exc:
@@ -254,9 +242,7 @@ async def logout(
         sessions.add(found[0])
         await _audit_user(request, db, found[1])
 
-    scheme, bearer = get_authorization_scheme_param(
-        request.headers.get("Authorization")
-    )
+    scheme, bearer = get_authorization_scheme_param(request.headers.get("Authorization"))
     if scheme.lower() == "bearer" and bearer:
         try:
             user = await resolve_access_token(db, bearer)
@@ -307,9 +293,7 @@ async def change_password(
         request, user.username, client.ip, "Too many failed attempts. Try again later."
     )
     try:
-        account = await change_own_password(
-            db, user, body.current_password, body.new_password
-        )
+        account = await change_own_password(db, user, body.current_password, body.new_password)
     except ProblemError as exc:
         if exc.code != "auth.password_mismatch":
             throttle.release(attempt)

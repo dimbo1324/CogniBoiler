@@ -20,9 +20,7 @@ class TestCommandLine:
         assert (args.metrics_host, args.metrics_port) == ("127.0.0.1", 9102)
         assert args.state_dir == Path("state/plc-controller")
 
-    def test_main_passes_the_parsed_values_to_serve(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_main_passes_the_parsed_values_to_serve(self, monkeypatch: pytest.MonkeyPatch) -> None:
         served: dict[str, Any] = {}
         logging_for: list[str] = []
 

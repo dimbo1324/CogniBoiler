@@ -93,13 +93,9 @@ class _Solver:
         self.target_enthalpy = steam_tables.steam_enthalpy(steam_temp_k, pressure_pa)
         params = self.system.boiler_params
         water_mass = (
-            properties.liquid_density(self.water_temp_k)
-            * params.drum_cross_section
-            * water_level_m
+            properties.liquid_density(self.water_temp_k) * params.drum_cross_section * water_level_m
         )
-        self.internal_energy = water_mass * properties.liquid_enthalpy(
-            self.water_temp_k
-        )
+        self.internal_energy = water_mass * properties.liquid_enthalpy(self.water_temp_k)
 
     def trial(self, x: list[float], exhaust_pressure_pa: float) -> _Trial:
         fuel_valve, gas_temp_k, steam_valve, spray_valve = x
@@ -136,9 +132,7 @@ class _Solver:
             flue_gas_temp_in=gas_temp_k,
             flue_gas_flow=probe.flue_gas_flow,
         )
-        state = replace(
-            state, superheater_temp=superheater_temp, main_steam_temp=main_steam_temp
-        )
+        state = replace(state, superheater_temp=superheater_temp, main_steam_temp=main_steam_temp)
         balance = boiler.balance(state, controls)
         turbine = self.system.turbine_at(state, balance, exhaust_pressure_pa)
         return _Trial(
@@ -174,8 +168,7 @@ class _Solver:
                 candidate = self.trial(list(x), exhaust_pressure_pa)
                 return [
                     *self._balance_residuals(candidate),
-                    (candidate.balance.turbine_inlet_enthalpy - self.target_enthalpy)
-                    / 1.0e3,
+                    (candidate.balance.turbine_inlet_enthalpy - self.target_enthalpy) / 1.0e3,
                 ]
 
             start = list(x0)
@@ -203,9 +196,7 @@ class _Solver:
             x.append(spray_valve)
         return self.trial(x, exhaust_pressure_pa), x
 
-    def hold(
-        self, x0: list[float], exhaust_pressure_pa: float
-    ) -> tuple[_Trial, list[float]]:
+    def hold(self, x0: list[float], exhaust_pressure_pa: float) -> tuple[_Trial, list[float]]:
         """The load at steam temperature setpoint, or unsprayed if it runs cooler."""
         unsprayed, x = self.solve(x0, exhaust_pressure_pa, spray_valve=0.0)
         if unsprayed.balance.turbine_inlet_enthalpy <= self.target_enthalpy:

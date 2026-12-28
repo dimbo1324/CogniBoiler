@@ -29,7 +29,7 @@ def write_private(path: Path, text: str) -> None:
         os.fchmod(descriptor, PRIVATE_FILE)
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(text)
-    os.replace(temporary, path)
+    temporary.replace(path)
 
 
 def make_private_dir(path: Path) -> None:

@@ -135,10 +135,7 @@ def leave(live: Live, connection: Any) -> None:
 
 
 def closes(code: int) -> float:
-    return (
-        REGISTRY.get_sample_value("gateway_websocket_closes_total", {"code": str(code)})
-        or 0.0
-    )
+    return REGISTRY.get_sample_value("gateway_websocket_closes_total", {"code": str(code)}) or 0.0
 
 
 def errors(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
@@ -165,9 +162,7 @@ class TestAuthentication:
         assert welcome["max_rate_hz"] == 10.0
         assert welcome["token_expires_at_ms"] > int(time.time() * 1000)
 
-    def test_a_first_frame_that_is_not_auth_is_refused_and_audited(
-        self, live: Live
-    ) -> None:
+    def test_a_first_frame_that_is_not_auth_is_refused_and_audited(self, live: Live) -> None:
         with live.client.websocket_connect("/ws") as connection:
             connection.send_json({"type": "subscribe", "channels": ["plc"]})
             code, reason = close_code(connection)
@@ -252,9 +247,7 @@ class TestSession:
                 {"type": "subscribe", "channels": ["plc", "alarms"], "max_rate_hz": 2}
             )
             replies = [connection.receive_json(), connection.receive_json()]
-            connection.portal.call(
-                live.hub.publish, Channel.ALARMS, "change", {"alarm_id": 7}
-            )
+            connection.portal.call(live.hub.publish, Channel.ALARMS, "change", {"alarm_id": 7})
             change = connection.receive_json()
             leave(live, connection)
         kinds = {reply["type"] for reply in replies}
@@ -287,9 +280,7 @@ class TestSession:
         assert error["code"] == "ws.unknown_message"
 
     @pytest.mark.parametrize("channels", [["weather"], [], "plc"])
-    def test_a_bad_channel_list_closes_with_4400(
-        self, live: Live, channels: object
-    ) -> None:
+    def test_a_bad_channel_list_closes_with_4400(self, live: Live, channels: object) -> None:
         with live.client.websocket_connect("/ws") as connection:
             authenticate(connection, live.sessions["viewer1"].access)
             connection.send_json({"type": "subscribe", "channels": channels})
@@ -340,9 +331,7 @@ class TestSession:
             connection.send_json([1, 2, 3])
             assert close_code(connection) == (4400, "frames must be JSON objects")
 
-    def test_a_fresh_token_of_the_same_user_renews_the_session(
-        self, live: Live
-    ) -> None:
+    def test_a_fresh_token_of_the_same_user_renews_the_session(self, live: Live) -> None:
         viewer = live.sessions["viewer1"]
         fresh = issue_access_token(viewer.user_id, "viewer", viewer.session_id)
         with live.client.websocket_connect("/ws") as connection:
@@ -356,9 +345,7 @@ class TestSession:
             "token_expires_at_ms": fresh.expires_at_ms // 1000 * 1000,
         }
 
-    def test_a_renewal_from_a_closed_session_of_the_same_user_is_refused(
-        self, live: Live
-    ) -> None:
+    def test_a_renewal_from_a_closed_session_of_the_same_user_is_refused(self, live: Live) -> None:
         viewer = live.sessions["viewer1"]
 
         async def second_session_then_close_it(db: AsyncSession) -> str:
@@ -457,8 +444,7 @@ class TestGuard:
         (warning,) = [
             record
             for record in caplog.records
-            if record.name == ws_router.logger.name
-            and record.levelno == logging.WARNING
+            if record.name == ws_router.logger.name and record.levelno == logging.WARNING
         ]
         assert "1013" in warning.getMessage()
         assert "viewer1" in warning.getMessage()

@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/v1", tags=["history"], responses=UPSTREAM_RESPON
 
 MAX_HISTORY_SPAN_MS = 90 * MILLISECONDS_PER_DAY
 DEFAULT_HISTORY_SPAN_MS = 15 * 60_000
+MAX_FIELDS = 32
 FIELD_NAME = re.compile("^[a-z][a-z0-9_]{0,63}$")
 
 _FLUX_METADATA = frozenset(
@@ -32,9 +33,7 @@ def resolve_range(start_ms: int | None, end_ms: int | None) -> tuple[int, int]:
     end = end_ms if end_ms is not None else current_ms
     start = start_ms if start_ms is not None else end - DEFAULT_HISTORY_SPAN_MS
     if start >= end:
-        raise ProblemError(
-            422, "request.invalid_range", "start_ms must be before end_ms."
-        )
+        raise ProblemError(422, "request.invalid_range", "start_ms must be before end_ms.")
     if end - start > MAX_HISTORY_SPAN_MS:
         raise ProblemError(
             422, "request.range_too_long", "A history range may span at most 90 days."
@@ -46,11 +45,11 @@ def parse_fields(fields: str | None) -> tuple[str, ...]:
     if not fields:
         return ()
     names = tuple(name.strip() for name in fields.split(",") if name.strip())
-    if len(names) > 32 or not all(FIELD_NAME.fullmatch(name) for name in names):
+    if len(names) > MAX_FIELDS or not all(FIELD_NAME.fullmatch(name) for name in names):
         raise ProblemError(
             422,
             "request.invalid_fields",
-            "fields is a comma-separated list of up to 32 field names.",
+            f"fields is a comma-separated list of up to {MAX_FIELDS} field names.",
         )
     return names
 
@@ -63,15 +62,9 @@ async def get_history(
         default="boiler_sensors",
         pattern="^(boiler_sensors|turbine_sensors|plant_status)$",
     ),
-    start_ms: int | None = Query(
-        default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"
-    ),
-    end_ms: int | None = Query(
-        default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"
-    ),
-    limit: int = Query(
-        default=200, ge=1, le=2000, description="Maximum number of points."
-    ),
+    start_ms: int | None = Query(default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"),
+    end_ms: int | None = Query(default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"),
+    limit: int = Query(default=200, ge=1, le=2000, description="Maximum number of points."),
     fields: str | None = Query(
         default=None, description="Comma-separated field names; all when omitted."
     ),
@@ -102,9 +95,7 @@ async def get_history(
         HistoryPointResponse(
             measurement=measurement,
             timestamp_ms=int(item["timestamp_ms"]),
-            values={
-                key: value for key, value in item.items() if key not in _FLUX_METADATA
-            },
+            values={key: value for key, value in item.items() if key not in _FLUX_METADATA},
         )
         for item in result.rows
     ]

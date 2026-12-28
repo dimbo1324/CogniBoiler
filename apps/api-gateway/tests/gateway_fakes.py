@@ -80,9 +80,7 @@ def bearer(tokens: dict[str, str]) -> dict[str, str]:
 
 
 def rpc_error(code: grpc.StatusCode, details: str = "") -> grpc.aio.AioRpcError:
-    return grpc.aio.AioRpcError(
-        code, grpc.aio.Metadata(), grpc.aio.Metadata(), details=details
-    )
+    return grpc.aio.AioRpcError(code, grpc.aio.Metadata(), grpc.aio.Metadata(), details=details)
 
 
 def not_found() -> grpc.aio.AioRpcError:
@@ -155,9 +153,7 @@ def system_state() -> pb2.SystemStateMsg:
 def plc_status(**overrides: Any) -> pb2.PLCStatusMsg:
     values: dict[str, Any] = {
         "mode": pb2.ControlMode.AUTO,
-        "setpoints": pb2.SetpointsMsg(
-            pressure_pa=140e5, water_level_m=4.8, steam_temp_k=811.0
-        ),
+        "setpoints": pb2.SetpointsMsg(pressure_pa=140e5, water_level_m=4.8, steam_temp_k=811.0),
         "active_setpoints": pb2.SetpointsMsg(
             pressure_pa=139e5, water_level_m=4.8, steam_temp_k=810.0
         ),
@@ -336,9 +332,7 @@ class FakePhysicsClient:
         self._record("resume", operator_id)
         return self._sim_ack()
 
-    async def set_speed(
-        self, speed_factor: float, operator_id: str
-    ) -> pb2.SimulationAck:
+    async def set_speed(self, speed_factor: float, operator_id: str) -> pb2.SimulationAck:
         self._record("set_speed", (speed_factor, operator_id))
         return self._sim_ack()
 
@@ -350,12 +344,8 @@ class FakePhysicsClient:
         self._record("list_scenarios")
         return pb2.ScenarioListMsg(
             scenarios=[
-                pb2.ScenarioMsg(
-                    name="nominal", title="Nominal", description="Full load"
-                ),
-                pb2.ScenarioMsg(
-                    name="hot_start", title="Hot start", description="From standby"
-                ),
+                pb2.ScenarioMsg(name="nominal", title="Nominal", description="Full load"),
+                pb2.ScenarioMsg(name="hot_start", title="Hot start", description="From standby"),
             ],
             current="nominal",
         )

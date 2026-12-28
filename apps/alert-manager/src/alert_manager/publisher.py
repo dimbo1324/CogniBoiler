@@ -68,9 +68,7 @@ class AlarmChangePublisher:
 
     def alarm_changed(self, alarm: AlarmView, transition: TransitionView) -> None:
         dropped = self._queue.dropped
-        self._queue.enqueue(
-            QueuedMessage(TOPIC_ALARM_CHANGES, change_payload(alarm, transition))
-        )
+        self._queue.enqueue(QueuedMessage(TOPIC_ALARM_CHANGES, change_payload(alarm, transition)))
         CHANGES_DROPPED.inc(self._queue.dropped - dropped)
 
     @property

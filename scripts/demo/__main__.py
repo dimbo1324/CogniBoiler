@@ -110,9 +110,7 @@ class Demo:
             if ready(latest):
                 return self.step(name, True, describe(latest))
             if time.monotonic() >= deadline:
-                return self.step(
-                    name, False, f"not within {timeout_s:.0f} s: {describe(latest)}"
-                )
+                return self.step(name, False, f"not within {timeout_s:.0f} s: {describe(latest)}")
             time.sleep(1.0)
 
 
@@ -156,9 +154,7 @@ RESET_PATIENCE_S = 15.0
 RESET_RETRY_S = 0.5
 
 
-def release_latch(
-    base_url: str, engineer: str, patience_s: float = RESET_PATIENCE_S
-) -> bool:
+def release_latch(base_url: str, engineer: str, patience_s: float = RESET_PATIENCE_S) -> bool:
     """Reset a latched E-Stop, waiting for the PLC to see that its cause is gone."""
     deadline = time.monotonic() + patience_s
     while dig(plc(base_url, engineer), "emergency_stop_active"):
@@ -205,9 +201,7 @@ def nominal_again(
     return done, f"{scenario} at {nominal_mw:.0f} MW, no fault, no latched trip"
 
 
-def restore(
-    base_url: str, engineer: str, scenario: str, nominal_mw: float, demo: Demo
-) -> None:
+def restore(base_url: str, engineer: str, scenario: str, nominal_mw: float, demo: Demo) -> None:
     """Put the unit back the way the demo found it, even after a failed step."""
     done, detail = nominal_again(base_url, engineer, scenario, nominal_mw)
     speed = call(
@@ -224,9 +218,7 @@ def restore(
     )
 
 
-def play(
-    base_url: str, config: dict[str, Any], env: dict[str, str], speed: float
-) -> Demo:
+def play(base_url: str, config: dict[str, Any], env: dict[str, str], speed: float) -> Demo:
     demo = Demo(base_url)
     users = config["users"]
     tokens = {
@@ -259,9 +251,7 @@ def play(
     demo.wait_for(
         "the unit stands at nominal in AUTO",
         lambda: (plant(base_url, operator), plc(base_url, operator)),
-        lambda pair: (
-            abs(power_mw(pair[0]) - nominal) < 10.0 and dig(pair[1], "mode") == "auto"
-        ),
+        lambda pair: abs(power_mw(pair[0]) - nominal) < 10.0 and dig(pair[1], "mode") == "auto",
         lambda pair: f"{power_mw(pair[0]):.1f} MW, PLC {dig(pair[1], 'mode')}",
         float(limits["nominal_s"]),
     )
@@ -320,16 +310,12 @@ def play(
         float(limits["trip_s"]),
     )
 
-    acknowledged = call(
-        base_url, "POST", "/api/v1/alarms/ack-all", token=operator, payload={}
-    )
+    acknowledged = call(base_url, "POST", "/api/v1/alarms/ack-all", token=operator, payload={})
     count = len(dig(acknowledged.body, "alarms") or [])
     demo.step(
         "the operator acknowledges the alarms",
         acknowledged.accepted,
-        f"{count} alarm(s) acknowledged"
-        if acknowledged.accepted
-        else acknowledged.refusal,
+        f"{count} alarm(s) acknowledged" if acknowledged.accepted else acknowledged.refusal,
     )
 
     cleared = call(base_url, "DELETE", "/api/v1/simulation/faults", token=engineer)
@@ -365,9 +351,7 @@ def play(
     demo.wait_for(
         f"the unit comes back on load in AUTO, above {back_on_load:.0f} MW",
         lambda: (plc(base_url, operator), plant(base_url, operator)),
-        lambda pair: (
-            dig(pair[0], "mode") == "auto" and power_mw(pair[1]) >= back_on_load
-        ),
+        lambda pair: dig(pair[0], "mode") == "auto" and power_mw(pair[1]) >= back_on_load,
         lambda pair: f"PLC {dig(pair[0], 'mode')}, {power_mw(pair[1]):.1f} MW",
         float(limits["restart_s"]),
     )
@@ -390,9 +374,7 @@ def _parser() -> argparse.ArgumentParser:
         description="Play the VISION §7 demo through the gateway and read the logs.",
     )
     parser.add_argument("--base-url", help="the console's origin (nginx)")
-    parser.add_argument(
-        "--speed", type=float, help="simulation speed factor during the demo"
-    )
+    parser.add_argument("--speed", type=float, help="simulation speed factor during the demo")
     parser.add_argument(
         "--log-dir", help="where the services write their JSON logs (default: logs)"
     )

@@ -95,10 +95,7 @@ class ConditionRule:
     @property
     def key(self) -> str:
         """Identity of the condition, stable across occurrences."""
-        return (
-            f"{SOURCE_SERVICE}:{self.parameter}:"
-            f"{self.direction.value}:{self.severity.value}"
-        )
+        return f"{SOURCE_SERVICE}:{self.parameter}:{self.direction.value}:{self.severity.value}"
 
     @property
     def action(self) -> str:
@@ -174,9 +171,7 @@ def limit_rules(
             )
         if math.isfinite(low):
             rules.append(
-                ConditionRule(
-                    parameter, unit, severity, Direction.LOW, low, deadband, low_arming
-                )
+                ConditionRule(parameter, unit, severity, Direction.LOW, low, deadband, low_arming)
             )
     return tuple(rules)
 
@@ -286,9 +281,7 @@ class AlarmConditionMonitor:
                     transitions.append(AlarmTransition(condition, True, now_ms))
             elif not armed or rule.restored(value):
                 del self._active[rule.key]
-                transitions.append(
-                    AlarmTransition(replace(current, value=value), False, now_ms)
-                )
+                transitions.append(AlarmTransition(replace(current, value=value), False, now_ms))
             else:
                 self._active[rule.key] = replace(current, value=value)
         return transitions
@@ -296,8 +289,7 @@ class AlarmConditionMonitor:
     def clear_all(self, now_ms: int) -> list[AlarmTransition]:
         """End every active condition, e.g. when the plant is reset into a new run."""
         transitions = [
-            AlarmTransition(condition, False, now_ms)
-            for condition in self._active.values()
+            AlarmTransition(condition, False, now_ms) for condition in self._active.values()
         ]
         self._active.clear()
         return transitions
@@ -342,9 +334,7 @@ def alarm_values(
     return values
 
 
-def blocking_conditions(
-    conditions: Iterable[AlarmCondition], trip_cause: str
-) -> list[str]:
+def blocking_conditions(conditions: Iterable[AlarmCondition], trip_cause: str) -> list[str]:
     """Why a reset would be refused now.
 
     Every critical condition blocks, and so does any condition — warnings included — on
@@ -355,6 +345,5 @@ def blocking_conditions(
     return [
         condition.message
         for condition in conditions
-        if condition.rule.severity is Severity.CRITICAL
-        or condition.rule.parameter == cause
+        if condition.rule.severity is Severity.CRITICAL or condition.rule.parameter == cause
     ]

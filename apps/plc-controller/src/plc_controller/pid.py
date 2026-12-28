@@ -162,9 +162,7 @@ class PIDController:
         raw_derivative = (error - self.state.prev_error) / dt if dt > 0.0 else 0.0
         if p.tau_d > 0.0:
             alpha = p.tau_d / (p.tau_d + dt)
-            derivative = (
-                alpha * self.state.prev_derivative + (1.0 - alpha) * raw_derivative
-            )
+            derivative = alpha * self.state.prev_derivative + (1.0 - alpha) * raw_derivative
         else:
             derivative = raw_derivative
 

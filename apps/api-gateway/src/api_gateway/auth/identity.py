@@ -120,21 +120,15 @@ async def resolve_access_token(db: AsyncSession, token: str) -> CurrentUser:
     try:
         payload = decode_access_token(token)
     except jwt.ExpiredSignatureError as exc:
-        raise AuthenticationError(
-            "auth.token_expired", "The access token has expired."
-        ) from exc
+        raise AuthenticationError("auth.token_expired", "The access token has expired.") from exc
     except jwt.PyJWTError as exc:
-        raise AuthenticationError(
-            "auth.token_invalid", "The access token is invalid."
-        ) from exc
+        raise AuthenticationError("auth.token_invalid", "The access token is invalid.") from exc
 
     session_id = str(payload.get("sid", ""))
     try:
         user_id = int(str(payload["sub"]))
     except (KeyError, ValueError) as exc:
-        raise AuthenticationError(
-            "auth.token_invalid", "The access token is invalid."
-        ) from exc
+        raise AuthenticationError("auth.token_invalid", "The access token is invalid.") from exc
     if not session_id:
         raise AuthenticationError("auth.token_invalid", "The access token is invalid.")
 

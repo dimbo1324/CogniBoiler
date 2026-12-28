@@ -10,6 +10,7 @@ step, a scenario load, a fault — publishes a new snapshot to waiting readers.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import math
 import time
@@ -96,9 +97,7 @@ class PhysicsRuntime:
             initial_controls=self.config.initial_controls,
         )
         self._speed_factor = self.config.speed_factor
-        self._run_state = (
-            RunState.PAUSED if self.config.start_paused else RunState.RUNNING
-        )
+        self._run_state = RunState.PAUSED if self.config.start_paused else RunState.RUNNING
         self._resumed = asyncio.Event()
         if self._run_state is RunState.RUNNING:
             self._resumed.set()
@@ -169,10 +168,8 @@ class PhysicsRuntime:
         task = self._task
         if task is not None:
             task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await task
-            except asyncio.CancelledError:
-                pass
             self._task = None
         self._status = "stopped"
         self._update_event.set()
@@ -245,9 +242,7 @@ class PhysicsRuntime:
         plant again, and stepping on top of it would run faster than the chosen speed.
         """
         if not 1 <= steps <= MAX_STEPS_PER_REQUEST:
-            raise RuntimeCommandError(
-                f"steps={steps} outside [1, {MAX_STEPS_PER_REQUEST}]"
-            )
+            raise RuntimeCommandError(f"steps={steps} outside [1, {MAX_STEPS_PER_REQUEST}]")
         self._refuse_unless_healthy()
         if self._run_state is not RunState.PAUSED:
             raise RuntimeCommandError("pause the simulation before stepping it")
@@ -325,9 +320,7 @@ class PhysicsRuntime:
         if error is None:
             self._publish(worker.result())
         else:
-            logger.warning(
-                "Physics work failed after its caller was cancelled", exc_info=error
-            )
+            logger.warning("Physics work failed after its caller was cancelled", exc_info=error)
 
     def _refuse_unless_healthy(self) -> None:
         if self._status != "running":
@@ -362,5 +355,5 @@ class PhysicsRuntime:
                     await self._publish_from_worker(self._timed_step)
                 elapsed = time.perf_counter() - wall_start
                 await asyncio.sleep(max(self.wall_step_s - elapsed, 0.0))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the runtime reports itself degraded
             self._degrade(exc, "Physics runtime loop failed")

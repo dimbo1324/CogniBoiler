@@ -30,9 +30,7 @@ class TestCarbonDioxide:
         assert state.co2_intensity_kg_per_mwh_fuel == pytest.approx(expected, rel=1e-9)
         assert 200.0 < state.co2_intensity_kg_per_mwh_fuel < 260.0
 
-    def test_co2_intensity_is_zero_without_fuel(
-        self, calc: EmissionsCalculator
-    ) -> None:
+    def test_co2_intensity_is_zero_without_fuel(self, calc: EmissionsCalculator) -> None:
         state = calc.calculate(fuel_flow=0.0, flame_temp=1650.0, excess_air_ratio=1.1)
         assert state.co2_intensity_kg_per_mwh_fuel == 0.0
 
@@ -59,16 +57,12 @@ class TestNitrogenOxides:
 class TestCarbonMonoxide:
     def test_co_rises_as_mixture_gets_rich(self, calc: EmissionsCalculator) -> None:
         rates = [
-            calc.calculate(
-                fuel_flow=5.0, flame_temp=1650.0, excess_air_ratio=lam
-            ).co_rate
+            calc.calculate(fuel_flow=5.0, flame_temp=1650.0, excess_air_ratio=lam).co_rate
             for lam in (1.10, 1.02, 0.95)
         ]
         assert rates[0] < rates[1] < rates[2]
 
-    def test_co_is_flat_above_design_excess_air(
-        self, calc: EmissionsCalculator
-    ) -> None:
+    def test_co_is_flat_above_design_excess_air(self, calc: EmissionsCalculator) -> None:
         design = calc.calculate(fuel_flow=5.0, flame_temp=1650.0, excess_air_ratio=1.05)
         lean = calc.calculate(fuel_flow=5.0, flame_temp=1650.0, excess_air_ratio=1.4)
         assert design.co_rate == pytest.approx(lean.co_rate)

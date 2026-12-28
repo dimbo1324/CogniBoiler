@@ -62,6 +62,11 @@ ECO_OVERALL_HTC: float = 60.0  # W/(m²·K)
 ECO_SUBCOOLING_MARGIN: float = 10.0  # K
 
 
+# Above this ratio of capacity rates the general formula divides nearly nothing by nearly
+# nothing, and the exact limit for equal rates is used instead.
+BALANCED_CAPACITY_RATIO: float = 0.999
+
+
 def counterflow_effectiveness(ua: float, c_a: float, c_b: float) -> float:
     """Effectiveness of a counterflow exchanger with conductance `ua` [W/K]."""
     c_min = min(c_a, c_b)
@@ -70,7 +75,7 @@ def counterflow_effectiveness(ua: float, c_a: float, c_b: float) -> float:
         return 0.0
     ntu = ua / c_min
     ratio = c_min / c_max
-    if ratio > 0.999:
+    if ratio > BALANCED_CAPACITY_RATIO:
         return ntu / (1.0 + ntu)
     decay = math.exp(-ntu * (1.0 - ratio))
     return (1.0 - decay) / (1.0 - ratio * decay)
@@ -198,12 +203,8 @@ class SuperheaterModel:
             spray.flow * (spray.enthalpy - h_main)
         )
 
-        condensing_primary = SH_CONDENSING_CONDUCTANCE * max(
-            t_sat - primary_metal_temp, 0.0
-        )
-        condensing_final = SH_CONDENSING_CONDUCTANCE * max(
-            t_sat - final_metal_temp, 0.0
-        )
+        condensing_primary = SH_CONDENSING_CONDUCTANCE * max(t_sat - primary_metal_temp, 0.0)
+        condensing_final = SH_CONDENSING_CONDUCTANCE * max(t_sat - final_metal_temp, 0.0)
 
         return SuperheaterState(
             steam_temp_in=t_sat,
@@ -238,9 +239,7 @@ class SuperheaterModel:
         if steam_flow <= 0.0:
             return t_sat, t_sat
         c_steam = steam_flow * properties.superheat_cp(pressure_pa)
-        q_gas = self._heat_from_gas(
-            c_steam, flue_gas_flow * cp_flue_gas, flue_gas_temp_in - t_sat
-        )
+        q_gas = self._heat_from_gas(c_steam, flue_gas_flow * cp_flue_gas, flue_gas_temp_in - t_sat)
         mixed_enthalpy = (
             steam_flow * properties.vapor_enthalpy_at_pressure(pressure_pa)
             + q_gas
@@ -251,9 +250,7 @@ class SuperheaterModel:
             properties.isobar(pressure_pa).temperature_at(mixed_enthalpy),
         )
 
-    def _heat_from_gas(
-        self, c_steam: float, c_gas: float, temp_difference: float
-    ) -> float:
+    def _heat_from_gas(self, c_steam: float, c_gas: float, temp_difference: float) -> float:
         if c_steam <= 0.0 or c_gas <= 0.0 or temp_difference <= 0.0:
             return 0.0
         effectiveness = counterflow_effectiveness(self.ua, c_steam, c_gas)
@@ -342,11 +339,7 @@ class EconomizerModel:
         Returns:
             EconomizerState with energy-balanced temperatures and heat transfer.
         """
-        if (
-            feedwater_flow <= 0.0
-            or flue_gas_flow <= 0.0
-            or flue_gas_temp_in <= feedwater_temp_in
-        ):
+        if feedwater_flow <= 0.0 or flue_gas_flow <= 0.0 or flue_gas_temp_in <= feedwater_temp_in:
             return EconomizerState(
                 water_temp_in=feedwater_temp_in,
                 water_temp_out=feedwater_temp_in,
@@ -365,9 +358,7 @@ class EconomizerModel:
         c_gas = flue_gas_flow * cp_flue_gas
 
         effectiveness = counterflow_effectiveness(self.ua, c_water, c_gas)
-        q_actual = (
-            effectiveness * min(c_water, c_gas) * (flue_gas_temp_in - feedwater_temp_in)
-        )
+        q_actual = effectiveness * min(c_water, c_gas) * (flue_gas_temp_in - feedwater_temp_in)
         t_water_out = feedwater_temp_in + q_actual / c_water
 
         if t_water_out > t_water_max:

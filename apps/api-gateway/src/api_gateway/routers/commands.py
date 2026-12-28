@@ -23,9 +23,7 @@ from api_gateway.schemas.command import (
 )
 from api_gateway.upstreams import PLC_SERVICE, PlcClient
 
-router = APIRouter(
-    prefix="/api/v1/commands", tags=["commands"], responses=UPSTREAM_RESPONSES
-)
+router = APIRouter(prefix="/api/v1/commands", tags=["commands"], responses=UPSTREAM_RESPONSES)
 
 _MODES: dict[str, int] = {
     "auto": int(pb2.ControlMode.AUTO),

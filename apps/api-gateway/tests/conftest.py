@@ -96,9 +96,7 @@ async def session_tokens(app: FastAPI, username: str) -> dict[str, str]:
     try:
         account = await load_account(db, username=username)
         assert account is not None
-        tokens = await open_session(
-            db, account, ClientInfo(ip="127.0.0.1", user_agent="pytest")
-        )
+        tokens = await open_session(db, account, ClientInfo(ip="127.0.0.1", user_agent="pytest"))
     finally:
         await sessions.aclose()
     return {"access": tokens.access.token, "refresh": tokens.refresh.token}

@@ -30,9 +30,7 @@ POOL_TIMEOUT_S: float = 10.0
 
 def database_url() -> str:
     """The URL from ALERT_MANAGER_DATABASE_URL, then DATABASE_URL."""
-    return os.getenv(
-        "ALERT_MANAGER_DATABASE_URL", os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
-    )
+    return os.getenv("ALERT_MANAGER_DATABASE_URL", os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL))
 
 
 def create_engine(url: str | None = None) -> AsyncEngine:
@@ -44,9 +42,7 @@ def create_engine(url: str | None = None) -> AsyncEngine:
         options["connect_args"] = {
             "timeout": CONNECT_TIMEOUT_S,
             "command_timeout": COMMAND_TIMEOUT_S,
-            "server_settings": {
-                "statement_timeout": str(int(COMMAND_TIMEOUT_S * 1000))
-            },
+            "server_settings": {"statement_timeout": str(int(COMMAND_TIMEOUT_S * 1000))},
         }
     return create_async_engine(target, **options)
 

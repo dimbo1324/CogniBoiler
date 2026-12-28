@@ -41,9 +41,7 @@ def condition(
     )
 
 
-def snapshot(
-    *keys: str, timestamp_ms: int = 5_000, source: str = SOURCE
-) -> SnapshotReport:
+def snapshot(*keys: str, timestamp_ms: int = 5_000, source: str = SOURCE) -> SnapshotReport:
     return SnapshotReport(
         source_service=source, active_keys=frozenset(keys), timestamp_ms=timestamp_ms
     )
@@ -89,9 +87,7 @@ class Recorder:
         ]
 
 
-async def wait_for_state(
-    queries: AlarmQueries, alarm_id: int, state: AlarmState
-) -> AlarmView:
+async def wait_for_state(queries: AlarmQueries, alarm_id: int, state: AlarmState) -> AlarmView:
     """The alarm once it has reached a state; fails after five seconds."""
     async with asyncio.timeout(5.0):
         while True:

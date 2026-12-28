@@ -108,9 +108,7 @@ class TestMethods:
         ("call", "path", "body"),
         [
             (
-                lambda h: h.set_control_mode(
-                    None, ua.Variant(" MANUAL ", ua.VariantType.String)
-                ),
+                lambda h: h.set_control_mode(None, ua.Variant(" MANUAL ", ua.VariantType.String)),
                 "/api/v1/commands/mode",
                 {"mode": "manual"},
             ),
@@ -286,18 +284,14 @@ class TestMethods:
         result = await MethodHandlers(as_operator).reset_emergency_stop(None)
         assert code(result) == StatusCodes.BadUserAccessDenied
 
-    async def test_a_wrong_password_is_denied(
-        self, gateway: tuple[str, GatewayScript]
-    ) -> None:
+    async def test_a_wrong_password_is_denied(self, gateway: tuple[str, GatewayScript]) -> None:
         url, script = gateway
         manager = GatewayUserManager(GatewayClient(url))
         assert await manager.get_user(None, "operator1", "wrong-password") is None
         assert [call.path for call in script.calls] == ["/auth/login"]
 
     async def test_an_anonymous_session_cannot_call_methods(self) -> None:
-        result = await MethodHandlers(GatewayClient("http://x")).reset_emergency_stop(
-            None
-        )
+        result = await MethodHandlers(GatewayClient("http://x")).reset_emergency_stop(None)
         assert code(result) == StatusCodes.BadUserAccessDenied
 
     async def test_an_unreachable_gateway_is_a_communication_error(self) -> None:
@@ -354,9 +348,7 @@ class TestMethodLogsAndCounts:
         await MethodHandlers(as_operator).reset_emergency_stop(None)
         assert calls_counted("ResetEmergencyStop", outcome) == before + 1
 
-    async def test_an_invalid_argument_is_counted(
-        self, as_operator: GatewayClient
-    ) -> None:
+    async def test_an_invalid_argument_is_counted(self, as_operator: GatewayClient) -> None:
         before = calls_counted("SetLoadDemand", "invalid")
         await MethodHandlers(as_operator).set_load_demand(None, "a lot")
         assert calls_counted("SetLoadDemand", "invalid") == before + 1
@@ -472,9 +464,7 @@ class TestProjections:
         class BrokenOnce(RecordingOPC):
             broken = True
 
-            async def update_variable(
-                self, node_id: int, value: Any, **kw: Any
-            ) -> None:
+            async def update_variable(self, node_id: int, value: Any, **kw: Any) -> None:
                 if self.broken:
                     raise RuntimeError("defect in a projection")
                 await super().update_variable(node_id, value, **kw)
@@ -515,9 +505,7 @@ class TestProjections:
 
 def plant_payload(**overrides: Any) -> bytes:
     values: dict[str, Any] = {
-        "sensors": [
-            pb.SensorStatusMsg(sensor_id="drum_level", quality=pb.SensorQuality.BAD)
-        ],
+        "sensors": [pb.SensorStatusMsg(sensor_id="drum_level", quality=pb.SensorQuality.BAD)],
         "timestamp_ms": 5_000,
     }
     values.update(overrides)
@@ -525,9 +513,7 @@ def plant_payload(**overrides: Any) -> bytes:
 
 
 def boiler_payload(level: float) -> bytes:
-    return pb.BoilerStateMsg(
-        water_level_m=level, timestamp_ms=5_000
-    ).SerializeToString()
+    return pb.BoilerStateMsg(water_level_m=level, timestamp_ms=5_000).SerializeToString()
 
 
 class FakeClock:
@@ -562,9 +548,7 @@ class TestBridge:
         clock.now = 0.2
         task = asyncio.create_task(bridge.flush_pending())
         try:
-            await until(
-                lambda: len([1 for nid, _, _ in opc.updates if nid == 2101]) == 2
-            )
+            await until(lambda: len([1 for nid, _, _ in opc.updates if nid == 2101]) == 2)
         finally:
             task.cancel()
         assert opc.latest(2101) == 4.3
@@ -589,9 +573,7 @@ class TestBridge:
             pb.BoilerStateMsg(water_level_m=4.0).SerializeToString(),
         ],
     )
-    async def test_an_empty_or_timeless_payload_writes_nothing(
-        self, payload: object
-    ) -> None:
+    async def test_an_empty_or_timeless_payload_writes_nothing(self, payload: object) -> None:
         opc = RecordingOPC()
         bridge = MQTTOPCBridge(opc, max_update_hz=0)  # type: ignore[arg-type]
         await bridge._handle_message("sensors/boiler", payload)  # type: ignore[arg-type]
@@ -636,9 +618,7 @@ class TestBridge:
         class FlakyOPC(RecordingOPC):
             fail = True
 
-            async def update_variable(
-                self, node_id: int, value: Any, **kw: Any
-            ) -> None:
+            async def update_variable(self, node_id: int, value: Any, **kw: Any) -> None:
                 if self.fail:
                     raise RuntimeError("defect in a projection")
                 await super().update_variable(node_id, value, **kw)
@@ -676,9 +656,7 @@ class TestBridge:
         self, payload: bytes
     ) -> None:
         def skipped() -> float:
-            value = REGISTRY.get_sample_value(
-                "opcua_bridge_skipped_total", {"reason": "malformed"}
-            )
+            value = REGISTRY.get_sample_value("opcua_bridge_skipped_total", {"reason": "malformed"})
             return value or 0.0
 
         before = skipped()
@@ -817,10 +795,7 @@ class TestEntryPoint:
             pytest.raises(RuntimeError, match="broker config wrong"),
         ):
             await service.main(entry.parse_args())
-        assert (
-            events[0]
-            == "server opc.tcp://0.0.0.0:4999/cogniboiler http://localhost:8000"
-        )
+        assert events[0] == "server opc.tcp://0.0.0.0:4999/cogniboiler http://localhost:8000"
         assert "bridge opcua-server" in events
         assert events[-6:] == [
             "projection cancelled",
@@ -833,9 +808,7 @@ class TestEntryPoint:
         assert "opc.tcp://0.0.0.0:4999/cogniboiler" in caplog.text
         assert "opc.tcp://localhost" not in caplog.text
 
-    def test_it_runs_under_the_shared_service_runner(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_it_runs_under_the_shared_service_runner(self, monkeypatch: pytest.MonkeyPatch) -> None:
         ran: list[str] = []
 
         async def main(args: Any) -> None:
@@ -858,13 +831,13 @@ class TestReadClients:
         seen: list[str | None] = []
 
         class PLC(pb2_grpc.PLCServiceServicer):
-            async def GetControlStatus(self, request: Any, context: Any) -> Any:  # noqa: N802
+            async def GetControlStatus(self, request: Any, context: Any) -> Any:
                 metadata = dict(context.invocation_metadata())
                 seen.append(metadata.get(CORRELATION_METADATA_KEY))
                 return pb.PLCStatusMsg()
 
         class Alarms(pb2_grpc.AlarmServiceServicer):
-            async def ListAlarms(self, request: Any, context: Any) -> Any:  # noqa: N802
+            async def ListAlarms(self, request: Any, context: Any) -> Any:
                 metadata = dict(context.invocation_metadata())
                 seen.append(metadata.get(CORRELATION_METADATA_KEY))
                 return pb.AlarmListMsg()
@@ -890,11 +863,11 @@ class TestReadClients:
         requests: list[pb.ListAlarmsRequest] = []
 
         class PLC(pb2_grpc.PLCServiceServicer):
-            async def GetControlStatus(self, request: Any, context: Any) -> Any:  # noqa: N802
+            async def GetControlStatus(self, request: Any, context: Any) -> Any:
                 return pb.PLCStatusMsg(mode=pb.ControlMode.MANUAL)
 
         class Alarms(pb2_grpc.AlarmServiceServicer):
-            async def ListAlarms(self, request: Any, context: Any) -> Any:  # noqa: N802
+            async def ListAlarms(self, request: Any, context: Any) -> Any:
                 requests.append(request)
                 return pb.AlarmListMsg(total=3)
 

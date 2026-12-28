@@ -50,8 +50,7 @@ async def main(args: argparse.Namespace) -> None:
     start_metrics_server(args.metrics_port, args.metrics_host)
     mqtt = "disabled" if args.disable_mqtt else f"{args.mqtt_host}:{args.mqtt_port}"
     logger.info(
-        "Starting Physics Engine: scenario=%s speed=%g× step=%gs paused=%s "
-        "grpc=%s:%d mqtt=%s",
+        "Starting Physics Engine: scenario=%s speed=%g× step=%gs paused=%s grpc=%s:%d mqtt=%s",
         *(args.scenario, args.speed, args.step_s, args.paused),
         *(args.grpc_host, args.grpc_port, mqtt),
     )
@@ -67,9 +66,7 @@ async def main(args: argparse.Namespace) -> None:
                 password=os.environ.get("MQTT_PASSWORD") or None,
             )
         )
-        mirror = asyncio.create_task(
-            publisher.mirror_runtime(runtime), name="physics-mqtt-mirror"
-        )
+        mirror = asyncio.create_task(publisher.mirror_runtime(runtime), name="physics-mqtt-mirror")
 
     try:
         await serve(runtime, host=args.grpc_host, port=args.grpc_port)

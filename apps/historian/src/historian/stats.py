@@ -27,9 +27,7 @@ class StoresPoints(Protocol):
     def write_point(self, point: PointLike) -> int: ...
 
 
-async def report_stats(
-    subscriber: CountsMessages, writer: StoresPoints, interval_s: float
-) -> None:
+async def report_stats(subscriber: CountsMessages, writer: StoresPoints, interval_s: float) -> None:
     """Every interval, log the counters and write them as a historian_stats point."""
     while True:
         await asyncio.sleep(interval_s)

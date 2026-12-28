@@ -68,9 +68,7 @@ def _problem(description: str) -> dict[str, Any]:
 
 # The answers every route that calls an upstream service can give besides its own.
 UPSTREAM_RESPONSES: dict[int | str, dict[str, Any]] = {
-    503: _problem(
-        "upstream.unavailable: the upstream service (named in `service`) failed."
-    ),
+    503: _problem("upstream.unavailable: the upstream service (named in `service`) failed."),
     504: _problem(
         "upstream.timeout: the upstream service did not answer in time; a command "
         "may still have been carried out."
@@ -103,17 +101,13 @@ def _upstream_failure(service: str, code: str, status: int) -> ProblemError:
     UPSTREAM_FAILURES.labels(service, code).inc()
     logger.warning("%s call failed: %s", service, code)
     extra = {"service": service}
-    if status == 504:
+    if status == HTTPStatus.GATEWAY_TIMEOUT:
         return ProblemError(
             504, "upstream.timeout", f"{service} did not answer in time.", extra=extra
         )
-    if status == 422:
-        return ProblemError(
-            422, "request.invalid", f"{service} refused the request.", extra=extra
-        )
-    return ProblemError(
-        503, "upstream.unavailable", f"{service} is unavailable.", extra=extra
-    )
+    if status == HTTPStatus.UNPROCESSABLE_CONTENT:
+        return ProblemError(422, "request.invalid", f"{service} refused the request.", extra=extra)
+    return ProblemError(503, "upstream.unavailable", f"{service} is unavailable.", extra=extra)
 
 
 def rpc_status_code(exc: grpc.RpcError) -> grpc.StatusCode:
@@ -155,7 +149,7 @@ async def historian_call() -> AsyncIterator[None]:
     try:
         yield
     except ApiException as exc:
-        status = 422 if exc.status == 400 else 503
+        status = 422 if exc.status == HTTPStatus.BAD_REQUEST else 503
         raise _upstream_failure(HISTORIAN, f"HTTP_{exc.status}", status) from exc
     except (Urllib3TimeoutError, TimeoutError) as exc:
         raise _upstream_failure(HISTORIAN, "TIMEOUT", 504) from exc
@@ -255,12 +249,8 @@ async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 async def _unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    logger.error(
-        "Unhandled error on %s %s", request.method, request.url.path, exc_info=exc
-    )
-    return problem_response(
-        request, 500, "server.error", "An unexpected error occurred."
-    )
+    logger.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    return problem_response(request, 500, "server.error", "An unexpected error occurred.")
 
 
 def install_problem_handlers(app: FastAPI) -> None:

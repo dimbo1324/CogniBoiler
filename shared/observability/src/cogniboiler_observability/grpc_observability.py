@@ -76,18 +76,14 @@ def client_interceptors() -> list[grpc.aio.ClientInterceptor]:
     return [_UnaryUnaryCorrelation(), _UnaryStreamCorrelation()]
 
 
-def observed_channel(
-    target: str, *, options: Sequence[tuple[str, Any]] = ()
-) -> grpc.aio.Channel:
+def observed_channel(target: str, *, options: Sequence[tuple[str, Any]] = ()) -> grpc.aio.Channel:
     """A channel to `target` whose calls carry the current correlation id."""
     return grpc.aio.insecure_channel(
         target, options=list(options), interceptors=client_interceptors()
     )
 
 
-async def serve_until_cancelled(
-    server: grpc.aio.Server, *, grace_s: float = 5.0
-) -> None:
+async def serve_until_cancelled(server: grpc.aio.Server, *, grace_s: float = 5.0) -> None:
     """Wait while `server` runs; when cancelled, give in-flight calls `grace_s` to end."""
     try:
         # Cancelling wait_for_termination() cancels the server's own completion
@@ -142,9 +138,7 @@ class ServerObservability(grpc.aio.ServerInterceptor):  # type: ignore[misc]
                         GRPC_HANDLED.labels(method, _failure_code(context, error)).inc()
                         raise
                     finally:
-                        GRPC_SECONDS.labels(method).observe(
-                            time.perf_counter() - started
-                        )
+                        GRPC_SECONDS.labels(method).observe(time.perf_counter() - started)
                     GRPC_HANDLED.labels(method, _code_name(context, "OK")).inc()
                     return response
 

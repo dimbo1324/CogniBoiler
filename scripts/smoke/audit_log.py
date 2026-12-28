@@ -61,17 +61,13 @@ def psql_command(config: dict[str, Any]) -> list[str]:
     return exec_sh(
         config,
         str(config["postgres_service"]),
-        'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" '
-        "--no-psqlrc --quiet 2>&1",
+        'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --no-psqlrc --quiet 2>&1',
     )
 
 
 def _checks(role: str) -> list[tuple[str, str, str | None]]:
     return [
-        *(
-            (f"{role} {name}", sql, refusal)
-            for name, sql, refusal in GATEWAY_STATEMENTS
-        ),
+        *((f"{role} {name}", sql, refusal) for name, sql, refusal in GATEWAY_STATEMENTS),
         *((f"owner {name}", sql, refusal) for name, sql, refusal in OWNER_STATEMENTS),
     ]
 
@@ -106,9 +102,7 @@ def judge(role: str, transcript: str) -> list[Outcome]:
     checks = _checks(role)
     if preamble_errors or END not in sections:
         reason = (
-            preamble_errors[0].strip()
-            if preamble_errors
-            else "psql did not run the whole check"
+            preamble_errors[0].strip() if preamble_errors else "psql did not run the whole check"
         )
         return [Outcome(name, False, reason) for name, _, _ in checks]
 
@@ -120,11 +114,7 @@ def judge(role: str, transcript: str) -> list[Outcome]:
             detail = "allowed" if passed else errors[0]
         else:
             passed = any(refusal in error for error in errors)
-            detail = (
-                f"refused ({refusal})"
-                if passed
-                else (errors[0] if errors else "NOT refused")
-            )
+            detail = f"refused ({refusal})" if passed else (errors[0] if errors else "NOT refused")
         outcomes.append(Outcome(name, passed, detail))
     return outcomes
 
@@ -132,9 +122,7 @@ def judge(role: str, transcript: str) -> list[Outcome]:
 Runner = Callable[..., CommandResult]
 
 
-def check_append_only(
-    config: dict[str, Any], root: Path, run: Runner = run_piped
-) -> list[Outcome]:
+def check_append_only(config: dict[str, Any], root: Path, run: Runner = run_piped) -> list[Outcome]:
     role = str(config["gateway_role"])
     table = str(config["audit_table"])
     with tempfile.TemporaryDirectory() as temp:
@@ -143,9 +131,7 @@ def check_append_only(
         script.write_text(psql_script(role, table), encoding="utf-8")
         result = run(psql_command(config), root, stdin=script, stdout=transcript)
         text = (
-            transcript.read_text(encoding="utf-8", errors="replace")
-            if transcript.exists()
-            else ""
+            transcript.read_text(encoding="utf-8", errors="replace") if transcript.exists() else ""
         )
     if result.returncode == NOT_FOUND:
         reason = "docker is not on PATH"

@@ -116,9 +116,7 @@ def test_a_directory_that_cannot_be_used_leaves_stdout_working(
     assert _file_handlers() == []
     [warning] = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert warning["level"] == "warning"
-    assert str(warning["event"]).startswith(
-        f"Log files are off: cannot write to {occupied}"
-    )
+    assert str(warning["event"]).startswith(f"Log files are off: cannot write to {occupied}")
     logging.getLogger("opcua").info("serving")
     assert json.loads(capsys.readouterr().out)["event"] == "serving"
 

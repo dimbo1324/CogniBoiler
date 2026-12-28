@@ -59,9 +59,7 @@ def field_updates(message: Any, mapping: Mapping[str, int]) -> list[Update]:
 
 def plant_updates(msg: pb.PlantStatusMsg) -> list[Update]:
     simulation = msg.simulation
-    not_good = sum(
-        1 for sensor in msg.sensors if sensor.quality != pb.SensorQuality.GOOD
-    )
+    not_good = sum(1 for sensor in msg.sensors if sensor.quality != pb.SensorQuality.GOOD)
     return [
         *field_updates(msg.actuators, ACTUATOR_FIELD_TO_NODEID),
         *field_updates(msg.emissions, EMISSIONS_FIELD_TO_NODEID),
@@ -127,15 +125,13 @@ def alarm_updates(alarms: pb.AlarmListMsg) -> list[Update]:
     unacknowledged = sum(
         1
         for alarm in open_alarms
-        if alarm.state
-        in (pb.AlarmState.ALARM_ACTIVE_UNACK, pb.AlarmState.ALARM_CLEARED_UNACK)
+        if alarm.state in (pb.AlarmState.ALARM_ACTIVE_UNACK, pb.AlarmState.ALARM_CLEARED_UNACK)
     )
     critical_active = sum(
         1
         for alarm in open_alarms
         if alarm.severity == "critical"
-        and alarm.state
-        in (pb.AlarmState.ALARM_ACTIVE_UNACK, pb.AlarmState.ALARM_ACTIVE_ACK)
+        and alarm.state in (pb.AlarmState.ALARM_ACTIVE_UNACK, pb.AlarmState.ALARM_ACTIVE_ACK)
     )
     return [
         # The list is one page (client.OPEN_ALARMS_LISTED); total counts them all.

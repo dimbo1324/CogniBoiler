@@ -79,9 +79,7 @@ __all__ = ["PLCService", "RuntimeMode"]
 STREAM_RETRY_DELAY_S: float = 0.2
 
 NO_PLANT_STATE: str = "no plant state received yet"
-ESTOP_UNSENT: str = (
-    "E-Stop latched; the plant has not yet acknowledged the trip command"
-)
+ESTOP_UNSENT: str = "E-Stop latched; the plant has not yet acknowledged the trip command"
 
 
 class PLCService:
@@ -125,9 +123,8 @@ class PLCService:
             username=mqtt_username,
             password=mqtt_password,
         )
-        self._targets = OperatorTargets(
-            lambda event: self._publisher.publish_event(event)
-        )
+        # Looked up on every event: tests put another publisher in its place.
+        self._targets = OperatorTargets(lambda event: self._publisher.publish_event(event))  # noqa: PLW0108
         self._run = PlantRun()
 
         self._lock = asyncio.Lock()
@@ -204,7 +201,7 @@ class PLCService:
             return "degraded"
         try:
             health = await self._physics.health()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - a health answer never raises
             logger.debug("PhysicsService health check failed: %s", link_error(exc))
             return "degraded"
         return str(health.status)
@@ -223,9 +220,7 @@ class PLCService:
         operator_id: str,
     ) -> ValidationResult:
         """Validate and store new targets; the working setpoints ramp toward them."""
-        return self._targets.update_setpoints(
-            pressure_pa, water_level_m, steam_temp_k, operator_id
-        )
+        return self._targets.update_setpoints(pressure_pa, water_level_m, steam_temp_k, operator_id)
 
     @property
     def load_demand_w(self) -> float | None:
@@ -267,9 +262,7 @@ class PLCService:
         spray_valve: float | None = None,
     ) -> ValidationResult:
         """Validate an operator's valve command, switch to MANUAL and forward it."""
-        result = self.validate_command(
-            fuel_valve, feedwater_valve, steam_valve, spray_valve
-        )
+        result = self.validate_command(fuel_valve, feedwater_valve, steam_valve, spray_valve)
         if not result.accepted:
             return result
         if int(source) not in EXTERNAL_COMMAND_SOURCES:
@@ -282,10 +275,7 @@ class PLCService:
             self._commands_rejected += 1
             return ValidationResult(
                 accepted=False,
-                reason=(
-                    f"command source {pb2.CommandSource.Name(source)} "
-                    "is reserved for the PLC"
-                ),
+                reason=(f"command source {pb2.CommandSource.Name(source)} is reserved for the PLC"),
             )
         operator = operator_id.strip()
         attributed = check_operator(operator)
@@ -294,16 +284,12 @@ class PLCService:
 
         async with self._lock:
             if self._interlock.emergency_stop.is_active:
-                return self._reject(
-                    "Emergency stop is active. Reset required before commands."
-                )
+                return self._reject("Emergency stop is active. Reset required before commands.")
             measurements = self._latest_measurements
             if measurements is None:
                 # Without a plant state the permissives cannot be judged.
                 return self._reject(NO_PLANT_STATE)
-            if fuel_valve > 0.0 and not self._interlock.fuel_permitted(
-                measurements.water_level_m
-            ):
+            if fuel_valve > 0.0 and not self._interlock.fuel_permitted(measurements.water_level_m):
                 return self._reject(
                     f"Fuel not permitted: drum level at or below "
                     f"{WATER_LEVEL_LIMITS.trip_low:.2f} m"
@@ -314,9 +300,7 @@ class PLCService:
                 feedwater_valve=feedwater_valve,
                 steam_valve=steam_valve,
                 spray_valve=(
-                    spray_valve
-                    if spray_valve is not None
-                    else self._current_spray_command()
+                    spray_valve if spray_valve is not None else self._current_spray_command()
                 ),
                 source=source,
                 operator_id=operator,
@@ -365,9 +349,7 @@ class PLCService:
             return refuse(attributed.reason)
         async with self._lock:
             if not self._interlock.emergency_stop.is_active:
-                return ValidationResult(
-                    accepted=True, reason="Emergency stop is not active."
-                )
+                return ValidationResult(accepted=True, reason="Emergency stop is not active.")
             blockers = self._reset_blockers()
             if blockers:
                 self._publisher.publish_event(
@@ -400,9 +382,7 @@ class PLCService:
     async def get_control_status(self) -> pb2.PLCStatusMsg:
         """The PLC's mode, targets, working setpoints, loops and alarm conditions."""
         output = self._controller.last_output
-        working = (
-            self._controller.working_setpoints() if self._controller.primed else None
-        )
+        working = self._controller.working_setpoints() if self._controller.primed else None
         return control_status(
             mode=to_proto(self._mode),
             emergency_stop_active=self._interlock.emergency_stop.is_active,
@@ -414,9 +394,7 @@ class PLCService:
             load_demand_w=self._targets.load_demand_w or 0.0,
             working=working,
             reset_blockers=(
-                self._reset_blockers()
-                if self._interlock.emergency_stop.is_active
-                else []
+                self._reset_blockers() if self._interlock.emergency_stop.is_active else []
             ),
             conditions=self._alarms.active(),
             loops=output.loops if output is not None else (),
@@ -448,14 +426,8 @@ class PLCService:
                 sensor_qualities=measurements.qualities,
             )
             trigger = self._interlock.emergency_stop.trigger_event
-            if (
-                not was_latched
-                and status.level is SafetyLevel.TRIP
-                and trigger is not None
-            ):
-                self._enter_estop(
-                    trigger, OPERATOR_INTERLOCK, PlcEventKind.INTERLOCK_TRIPPED
-                )
+            if not was_latched and status.level is SafetyLevel.TRIP and trigger is not None:
+                self._enter_estop(trigger, OPERATOR_INTERLOCK, PlcEventKind.INTERLOCK_TRIPPED)
 
             self._evaluate_alarms(measurements, arming, now)
 
@@ -501,18 +473,12 @@ class PLCService:
                 for transition in self._alarms.clear_all(now):
                     self._publisher.publish_alarm(transition)
                 self._publisher.publish_event(
-                    PlcEvent(
-                        PlcEventKind.RUN_CHANGED, OPERATOR_PHYSICS, {"run_id": m.run_id}
-                    )
+                    PlcEvent(PlcEventKind.RUN_CHANGED, OPERATOR_PHYSICS, {"run_id": m.run_id})
                 )
-            self._targets.seed_load_demand(
-                m.electrical_power_w, keep_existing=step.first_run
-            )
+            self._targets.seed_load_demand(m.electrical_power_w, keep_existing=step.first_run)
         return step.interval_s
 
-    def _evaluate_alarms(
-        self, m: ProcessMeasurements, arming: ArmingState, now: int
-    ) -> None:
+    def _evaluate_alarms(self, m: ProcessMeasurements, arming: ArmingState, now: int) -> None:
         values = alarm_values(m, self._interlock.last_pressure_rate)
         for transition in self._alarms.evaluate(values, arming, now):
             self._log_alarm(transition)
@@ -541,9 +507,7 @@ class PLCService:
             )
         )
 
-    def _enter_estop(
-        self, event: SafetyEvent, operator_id: str, kind: PlcEventKind
-    ) -> None:
+    def _enter_estop(self, event: SafetyEvent, operator_id: str, kind: PlcEventKind) -> None:
         self._trip_cause = SafetySnapshot.from_event(event)
         self._change_mode(RuntimeMode.ESTOP, operator_id)
         logger.warning(
@@ -569,15 +533,12 @@ class PLCService:
         """Shut the valves at once if the plant is known; the latch stands either way."""
         if self._latest_measurements is None:
             return ValidationResult(accepted=True)
-        sent = await self._forwarder.forward(
-            self._trip_command(self._latest_measurements, 0.0)
-        )
+        sent = await self._forwarder.forward(self._trip_command(self._latest_measurements, 0.0))
         if sent.accepted:
             return ValidationResult(accepted=True)
         # Every scan re-sends the trip command until the plant holds it.
         logger.warning(
-            "E-Stop by %s is latched, but the plant has not acknowledged the trip "
-            "command: %s",
+            "E-Stop by %s is latched, but the plant has not acknowledged the trip command: %s",
             operator,
             sent.reason,
         )
@@ -625,9 +586,7 @@ class PLCService:
         if overrides.feedwater is not None:
             feedwater = overrides.feedwater
         elif m.finite:
-            feedwater = self._controller.hold_level(
-                m, self._targets.setpoints.water_level_m, dt
-            )
+            feedwater = self._controller.hold_level(m, self._targets.setpoints.water_level_m, dt)
         else:
             feedwater = self._forwarder.latest.feedwater_valve
         return CommandSnapshot(

@@ -30,7 +30,7 @@ def _library_errors() -> tuple[type[BaseException], ...]:
     # The package must import without the MQTT library, but every service that runs a
     # session has it, and its MqttError always means the link, never the work.
     try:
-        from aiomqtt import MqttError
+        from aiomqtt import MqttError  # noqa: PLC0415 - optional at import time
     except ImportError:
         return ()
     return (MqttError,)
@@ -46,7 +46,7 @@ _LOGGER = logging.getLogger(__name__)
 
 def reconnect_jitter() -> float:
     """A factor within ±20 % of 1, so sessions that lost one broker do not retry in step."""
-    return random.uniform(1.0 - RECONNECT_JITTER, 1.0 + RECONNECT_JITTER)
+    return random.uniform(1.0 - RECONNECT_JITTER, 1.0 + RECONNECT_JITTER)  # noqa: S311 - not a secret
 
 
 class SupportsSubscribe(Protocol):
@@ -205,7 +205,7 @@ class MqttSession[ClientT]:
             except fatal as exc:
                 self._logger.error("%s: MQTT session stopped: %s", self._name, exc)
                 return
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - the session reconnects after any failure
                 self._failures += 1
                 if self._stayed_up():
                     self._settle()

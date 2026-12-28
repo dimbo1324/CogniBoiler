@@ -123,9 +123,7 @@ class CommandTest(unittest.TestCase):
         script = influx_restore_command(CONFIG)[-1]
         self.assertNotIn("--token", script)
         self.assertNotIn(" -t ", script)
-        self.assertIn(
-            'INFLUX_TOKEN="$DOCKER_INFLUXDB_INIT_ADMIN_TOKEN" influx restore', script
-        )
+        self.assertIn('INFLUX_TOKEN="$DOCKER_INFLUXDB_INIT_ADMIN_TOKEN" influx restore', script)
 
 
 class FakeDocker:
@@ -165,9 +163,7 @@ class MainTest(unittest.TestCase):
     def tearDown(self) -> None:
         self._temp.cleanup()
 
-    def _restore(
-        self, docker: FakeDocker, *argv: str, consent: bool = True
-    ) -> tuple[int, str]:
+    def _restore(self, docker: FakeDocker, *argv: str, consent: bool = True) -> tuple[int, str]:
         with (
             mock.patch.object(restore, "repo_root", return_value=self.root),
             mock.patch.object(restore, "confirm", return_value=consent) as asked,

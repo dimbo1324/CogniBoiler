@@ -77,9 +77,7 @@ def claims(session_id: str, user_id: int, **overrides: Any) -> dict[str, Any]:
 
 
 def signed(payload: dict[str, Any], private_pem: str | None = None) -> str:
-    return jwt.encode(
-        payload, private_pem or settings.jwt_private_key, algorithm="RS256"
-    )
+    return jwt.encode(payload, private_pem or settings.jwt_private_key, algorithm="RS256")
 
 
 def unsigned(header: dict[str, Any], payload: dict[str, Any], key: bytes) -> str:
@@ -93,18 +91,14 @@ def unsigned(header: dict[str, Any], payload: dict[str, Any], key: bytes) -> str
 
 
 async def session_of(client: AsyncClient, tokens: dict[str, str]) -> tuple[str, int]:
-    profile = await client.get(
-        "/auth/me", headers={"Authorization": f"Bearer {tokens['access']}"}
-    )
+    profile = await client.get("/auth/me", headers={"Authorization": f"Bearer {tokens['access']}"})
     assert profile.status_code == 200, profile.text
     body = profile.json()
     return str(body["session_id"]), int(body["id"])
 
 
 async def status_with(client: AsyncClient, token: str) -> tuple[int, str]:
-    response = await client.get(
-        "/api/v1/status", headers={"Authorization": f"Bearer {token}"}
-    )
+    response = await client.get("/api/v1/status", headers={"Authorization": f"Bearer {token}"})
     return response.status_code, str(response.json().get("code", ""))
 
 
@@ -184,9 +178,7 @@ class TestAccessTokens:
         self, client: AsyncClient, operator_tokens: dict[str, str]
     ) -> None:
         session_id, user_id = await session_of(client, operator_tokens)
-        token = unsigned(
-            {"alg": "none", "typ": "JWT"}, claims(session_id, user_id), b""
-        )
+        token = unsigned({"alg": "none", "typ": "JWT"}, claims(session_id, user_id), b"")
         assert await status_with(client, token) == (401, "auth.token_invalid")
 
     async def test_a_refresh_token_is_not_a_bearer_token(
@@ -265,9 +257,7 @@ class TestKeysAreParsedOnce:
         after = jwt_handler.verifying_key.cache_info()
         assert after.misses == before.misses
 
-    def test_a_swapped_key_is_used_at_once(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_a_swapped_key_is_used_at_once(self, monkeypatch: pytest.MonkeyPatch) -> None:
         private, public = _pem_pair()
         monkeypatch.setattr(settings, "jwt_private_key", private)
         monkeypatch.setattr(settings, "jwt_public_key", public)
@@ -279,16 +269,12 @@ class TestStartUpValidation:
     def test_the_configured_pair_is_accepted(self) -> None:
         validate_signing_keys()
 
-    def test_a_missing_key_stops_start_up(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_a_missing_key_stops_start_up(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, "jwt_public_key", "")
         with pytest.raises(RuntimeError, match="jwt_public_key"):
             validate_signing_keys()
 
-    def test_a_mismatched_pair_stops_start_up(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_a_mismatched_pair_stops_start_up(self, monkeypatch: pytest.MonkeyPatch) -> None:
         _, other_public = _pem_pair()
         monkeypatch.setattr(settings, "jwt_public_key", other_public)
         with pytest.raises(RuntimeError, match="do not match"):
@@ -330,9 +316,7 @@ class TestSettingsArePinned:
             {"login_max_concurrent_hashes": 0},
         ],
     )
-    def test_values_that_would_disable_a_defence_are_refused(
-        self, field: dict[str, Any]
-    ) -> None:
+    def test_values_that_would_disable_a_defence_are_refused(self, field: dict[str, Any]) -> None:
         with pytest.raises(ValidationError):
             Settings(_env_file=None, **field)
 
@@ -368,9 +352,7 @@ class TestNoWorkingDefaults:
         assert Settings(_env_file=None).cors_allowed_origins == []
 
     def test_an_origin_can_still_be_configured(self) -> None:
-        configured = Settings(
-            _env_file=None, cors_allowed_origins=["http://127.0.0.1:5173"]
-        )
+        configured = Settings(_env_file=None, cors_allowed_origins=["http://127.0.0.1:5173"])
         assert configured.cors_allowed_origins == ["http://127.0.0.1:5173"]
 
     def test_alembic_ini_holds_no_database_url_that_could_connect(self) -> None:

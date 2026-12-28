@@ -112,9 +112,7 @@ def load_env(root: Path, env_file: str) -> dict[str, str]:
     """
     path = root / env_file
     if not path.is_file():
-        raise EnvFileError(
-            f"{env_file} is missing — the stack cannot have been started"
-        )
+        raise EnvFileError(f"{env_file} is missing — the stack cannot have been started")
     try:
         return values(parse(path.read_text(encoding="utf-8")))
     except EnvFileError as error:

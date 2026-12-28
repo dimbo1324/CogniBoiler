@@ -42,9 +42,7 @@ def decode_json_object(
     if len(payload) > max_bytes:
         return None
     try:
-        value = json.loads(
-            payload, parse_constant=_refuse_constant, parse_float=_finite_float
-        )
+        value = json.loads(payload, parse_constant=_refuse_constant, parse_float=_finite_float)
     except ValueError, RecursionError, OverflowError:
         # ValueError covers JSONDecodeError, UnicodeDecodeError and the digit limit on
         # integers; RecursionError is deep nesting.

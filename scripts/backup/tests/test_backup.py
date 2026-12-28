@@ -89,9 +89,7 @@ class CommandTest(unittest.TestCase):
         script = influx_backup_command(CONFIG)[-1]
         self.assertNotIn("--token", script)
         self.assertNotIn(" -t ", script)
-        self.assertIn(
-            'INFLUX_TOKEN="$DOCKER_INFLUXDB_INIT_ADMIN_TOKEN" influx backup', script
-        )
+        self.assertIn('INFLUX_TOKEN="$DOCKER_INFLUXDB_INIT_ADMIN_TOKEN" influx backup', script)
 
     def test_the_backup_is_copied_out_and_the_container_is_left_clean(self) -> None:
         copy = influx_copy_command(CONFIG, Path("backups/20260920T070638Z/influxdb"))
@@ -113,9 +111,7 @@ class CommandTest(unittest.TestCase):
 
 class ManifestTest(unittest.TestCase):
     def test_the_manifest_says_when_and_what_without_a_secret(self) -> None:
-        written = json.loads(
-            manifest(MOMENT, CONFIG, {"postgres.sql": 12, "influxdb": 34})
-        )
+        written = json.loads(manifest(MOMENT, CONFIG, {"postgres.sql": 12, "influxdb": 34}))
         self.assertEqual(written["taken_at"], "2026-09-20T07:06:38+00:00")
         self.assertEqual(written["project"], "cogniboiler")
         self.assertEqual(written["files"], {"postgres.sql": 12, "influxdb": 34})

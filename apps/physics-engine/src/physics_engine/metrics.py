@@ -29,15 +29,9 @@ STEP_SECONDS = Histogram(
     "Wall-clock time to compute one plant step.",
     buckets=(0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25),
 )
-SIMULATION_TIME = Gauge(
-    "physics_simulation_time_seconds", "Simulated time of the current run."
-)
-SPEED_FACTOR = Gauge(
-    "physics_simulation_speed_factor", "Simulated seconds per wall-clock second."
-)
-RUNNING = Gauge(
-    "physics_simulation_running", "1 while the runtime is healthy and not paused."
-)
+SIMULATION_TIME = Gauge("physics_simulation_time_seconds", "Simulated time of the current run.")
+SPEED_FACTOR = Gauge("physics_simulation_speed_factor", "Simulated seconds per wall-clock second.")
+RUNNING = Gauge("physics_simulation_running", "1 while the runtime is healthy and not paused.")
 ACTIVE_FAULTS = Gauge("physics_active_faults", "Faults active in the plant.")
 RUN_ID = Gauge("physics_run_id", "Changes whenever a scenario is loaded.")
 
@@ -52,7 +46,4 @@ def observe_runtime(runtime: PhysicsRuntime) -> None:
 
 
 def _advancing(runtime: PhysicsRuntime) -> bool:
-    return (
-        runtime.status == "running"
-        and runtime.simulation_status().run_state == "running"
-    )
+    return runtime.status == "running" and runtime.simulation_status().run_state == "running"

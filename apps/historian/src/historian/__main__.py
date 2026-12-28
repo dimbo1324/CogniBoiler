@@ -67,9 +67,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_METRICS_PORT,
         help="Prometheus /metrics port, 0 to disable",
     )
-    parser.add_argument(
-        "--metrics-host", default="127.0.0.1", help="interface for /metrics"
-    )
+    parser.add_argument("--metrics-host", default="127.0.0.1", help="interface for /metrics")
     return parser.parse_args(argv)
 
 

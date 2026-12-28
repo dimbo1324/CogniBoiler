@@ -6,8 +6,8 @@ requires-python = ">=3.15"
 dependencies = [
     "cogniboiler-observability",
     "cogniboiler-runtime",
-    "grpcio>=1.75.1",
-    "protobuf>=6.31.1",
+    "grpcio>=1.86.1",
+    "protobuf>=7.37.1",
     "aiomqtt>=2.5.1",
 ]
 

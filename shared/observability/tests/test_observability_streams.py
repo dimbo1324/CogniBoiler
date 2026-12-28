@@ -32,23 +32,17 @@ def _identity(value: bytes) -> bytes:
     return value
 
 
-async def _count(
-    request: bytes, context: grpc.aio.ServicerContext
-) -> AsyncIterator[bytes]:
+async def _count(request: bytes, context: grpc.aio.ServicerContext) -> AsyncIterator[bytes]:
     for number in range(int(request or b"3")):
         yield f"{number}:{current_correlation_id()}".encode()
 
 
-async def _break(
-    request: bytes, context: grpc.aio.ServicerContext
-) -> AsyncIterator[bytes]:
+async def _break(request: bytes, context: grpc.aio.ServicerContext) -> AsyncIterator[bytes]:
     yield b"first"
     await context.abort(grpc.StatusCode.FAILED_PRECONDITION, "not now")
 
 
-async def _forever(
-    request: bytes, context: grpc.aio.ServicerContext
-) -> AsyncIterator[bytes]:
+async def _forever(request: bytes, context: grpc.aio.ServicerContext) -> AsyncIterator[bytes]:
     while True:
         yield b"tick"
         await asyncio.sleep(0.01)

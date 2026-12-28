@@ -47,9 +47,7 @@ def capture_commands(config: dict[str, Any], install: bool) -> list[list[str]]:
     web = str(config["web_dir"])
     commands = []
     if install:
-        commands.append(
-            ["pnpm", "--dir", web, "exec", "playwright", "install", "chromium"]
-        )
+        commands.append(["pnpm", "--dir", web, "exec", "playwright", "install", "chromium"])
     commands.append(
         [
             "pnpm",
@@ -90,9 +88,7 @@ def capture(root: Path, config: dict[str, Any], url: str, install: bool) -> bool
             fail("pnpm is not on PATH — install Node and enable corepack")
             return False
         if not result.ok:
-            fail(
-                "the capture did not finish; the unit is put back at nominal either way"
-            )
+            fail("the capture did not finish; the unit is put back at nominal either way")
             return False
     return True
 
@@ -108,13 +104,9 @@ def encode(root: Path, config: dict[str, Any]) -> None:
         source = raw / str(shot["source"])
         if not source.is_file():
             raise MediaError(f"{source.name} was not captured")
-        attempt, data = first_that_fits(
-            attempts, functools.partial(encode_png, source), budget
-        )
+        attempt, data = first_that_fits(attempts, functools.partial(encode_png, source), budget)
         (out / str(shot["target"])).write_bytes(data)
-        ok(
-            f"{shot['target']}: {len(data) / BYTES_PER_KIB:.0f} KiB, {attempt.describe()}"
-        )
+        ok(f"{shot['target']}: {len(data) / BYTES_PER_KIB:.0f} KiB, {attempt.describe()}")
 
     gif = config["gif"]
     frames = load_frames((raw / str(gif["manifest"])).read_text(encoding="utf-8"))
@@ -142,9 +134,7 @@ def main(argv: list[str]) -> int:
         description="Take the README's screenshots and demo GIF from a running stack.",
     )
     parser.add_argument("--url", help="console URL (default: the stack's nginx entry)")
-    parser.add_argument(
-        "--no-install", action="store_true", help="do not install Chromium first"
-    )
+    parser.add_argument("--no-install", action="store_true", help="do not install Chromium first")
     parser.add_argument(
         "--skip-capture",
         action="store_true",

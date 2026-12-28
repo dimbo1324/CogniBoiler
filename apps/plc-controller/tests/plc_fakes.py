@@ -76,13 +76,10 @@ def state(
             steam_valve_command=v["steam_command"],
             spray_valve_command=v["spray_command"],
         ),
-        simulation_time_s=(
-            float(step) if simulation_time_s is None else simulation_time_s
-        ),
+        simulation_time_s=(float(step) if simulation_time_s is None else simulation_time_s),
         simulation=pb2.SimulationStatusMsg(step_count=step, run_id=run_id),
         sensors=[
-            pb2.SensorStatusMsg(sensor_id=sensor, quality=code)
-            for sensor, code in quality.items()
+            pb2.SensorStatusMsg(sensor_id=sensor, quality=code) for sensor, code in quality.items()
         ],
     )
 

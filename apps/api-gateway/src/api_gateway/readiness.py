@@ -52,11 +52,9 @@ async def _probe(
     started = time.perf_counter()
     try:
         await asyncio.wait_for(check(), timeout=settings.ready_check_timeout_s)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - any failure means the component is down
         logger.debug("Readiness check %s failed: %s", name, exc)
-        return ComponentHealth(
-            name=name, state="down", required=required, latency_ms=None
-        )
+        return ComponentHealth(name=name, state="down", required=required, latency_ms=None)
     return ComponentHealth(
         name=name,
         state="up",

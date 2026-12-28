@@ -44,16 +44,12 @@ def _run(step_list: list[dict], results: dict[str, int]) -> tuple[int, str]:
 
 class RunStepsTest(unittest.TestCase):
     def test_every_step_passing_is_a_zero_exit(self) -> None:
-        code, output = _run(
-            [{"label": "one", "argv": ["a"]}, {"label": "two", "argv": ["b"]}], {}
-        )
+        code, output = _run([{"label": "one", "argv": ["a"]}, {"label": "two", "argv": ["b"]}], {})
         self.assertEqual(code, 0)
         self.assertIn("one", output)
 
     def test_a_required_failure_stops_the_run(self) -> None:
-        code, _ = _run(
-            [{"label": "one", "argv": ["a"]}, {"label": "two", "argv": ["b"]}], {"a": 3}
-        )
+        code, _ = _run([{"label": "one", "argv": ["a"]}, {"label": "two", "argv": ["b"]}], {"a": 3})
         self.assertEqual(code, 1)
 
     def test_the_steps_that_never_ran_are_named_in_the_summary(self) -> None:
@@ -85,9 +81,7 @@ class RunStepsTest(unittest.TestCase):
     def test_a_missing_required_tool_is_reported_as_missing_not_as_a_failure(
         self,
     ) -> None:
-        _code, output = _run(
-            [{"label": "needs a tool", "argv": ["a"]}], {"a": steps.NOT_FOUND}
-        )
+        _code, output = _run([{"label": "needs a tool", "argv": ["a"]}], {"a": steps.NOT_FOUND})
         self.assertIn("MISSING", output)
 
 

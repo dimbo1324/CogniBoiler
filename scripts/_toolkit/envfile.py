@@ -36,9 +36,7 @@ def _closing_quote(text: str) -> int:
 
 def _only_a_comment_after(key: str, trailer: str) -> None:
     if not _TRAILER.fullmatch(trailer):
-        raise EnvFileError(
-            f"{key}: only a # comment may follow the closing quote, not {trailer!r}"
-        )
+        raise EnvFileError(f"{key}: only a # comment may follow the closing quote, not {trailer!r}")
 
 
 @dataclass(frozen=True)

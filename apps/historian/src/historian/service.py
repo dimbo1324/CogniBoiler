@@ -23,7 +23,7 @@ from historian.writer import InfluxWriter
 
 logger = logging.getLogger("historian")
 
-TOKEN_ENV = "INFLUXDB_TOKEN"
+TOKEN_ENV = "INFLUXDB_TOKEN"  # noqa: S105 - the variable's name, not its value
 
 
 async def main(args: argparse.Namespace, influx_token: str) -> None:

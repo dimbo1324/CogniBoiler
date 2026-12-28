@@ -38,7 +38,7 @@ from scripts._toolkit.processes import NOT_FOUND, run, run_piped
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
-CONTAINER_TEMP = "/tmp/cogniboiler-restore"  # noqa: S108 — inside the container, not here
+CONTAINER_TEMP = "/tmp/cogniboiler-restore"
 
 
 def backup_folders(base: Path) -> list[Path]:
@@ -46,9 +46,7 @@ def backup_folders(base: Path) -> list[Path]:
     if not base.is_dir():
         return []
     return sorted(
-        item
-        for item in base.iterdir()
-        if item.is_dir() and (item / "postgres.sql").is_file()
+        item for item in base.iterdir() if item.is_dir() and (item / "postgres.sql").is_file()
     )
 
 
@@ -129,9 +127,7 @@ def replace_data(
     config: dict[str, Any], root: Path, folder: Path, rows: list[tuple[str, str]]
 ) -> bool:
     """PostgreSQL, then InfluxDB; stops at the first failure and says what it left."""
-    if not run_piped(
-        postgres_restore_command(config), root, stdin=folder / "postgres.sql"
-    ).ok:
+    if not run_piped(postgres_restore_command(config), root, stdin=folder / "postgres.sql").ok:
         rows.append(("PostgreSQL restored", "FAILED, rolled back"))
         rows.append(("InfluxDB restored", "not run (PostgreSQL failed)"))
         fail(
@@ -169,9 +165,7 @@ def main(argv: list[str]) -> int:
         dest="source",
         help="the backup folder (default: the newest one under backups/)",
     )
-    parser.add_argument(
-        "--into", help="where the backup folders live (default: backups)"
-    )
+    parser.add_argument("--into", help="where the backup folders live (default: backups)")
     parser.add_argument(
         "--yes", action="store_true", help="do not ask before overwriting the databases"
     )
@@ -200,9 +194,7 @@ def main(argv: list[str]) -> int:
 
     folder = chosen_folder(base, args.source)
     if folder is None:
-        fail(
-            f"no backup to restore in {base}: run backup first, or name one with --from"
-        )
+        fail(f"no backup to restore in {base}: run backup first, or name one with --from")
         return 1
 
     heading(f"restore — {folder.name}")

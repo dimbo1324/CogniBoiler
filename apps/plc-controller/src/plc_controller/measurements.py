@@ -133,9 +133,7 @@ class ProcessMeasurements:
                 steam=actuators.steam_valve_command,
                 spray=actuators.spray_valve_command,
             ),
-            qualities={
-                sensor.sensor_id: _quality(sensor.quality) for sensor in state.sensors
-            },
+            qualities={sensor.sensor_id: _quality(sensor.quality) for sensor in state.sensors},
         )
         failed = {
             sensor: SignalQuality.BAD

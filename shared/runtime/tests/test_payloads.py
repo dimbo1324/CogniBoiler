@@ -27,9 +27,7 @@ class TestDecodeJsonObject:
         assert decoded["alarm_id"] == 7
 
     def test_text_is_decoded_like_bytes(self) -> None:
-        assert decode_json_object('{"kind": "mode_changed"}') == {
-            "kind": "mode_changed"
-        }
+        assert decode_json_object('{"kind": "mode_changed"}') == {"kind": "mode_changed"}
 
     @pytest.mark.parametrize(
         ("raw", "case"),
@@ -41,9 +39,7 @@ class TestDecodeJsonObject:
             (b'{"nested": {"value": NaN}}', "NaN below the top level"),
         ],
     )
-    def test_a_non_finite_number_rejects_the_payload(
-        self, raw: bytes, case: str
-    ) -> None:
+    def test_a_non_finite_number_rejects_the_payload(self, raw: bytes, case: str) -> None:
         assert decode_json_object(raw) is None, case
 
     @pytest.mark.parametrize(
@@ -90,9 +86,7 @@ class TestFiniteNumber:
     @pytest.mark.parametrize(
         ("value", "expected"), [(1, 1.0), (2.5, 2.5), (-0.0, 0.0), (10**20, 1e20)]
     )
-    def test_a_finite_number_is_returned_as_a_float(
-        self, value: object, expected: float
-    ) -> None:
+    def test_a_finite_number_is_returned_as_a_float(self, value: object, expected: float) -> None:
         number = finite_number(value)
         assert isinstance(number, float)
         assert number == expected

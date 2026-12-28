@@ -65,9 +65,7 @@ class CatalogImportTest(unittest.TestCase):
             with self.subTest(script=script.title):
                 module = importlib.import_module(f"{script.module}.__main__")
                 entry = getattr(module, "main", None)
-                self.assertTrue(
-                    callable(entry), f"{script.module} has no callable main"
-                )
+                self.assertTrue(callable(entry), f"{script.module} has no callable main")
 
     def test_every_script_config_directory_is_present(self) -> None:
         """Settings live in JSON by design, so a script whose config is gone is broken
@@ -77,9 +75,7 @@ class CatalogImportTest(unittest.TestCase):
                 directory = ROOT / Path(*script.module.split("."))
                 config = directory / "config"
                 self.assertTrue(config.is_dir(), f"{script.module} has no config/")
-                self.assertTrue(
-                    any(config.glob("*.json")), f"{script.module}/config holds no JSON"
-                )
+                self.assertTrue(any(config.glob("*.json")), f"{script.module}/config holds no JSON")
 
     def test_scripts_do_not_import_one_another(self) -> None:
         """The owner's rule: script implementations must not be interdependent. Only

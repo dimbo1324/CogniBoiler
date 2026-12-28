@@ -64,7 +64,7 @@ class LatchMemory:
                 file.write(_encode(event))
                 file.flush()
                 os.fsync(file.fileno())
-            os.replace(partial, self._path)
+            partial.replace(self._path)
         except OSError as exc:
             if not self._failing:
                 logger.warning(
@@ -100,9 +100,7 @@ class LatchMemory:
         return _event(UNREADABLE_MEMORY, 1.0, 1.0, now_ms())
 
 
-def _event(
-    parameter: str, value: float, threshold: float, timestamp_ms: int
-) -> SafetyEvent:
+def _event(parameter: str, value: float, threshold: float, timestamp_ms: int) -> SafetyEvent:
     return SafetyEvent(
         timestamp_ms=timestamp_ms,
         parameter=parameter,
@@ -134,6 +132,4 @@ def _decode(text: str) -> SafetyEvent:
     threshold = float(stored["threshold"])
     if math.isnan(threshold):
         raise ValueError("no threshold")
-    return _event(
-        parameter, float(stored["value"]), threshold, int(stored["timestamp_ms"])
-    )
+    return _event(parameter, float(stored["value"]), threshold, int(stored["timestamp_ms"]))

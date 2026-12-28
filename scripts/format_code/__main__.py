@@ -31,9 +31,7 @@ def main(argv: list[str]) -> int:
 
     root = repo_root()
     config = load_config(SCRIPT_DIR, "steps.json")
-    steps, skipped = select_steps(
-        config["check_steps" if args.check else "steps"], root
-    )
+    steps, skipped = select_steps(config["check_steps" if args.check else "steps"], root)
     title = "format-code (check only)" if args.check else "format-code"
     return run_steps(steps, root, title=title, keep_going=True, skipped=skipped)
 

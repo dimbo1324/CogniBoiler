@@ -73,6 +73,4 @@ class TestPublisherMetrics:
 
     def test_the_warning_counter_says_what_it_counts(self) -> None:
         svc, _ = plc()
-        assert documentation(svc, "plc_warnings") == (
-            "Scans that raised an interlock warning."
-        )
+        assert documentation(svc, "plc_warnings") == ("Scans that raised an interlock warning.")

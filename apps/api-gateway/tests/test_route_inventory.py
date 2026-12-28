@@ -82,15 +82,11 @@ def endpoints() -> list[Endpoint]:
         if not isinstance(route, APIRoute):
             continue
         dependant = getattr(context, "dependant", None) or route.dependant
-        for method in sorted(route.methods):
-            found.append(
-                Endpoint(
-                    method,
-                    context.path or route.path,
-                    dependant,
-                    route.include_in_schema,
-                )
-            )
+        path = context.path or route.path
+        found.extend(
+            Endpoint(method, path, dependant, route.include_in_schema)
+            for method in sorted(route.methods)
+        )
     return found
 
 
@@ -137,9 +133,7 @@ class TestInventory:
             if endpoint.method not in MUTATING
         ],
     )
-    def test_every_read_declares_a_role_unless_it_is_public(
-        self, endpoint: Endpoint
-    ) -> None:
+    def test_every_read_declares_a_role_unless_it_is_public(self, endpoint: Endpoint) -> None:
         if endpoint.path in PUBLIC_READS or not endpoint.include_in_schema:
             return
         if (endpoint.method, endpoint.path) in ANY_SIGNED_IN_USER:
@@ -149,14 +143,13 @@ class TestInventory:
 
     def test_the_allow_lists_name_routes_that_exist(self) -> None:
         present = {(endpoint.method, endpoint.path) for endpoint in endpoints()}
-        assert UNGUARDED_MUTATIONS <= present
-        assert ANY_SIGNED_IN_USER <= present
+        assert present >= UNGUARDED_MUTATIONS
+        assert present >= ANY_SIGNED_IN_USER
         assert {path for _, path in present} >= PUBLIC_READS
 
     def test_safety_actions_need_an_engineer(self) -> None:
         roles = {
-            (endpoint.method, endpoint.path): minimum_role(endpoint)
-            for endpoint in endpoints()
+            (endpoint.method, endpoint.path): minimum_role(endpoint) for endpoint in endpoints()
         }
         assert roles[("POST", "/api/v1/commands/reset")] == "engineer"
         assert roles[("POST", "/api/v1/commands/setpoint")] == "engineer"

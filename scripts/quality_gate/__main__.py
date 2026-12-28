@@ -32,9 +32,7 @@ def main(argv: list[str]) -> int:
 
     root = repo_root()
     config = load_config(SCRIPT_DIR, "steps.json")
-    steps, skipped = select_steps(
-        config["quick_steps" if args.quick else "steps"], root
-    )
+    steps, skipped = select_steps(config["quick_steps" if args.quick else "steps"], root)
     title = "quality-gate (quick)" if args.quick else "quality-gate (full)"
     return run_steps(steps, root, title=title, keep_going=True, skipped=skipped)
 

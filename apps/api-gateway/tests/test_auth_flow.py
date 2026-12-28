@@ -24,9 +24,7 @@ NEW_PASSWORD = "Copper-Kettle-Bridge-7"
 @pytest_asyncio.fixture
 async def browser(app: FastAPI) -> AsyncGenerator[AsyncClient]:
     """A client on https, so the Secure refresh cookie is kept and sent back."""
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="https://console.test"
-    ) as c:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://console.test") as c:
         yield c
 
 
@@ -42,18 +40,14 @@ async def sign_in(
     username: str = "operator1",
     password: str = "operator_password",
 ) -> dict[str, str]:
-    response = await client.post(
-        "/auth/login", json={"username": username, "password": password}
-    )
+    response = await client.post("/auth/login", json={"username": username, "password": password})
     assert response.status_code == 200, response.text
     body = response.json()
     return {"access": body["access_token"], "refresh": body["refresh_token"]}
 
 
 class TestSignIn:
-    async def test_the_answer_names_the_user_and_the_expiries(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_the_answer_names_the_user_and_the_expiries(self, client: AsyncClient) -> None:
         response = await client.post(
             "/auth/login",
             json={"username": "engineer1", "password": "engineer_password"},
@@ -82,9 +76,7 @@ class TestSignIn:
     ) -> None:
         sessions = app.dependency_overrides[get_db]()
         db = await anext(sessions)
-        await db.execute(
-            update(User).where(User.username == "viewer1").values(is_active=False)
-        )
+        await db.execute(update(User).where(User.username == "viewer1").values(is_active=False))
         await db.commit()
         await sessions.aclose()
 
@@ -98,11 +90,7 @@ class TestSignIn:
             "/auth/login", json={"username": "ghost", "password": "wrong_password"}
         )
         assert blocked.status_code == wrong.status_code == unknown.status_code == 401
-        assert (
-            blocked.json()["detail"]
-            == wrong.json()["detail"]
-            == unknown.json()["detail"]
-        )
+        assert blocked.json()["detail"] == wrong.json()["detail"] == unknown.json()["detail"]
 
     async def test_the_profile_is_the_signed_in_user(self, client: AsyncClient) -> None:
         tokens = await sign_in(client)
@@ -121,9 +109,7 @@ class TestSignIn:
 
 
 class TestRefresh:
-    async def test_the_cookie_alone_refreshes_the_session(
-        self, browser: AsyncClient
-    ) -> None:
+    async def test_the_cookie_alone_refreshes_the_session(self, browser: AsyncClient) -> None:
         await sign_in(browser)
         first_cookie = browser.cookies.get(settings.refresh_cookie_name)
         response = await browser.post("/auth/refresh")
@@ -139,12 +125,8 @@ class TestRefresh:
         self, client: AsyncClient
     ) -> None:
         tokens = await sign_in(client)
-        first = await client.post(
-            "/auth/refresh", json={"refresh_token": tokens["refresh"]}
-        )
-        late = await client.post(
-            "/auth/refresh", json={"refresh_token": tokens["refresh"]}
-        )
+        first = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh"]})
+        late = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh"]})
         assert late.status_code == 401
         assert late.json()["code"] == "auth.refresh_superseded"
         successor = await client.post(
@@ -157,12 +139,8 @@ class TestRefresh:
     ) -> None:
         monkeypatch.setattr(settings, "refresh_reuse_grace_s", 0.0)
         tokens = await sign_in(client)
-        first = await client.post(
-            "/auth/refresh", json={"refresh_token": tokens["refresh"]}
-        )
-        replay = await client.post(
-            "/auth/refresh", json={"refresh_token": tokens["refresh"]}
-        )
+        first = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh"]})
+        replay = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh"]})
         assert replay.status_code == 401
         assert replay.json()["code"] == "auth.refresh_reused"
         assert settings.refresh_cookie_name in replay.headers["set-cookie"]
@@ -195,9 +173,7 @@ class TestRefresh:
         response = await client.post("/auth/refresh", json={"refresh_token": forged})
         assert response.status_code == 401
         assert response.json()["code"] == "auth.refresh_invalid"
-        genuine = await client.post(
-            "/auth/refresh", json={"refresh_token": tokens["refresh"]}
-        )
+        genuine = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh"]})
         assert genuine.status_code == 200
 
     async def test_refresh_for_a_blocked_account_closes_the_family(
@@ -206,13 +182,9 @@ class TestRefresh:
         tokens = await sign_in(client)
         sessions = app.dependency_overrides[get_db]()
         db = await anext(sessions)
-        await db.execute(
-            update(User).where(User.username == "operator1").values(is_active=False)
-        )
+        await db.execute(update(User).where(User.username == "operator1").values(is_active=False))
         await db.commit()
-        response = await client.post(
-            "/auth/refresh", json={"refresh_token": tokens["refresh"]}
-        )
+        response = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh"]})
         assert response.status_code == 401
         assert response.json()["code"] == "auth.refresh_invalid"
         reasons = (
@@ -225,31 +197,22 @@ class TestRefresh:
         await sessions.aclose()
         assert reasons and set(reasons) == {"blocked"}
 
-    async def test_a_refresh_keeps_the_session_expiry(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_a_refresh_keeps_the_session_expiry(self, client: AsyncClient) -> None:
         login = await client.post(
             "/auth/login", json={"username": "viewer1", "password": "viewer_password"}
         )
         refreshed = await client.post(
             "/auth/refresh", json={"refresh_token": login.json()["refresh_token"]}
         )
-        assert (
-            refreshed.json()["session_expires_at_ms"]
-            == login.json()["session_expires_at_ms"]
-        )
+        assert refreshed.json()["session_expires_at_ms"] == login.json()["session_expires_at_ms"]
 
 
 class TestSignOut:
-    async def test_a_bearer_token_alone_closes_its_session(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_a_bearer_token_alone_closes_its_session(self, client: AsyncClient) -> None:
         tokens = await sign_in(client)
         response = await client.post("/auth/logout", headers=bearer(tokens))
         assert response.status_code == 200
-        again = await client.post(
-            "/auth/refresh", json={"refresh_token": tokens["refresh"]}
-        )
+        again = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh"]})
         assert again.status_code == 401
 
     async def test_signing_out_without_a_session_still_answers_200(
@@ -263,9 +226,7 @@ class TestSignOut:
     async def test_a_garbage_refresh_cookie_still_signs_out_cleanly(
         self, browser: AsyncClient
     ) -> None:
-        browser.cookies.set(
-            settings.refresh_cookie_name, "not-a-jwt", domain="console.test"
-        )
+        browser.cookies.set(settings.refresh_cookie_name, "not-a-jwt", domain="console.test")
         response = await browser.post("/auth/logout")
         assert response.status_code == 200
         assert "max-age=0" in response.headers["set-cookie"].lower()
@@ -349,13 +310,9 @@ class TestThrottle:
         self, app: FastAPI, client: AsyncClient
     ) -> None:
         tight_throttle(app)
-        await client.post(
-            "/auth/login", json={"username": "viewer1", "password": "wrong_password"}
-        )
+        await client.post("/auth/login", json={"username": "viewer1", "password": "wrong_password"})
         await sign_in(client, "viewer1", "viewer_password")
-        await client.post(
-            "/auth/login", json={"username": "viewer1", "password": "wrong_password"}
-        )
+        await client.post("/auth/login", json={"username": "viewer1", "password": "wrong_password"})
         response = await client.post(
             "/auth/login", json={"username": "viewer1", "password": "viewer_password"}
         )
@@ -382,9 +339,7 @@ class TestPasswordChange:
             current["refresh"],
         )
         for old in (other, current):
-            refused = await client.post(
-                "/auth/refresh", json={"refresh_token": old["refresh"]}
-            )
+            refused = await client.post("/auth/refresh", json={"refresh_token": old["refresh"]})
             assert refused.status_code == 401
         await sign_in(client, "operator1", NEW_PASSWORD)
 
@@ -398,9 +353,7 @@ class TestPasswordChange:
         assert response.status_code == 403
         assert response.json()["code"] == "auth.password_mismatch"
 
-    async def test_the_same_password_again_is_refused(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_the_same_password_again_is_refused(self, client: AsyncClient) -> None:
         tokens = await sign_in(client, "engineer1", "engineer_password")
         response = await client.post(
             "/auth/password",
@@ -413,9 +366,7 @@ class TestPasswordChange:
         assert response.status_code == 422
         assert response.json()["code"] == "users.password_unchanged"
 
-    async def test_the_policy_applies_to_a_self_service_change(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_the_policy_applies_to_a_self_service_change(self, client: AsyncClient) -> None:
         tokens = await sign_in(client)
         response = await client.post(
             "/auth/password",

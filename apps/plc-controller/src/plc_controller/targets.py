@@ -107,9 +107,7 @@ class OperatorTargets:
         setpoints = self._setpoints
         return ControlTargets(
             load_w=(
-                self._load_demand_w
-                if self._load_demand_w is not None
-                else m.electrical_power_w
+                self._load_demand_w if self._load_demand_w is not None else m.electrical_power_w
             ),
             pressure_pa=setpoints.pressure_pa,
             water_level_m=setpoints.water_level_m,

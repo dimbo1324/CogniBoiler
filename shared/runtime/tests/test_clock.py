@@ -19,11 +19,7 @@ def test_it_answers_in_milliseconds_of_the_current_moment() -> None:
     taken = now_ms()
     after = time.time()
     assert isinstance(taken, int)
-    assert (
-        before * MILLISECONDS_PER_SECOND - 1
-        <= taken
-        <= after * MILLISECONDS_PER_SECOND + 1
-    )
+    assert before * MILLISECONDS_PER_SECOND - 1 <= taken <= after * MILLISECONDS_PER_SECOND + 1
 
 
 def test_it_keeps_the_seconds_rather_than_rounding_them_away() -> None:

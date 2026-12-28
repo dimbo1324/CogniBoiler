@@ -31,9 +31,7 @@ class AlarmState(StrEnum):
 OPEN_STATES: frozenset[AlarmState] = frozenset(
     {AlarmState.ACTIVE_UNACK, AlarmState.ACTIVE_ACK, AlarmState.CLEARED_UNACK}
 )
-ACTIVE_STATES: frozenset[AlarmState] = frozenset(
-    {AlarmState.ACTIVE_UNACK, AlarmState.ACTIVE_ACK}
-)
+ACTIVE_STATES: frozenset[AlarmState] = frozenset({AlarmState.ACTIVE_UNACK, AlarmState.ACTIVE_ACK})
 UNACKNOWLEDGED_STATES: frozenset[AlarmState] = frozenset(
     {AlarmState.ACTIVE_UNACK, AlarmState.CLEARED_UNACK}
 )

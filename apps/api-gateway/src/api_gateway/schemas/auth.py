@@ -81,9 +81,7 @@ class PasswordChangeRequest(BaseModel):
     """Request body for POST /auth/password."""
 
     current_password: str = Field(..., min_length=1, max_length=PASSWORD_MAX_LENGTH)
-    new_password: str = Field(
-        ..., min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
-    )
+    new_password: str = Field(..., min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
 
 
 class ProfileResponse(BaseModel):

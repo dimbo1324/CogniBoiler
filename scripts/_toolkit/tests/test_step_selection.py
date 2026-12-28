@@ -44,7 +44,7 @@ class KeepGoingTest(unittest.TestCase):
             {"label": "third", "argv": ["c"]},
         ]
         with _fake_runs({"a": 1, "b": 2}) as launched, _quiet():
-            code = steps.run_steps(declared, Path("."), title="t", keep_going=True)
+            code = steps.run_steps(declared, Path(), title="t", keep_going=True)
         self.assertEqual(code, 1)
         self.assertEqual(launched, ["a", "b", "c"])
 
@@ -52,7 +52,7 @@ class KeepGoingTest(unittest.TestCase):
         with _fake_runs({}), _quiet():
             code = steps.run_steps(
                 [{"label": "only", "argv": ["a"]}],
-                Path("."),
+                Path(),
                 title="t",
                 keep_going=True,
             )
@@ -65,9 +65,7 @@ class KeepGoingTest(unittest.TestCase):
             contextlib.redirect_stdout(buffer),
             contextlib.redirect_stderr(buffer),
         ):
-            steps.run_steps(
-                [], Path("."), title="t", skipped=[("frontend lint", "no node_modules")]
-            )
+            steps.run_steps([], Path(), title="t", skipped=[("frontend lint", "no node_modules")])
         self.assertIn("frontend lint", buffer.getvalue())
         self.assertIn("skipped (no node_modules)", buffer.getvalue())
 

@@ -21,6 +21,7 @@ import functools
 import logging
 import math
 from collections.abc import Awaitable, Callable
+from http import HTTPStatus
 from typing import Any
 
 from asyncua import ua
@@ -97,9 +98,7 @@ def _text(variant: Any) -> str | None:
 
 def _guarded[**P](
     action: str,
-) -> Callable[
-    [Callable[P, Awaitable[MethodResult]]], Callable[P, Awaitable[MethodResult]]
-]:
+) -> Callable[[Callable[P, Awaitable[MethodResult]]], Callable[P, Awaitable[MethodResult]]]:
     """Turn a defect inside a method into BadInternalError and one warning.
 
     Uncaught, asyncua logs the exception as an ERROR traceback and answers
@@ -132,9 +131,7 @@ class MethodHandlers:
     def __init__(self, gateway: GatewayClient) -> None:
         self._gateway = gateway
 
-    async def _forward(
-        self, action: str, path: str, payload: dict[str, Any]
-    ) -> MethodResult:
+    async def _forward(self, action: str, path: str, payload: dict[str, Any]) -> MethodResult:
         """One method call under its own correlation id, counted by outcome."""
         with correlation_scope(None):
             result = await self._forward_as_user(action, path, payload)
@@ -150,9 +147,7 @@ class MethodHandlers:
     ) -> MethodResult:
         user = CURRENT_USER.get()
         if not isinstance(user, GatewayUser) or user.session is None:
-            logger.warning(
-                "OPC UA %s refused: the session has no signed-in user", action
-            )
+            logger.warning("OPC UA %s refused: the session has no signed-in user", action)
             return _status(StatusCodes.BadUserAccessDenied)
         try:
             reply = await self._call(user, path, payload)
@@ -162,11 +157,9 @@ class MethodHandlers:
         who = user.name
         if reply is None or reply.status in (401, 403):
             status = "no session" if reply is None else f"HTTP {reply.status}"
-            logger.warning(
-                "OPC UA %s by %s refused by the gateway: %s", action, who, status
-            )
+            logger.warning("OPC UA %s by %s refused by the gateway: %s", action, who, status)
             return _status(StatusCodes.BadUserAccessDenied)
-        if reply.status == 429:
+        if reply.status == HTTPStatus.TOO_MANY_REQUESTS:
             logger.warning("OPC UA %s by %s throttled by the gateway", action, who)
             return _status(StatusCodes.BadTooManyOperations)
         if reply.status in (400, 404, 409, 422):
@@ -178,7 +171,7 @@ class MethodHandlers:
                 reply.body.get("code", ""),
             )
             return _status(StatusCodes.BadInvalidArgument)
-        if reply.status != 200:
+        if reply.status != HTTPStatus.OK:
             logger.warning(
                 "OPC UA %s by %s: gateway answered HTTP %d %s",
                 action,
@@ -189,9 +182,7 @@ class MethodHandlers:
             return _status(StatusCodes.BadCommunicationError)
         accepted = bool(reply.body.get("accepted"))
         reason = str(reply.body.get("reason", ""))
-        logger.info(
-            "OPC UA %s by %s: %s", action, who, "accepted" if accepted else reason
-        )
+        logger.info("OPC UA %s by %s: %s", action, who, "accepted" if accepted else reason)
         return [
             ua.Variant(accepted, ua.VariantType.Boolean),
             ua.Variant(reason, ua.VariantType.String),
@@ -205,27 +196,21 @@ class MethodHandlers:
         if tokens is None:
             return None
         address = user.session.client_address
-        reply = await self._gateway.request(
-            "POST", path, payload, tokens.access_token, address
-        )
-        if reply.status != 401:
+        reply = await self._gateway.request("POST", path, payload, tokens.access_token, address)
+        if reply.status != HTTPStatus.UNAUTHORIZED:
             return reply
         await user.session.invalidate_access()
         tokens = await user.session.tokens()
         if tokens is None:
             return None
-        return await self._gateway.request(
-            "POST", path, payload, tokens.access_token, address
-        )
+        return await self._gateway.request("POST", path, payload, tokens.access_token, address)
 
     @_guarded(SET_LOAD_DEMAND)
     async def set_load_demand(self, parent: Any, load_w: Any) -> MethodResult:
         value = _number(load_w)
         if value is None:
             return _invalid(SET_LOAD_DEMAND)
-        return await self._forward(
-            SET_LOAD_DEMAND, "/api/v1/commands/load", {"load_w": value}
-        )
+        return await self._forward(SET_LOAD_DEMAND, "/api/v1/commands/load", {"load_w": value})
 
     @_guarded(SET_CONTROL_MODE)
     async def set_control_mode(self, parent: Any, mode: Any) -> MethodResult:
@@ -258,9 +243,7 @@ class MethodHandlers:
         )
 
     @_guarded(ACKNOWLEDGE_ALARM)
-    async def acknowledge_alarm(
-        self, parent: Any, alarm_id: Any, comment: Any
-    ) -> MethodResult:
+    async def acknowledge_alarm(self, parent: Any, alarm_id: Any, comment: Any) -> MethodResult:
         number = _integer(alarm_id)
         text = _text(comment)
         if number is None or text is None or number < 1:

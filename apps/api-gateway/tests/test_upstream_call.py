@@ -15,9 +15,7 @@ from starlette.requests import Request
 
 
 def rpc_error(code: grpc.StatusCode, details: str = "secret detail") -> grpc.RpcError:
-    return grpc.aio.AioRpcError(
-        code, grpc.aio.Metadata(), grpc.aio.Metadata(), details=details
-    )
+    return grpc.aio.AioRpcError(code, grpc.aio.Metadata(), grpc.aio.Metadata(), details=details)
 
 
 def a_request() -> Request:
@@ -37,9 +35,7 @@ def failures(service: str, code: str) -> float:
     )
 
 
-async def failing_call(
-    request: Request, error: grpc.RpcError, **options: Any
-) -> ProblemError:
+async def failing_call(request: Request, error: grpc.RpcError, **options: Any) -> ProblemError:
     with pytest.raises(ProblemError) as raised:
         async with upstream_call(request, "PLCService", **options):
             raise error
@@ -87,9 +83,7 @@ async def test_not_found_becomes_the_given_problem_and_is_no_failure() -> None:
     request = a_request()
     before = failures("PLCService", "NOT_FOUND")
     missing = ProblemError(404, "alarms.not_found", "The alarm does not exist.")
-    error = await failing_call(
-        request, rpc_error(grpc.StatusCode.NOT_FOUND), not_found=missing
-    )
+    error = await failing_call(request, rpc_error(grpc.StatusCode.NOT_FOUND), not_found=missing)
     assert error is missing
     assert failures("PLCService", "NOT_FOUND") == before
     assert outcome(request) == "failed: NOT_FOUND"

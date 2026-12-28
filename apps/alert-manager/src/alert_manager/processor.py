@@ -109,9 +109,7 @@ class AlarmProcessor:
         pending = self._pending_clears.pop(report.key, None)
         if pending is not None:
             pending.cancel()
-            logger.info(
-                "Alarm %s returned within its clear hold; kept open", report.key
-            )
+            logger.info("Alarm %s returned within its clear hold; kept open", report.key)
         await self._activate(report)
 
     async def handle_snapshot(self, report: SnapshotReport) -> None:
@@ -140,13 +138,9 @@ class AlarmProcessor:
                 report.source_service,
                 row.key,
             )
-            self._schedule_clear(
-                row.key, row.value, report.timestamp_ms, report.source_service
-            )
+            self._schedule_clear(row.key, row.value, report.timestamp_ms, report.source_service)
 
-    def _report_unmatched(
-        self, report: SnapshotReport, active_keys: frozenset[str]
-    ) -> None:
+    def _report_unmatched(self, report: SnapshotReport, active_keys: frozenset[str]) -> None:
         unmatched = report.active_keys - active_keys
         known = self._unmatched_keys.get(report.source_service, frozenset())
         for key in sorted(unmatched - known):
@@ -161,9 +155,7 @@ class AlarmProcessor:
 
     # ─── Acknowledgement ─────────────────────────────────────────────────────
 
-    async def acknowledge(
-        self, alarm_id: int, operator_id: str, comment: str = ""
-    ) -> AlarmView:
+    async def acknowledge(self, alarm_id: int, operator_id: str, comment: str = "") -> AlarmView:
         """Acknowledge one alarm.
 
         Raises InvalidOperatorError, AlarmNotFoundError or LifecycleError.
@@ -193,10 +185,7 @@ class AlarmProcessor:
             if severity:
                 statement = statement.where(AlarmEvent.severity == severity)
             rows = (await session.scalars(statement.order_by(AlarmEvent.id))).all()
-            changes = [
-                (row, self._acknowledge_row(session, row, operator, note))
-                for row in rows
-            ]
+            changes = [(row, self._acknowledge_row(session, row, operator, note)) for row in rows]
             await session.flush()
             await session.commit()
             views = [self._notify(alarm, transition) for alarm, transition in changes]
@@ -262,9 +251,7 @@ class AlarmProcessor:
             if transition is not None:
                 self._notify(alarm, transition)
 
-    def _schedule_clear(
-        self, key: str, value: float, timestamp_ms: int, actor: str
-    ) -> None:
+    def _schedule_clear(self, key: str, value: float, timestamp_ms: int, actor: str) -> None:
         if key in self._pending_clears:
             return
         task = asyncio.create_task(
@@ -286,9 +273,7 @@ class AlarmProcessor:
             except Exception:
                 logger.exception("Clearing alarm %s failed", key)
 
-    async def _apply_clear(
-        self, key: str, value: float, timestamp_ms: int, actor: str
-    ) -> None:
+    async def _apply_clear(self, key: str, value: float, timestamp_ms: int, actor: str) -> None:
         async with self._sessions() as session:
             alarm = await self._open_alarm(session, key)
             if alarm is None:
@@ -301,9 +286,7 @@ class AlarmProcessor:
             alarm.cleared_at_ms = timestamp_ms
             alarm.value = value
             alarm.updated_at_ms = now_ms()
-            transition = self._transition(
-                session, alarm, state, new_state, timestamp_ms, actor
-            )
+            transition = self._transition(session, alarm, state, new_state, timestamp_ms, actor)
             await session.flush()
             await session.commit()
             self._notify(alarm, transition)
@@ -323,9 +306,7 @@ class AlarmProcessor:
         alarm.acknowledged_by = operator
         alarm.ack_comment = comment or None
         alarm.updated_at_ms = now
-        return self._transition(
-            session, alarm, state, new_state, now, operator, comment or None
-        )
+        return self._transition(session, alarm, state, new_state, now, operator, comment or None)
 
     @staticmethod
     def _transition(
