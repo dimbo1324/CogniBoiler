@@ -442,3 +442,6 @@ image-scan/
 
 # Database backups (backup / restore)
 backups/
+
+# What a PLC run from the host remembers: a latched E-Stop
+/state/

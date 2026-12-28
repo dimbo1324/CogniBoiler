@@ -243,6 +243,11 @@ class EmergencyStop:
         )
         return event
 
+    def restore(self, event: SafetyEvent) -> None:
+        """Latch again on a trip remembered from before a restart."""
+        self._active = True
+        self._trigger_event = event
+
     def reset(self, operator_id: str) -> None:
         """
         Clear the emergency stop latch (operator action required).

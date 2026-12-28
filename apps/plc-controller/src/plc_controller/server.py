@@ -10,6 +10,7 @@ import asyncio
 import logging
 import math
 from collections.abc import AsyncGenerator
+from pathlib import Path
 
 import cogniboiler_pb2 as pb2
 import cogniboiler_pb2_grpc as pb2_grpc
@@ -29,6 +30,7 @@ from plc_controller.client import (
 )
 from plc_controller.commands import ValidationResult
 from plc_controller.events import DEFAULT_MQTT_HOST, DEFAULT_MQTT_PORT
+from plc_controller.latch_memory import LatchMemory
 from plc_controller.metrics import observe_service
 from plc_controller.modes import from_proto
 from plc_controller.service import PLCService
@@ -208,6 +210,7 @@ async def serve(
     mqtt_port: int = DEFAULT_MQTT_PORT,
     mqtt_username: str | None = None,
     mqtt_password: str | None = None,
+    state_dir: Path | None = None,
     metrics_port: int = 0,
     metrics_host: str = "127.0.0.1",
 ) -> None:
@@ -218,6 +221,7 @@ async def serve(
         mqtt_port=mqtt_port,
         mqtt_username=mqtt_username,
         mqtt_password=mqtt_password,
+        latch_memory=LatchMemory(state_dir) if state_dir is not None else None,
     )
     await service.start()
     observe_service(service)

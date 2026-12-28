@@ -38,7 +38,9 @@ inconvenient in a demo.
 **Enforced by.** Interlock thresholds are code constants covered by tests; the reset route
 requires the engineer role; the PLC refuses a reset while the trip cause is still present,
 and refuses commands that claim the PID or SAFETY source, so no caller can pass for the
-interlock.
+interlock. The latch and its cause are kept in a file on the PLC's volume, so restarting the
+PLC does not open it; a file that cannot be read counts as a latched trip (owner decision
+2026-12-28).
 
 ## I4. SI units and UTC epoch milliseconds in every contract
 

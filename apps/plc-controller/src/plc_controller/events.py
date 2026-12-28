@@ -66,6 +66,7 @@ class PlcEventKind(StrEnum):
     MODE_CHANGED = "mode_changed"
     INTERLOCK_TRIPPED = "interlock_tripped"
     MANUAL_TRIP = "manual_trip"
+    ESTOP_RESTORED = "estop_restored"
     ESTOP_RESET = "estop_reset"
     ESTOP_RESET_REFUSED = "estop_reset_refused"
     LOAD_DEMAND_CHANGED = "load_demand_changed"

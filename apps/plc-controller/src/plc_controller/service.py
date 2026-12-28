@@ -8,7 +8,8 @@ holds the unit safe (ESTOP). Accepted commands go to PhysicsService; alarm condi
 PLC events go to MQTT.
 
 An E-Stop latches. Only an explicit reset clears it, and only once no critical condition
-is active any more; the reset hands the unit back to AUTO without a bump.
+is active any more; the reset hands the unit back to AUTO without a bump. The latch outlives
+the process: a PLC restarted while tripped comes back tripped (`latch_memory.py`).
 """
 
 from __future__ import annotations
@@ -50,9 +51,10 @@ from plc_controller.events import (
     PlcPublisher,
 )
 from plc_controller.forwarding import CommandForwarder, link_error, plant_holds
+from plc_controller.latch_memory import LatchMemory
 from plc_controller.measurements import ProcessMeasurements
 from plc_controller.modes import RuntimeMode, to_proto
-from plc_controller.runs import PlantRun
+from plc_controller.runs import PlantRun, warn_if_tripped
 from plc_controller.safety import (
     ArmingTracker,
     SafetyInterlock,
@@ -98,6 +100,7 @@ class PLCService:
         enable_alert_publishing: bool = True,
         mqtt_username: str | None = None,
         mqtt_password: str | None = None,
+        latch_memory: LatchMemory | None = None,
     ) -> None:
         self._physics = physics_client or PhysicsClient()
         self._enable_control_loop = enable_control_loop
@@ -133,6 +136,9 @@ class PLCService:
         self._commands_rejected = 0
         self._latest_measurements: ProcessMeasurements | None = None
         self._trip_cause: SafetySnapshot | None = None
+        self._latch_memory = latch_memory
+        self._latch_saved = False
+        self._restore_latch()
 
     # ─── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -334,24 +340,13 @@ class PLCService:
                     # suffers from the missing name.
                     logger.warning("E-Stop requested without a valid operator_id")
                     operator = OPERATOR_UNATTRIBUTED
-                if not self._interlock.emergency_stop.is_active:
-                    event = self._interlock.trip("manual_trip", 1.0, 1.0)
-                    self._enter_estop(event, operator, PlcEventKind.MANUAL_TRIP)
-                    if self._latest_measurements is not None:
-                        sent = await self._forwarder.forward(
-                            self._trip_command(self._latest_measurements, 0.0)
-                        )
-                        if not sent.accepted:
-                            # The latch stands either way; every scan re-sends the trip
-                            # command until the plant holds it.
-                            logger.warning(
-                                "E-Stop by %s is latched, but the plant has not "
-                                "acknowledged the trip command: %s",
-                                operator,
-                                sent.reason,
-                            )
-                            return ValidationResult(accepted=True, reason=ESTOP_UNSENT)
-                return ValidationResult(accepted=True)
+                if self._interlock.emergency_stop.is_active:
+                    return ValidationResult(accepted=True)
+                event = self._interlock.trip("manual_trip", 1.0, 1.0)
+                self._enter_estop(event, operator, PlcEventKind.MANUAL_TRIP)
+                result = await self._send_manual_trip(operator)
+                await self._save_latch()
+                return result
 
             if not attributed.accepted:
                 return self._reject(attributed.reason)
@@ -389,6 +384,7 @@ class PLCService:
             self._controller.invalidate()
             self._trip_cause = None
             self._mode = RuntimeMode.AUTO
+            await self._clear_latch()
             self._publisher.publish_event(
                 PlcEvent(
                     PlcEventKind.ESTOP_RESET,
@@ -470,6 +466,7 @@ class PLCService:
                 if not plant_holds(measurements.commands, command):
                     self._forwarder.invalidate()
                 await self._forwarder.forward(command)
+                await self._save_latch()
                 return
             if self._mode is RuntimeMode.MANUAL:
                 self._controller.track(measurements, targets)
@@ -492,6 +489,8 @@ class PLCService:
     def _advance(self, m: ProcessMeasurements, now: int) -> float | None:
         """Scan interval in plant time, or None on the first scan of a plant run."""
         step = self._run.advance(m)
+        if step.first_run and not self._interlock.emergency_stop.is_active:
+            warn_if_tripped(m)
         if step.new_run:
             # A new run starts from the scenario's own valves, not from ours.
             self._forwarder.invalidate()
@@ -565,6 +564,60 @@ class PLCService:
                 },
             )
         )
+
+    async def _send_manual_trip(self, operator: str) -> ValidationResult:
+        """Shut the valves at once if the plant is known; the latch stands either way."""
+        if self._latest_measurements is None:
+            return ValidationResult(accepted=True)
+        sent = await self._forwarder.forward(
+            self._trip_command(self._latest_measurements, 0.0)
+        )
+        if sent.accepted:
+            return ValidationResult(accepted=True)
+        # Every scan re-sends the trip command until the plant holds it.
+        logger.warning(
+            "E-Stop by %s is latched, but the plant has not acknowledged the trip "
+            "command: %s",
+            operator,
+            sent.reason,
+        )
+        return ValidationResult(accepted=True, reason=ESTOP_UNSENT)
+
+    def _restore_latch(self) -> None:
+        """Come up tripped if the PLC was tripped when it stopped."""
+        event = self._latch_memory.recall() if self._latch_memory else None
+        if event is None:
+            return
+        self._interlock.emergency_stop.restore(event)
+        self._trip_cause = SafetySnapshot.from_event(event)
+        self._mode = RuntimeMode.ESTOP
+        self._latch_saved = True
+        logger.warning(
+            "E-Stop restored from before the restart: %s=%.4g (limit %.4g). The unit "
+            "stays tripped until it is reset",
+            event.parameter,
+            event.value,
+            event.threshold,
+        )
+        self._publisher.publish_event(
+            PlcEvent(
+                PlcEventKind.ESTOP_RESTORED,
+                OPERATOR_INTERLOCK,
+                {"parameter": event.parameter, "tripped_at_ms": event.timestamp_ms},
+            )
+        )
+
+    async def _save_latch(self) -> None:
+        """Write the latch down after the valves were told; retried by every scan."""
+        event = self._interlock.emergency_stop.trigger_event
+        if self._latch_memory is None or self._latch_saved or event is None:
+            return
+        self._latch_saved = await asyncio.to_thread(self._latch_memory.remember, event)
+
+    async def _clear_latch(self) -> None:
+        if self._latch_memory is not None:
+            await asyncio.to_thread(self._latch_memory.forget)
+        self._latch_saved = False
 
     def _trip_command(self, m: ProcessMeasurements, dt: float) -> CommandSnapshot:
         """Fuel and spray shut, steam valve by cause, feedwater keeps the drum wet."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,6 +18,7 @@ class TestCommandLine:
         assert args.physics_target == "localhost:50052"
         assert (args.mqtt_host, args.mqtt_port) == ("localhost", 1883)
         assert (args.metrics_host, args.metrics_port) == ("127.0.0.1", 9102)
+        assert args.state_dir == Path("state/plc-controller")
 
     def test_main_passes_the_parsed_values_to_serve(
         self, monkeypatch: pytest.MonkeyPatch
@@ -32,13 +34,17 @@ class TestCommandLine:
         monkeypatch.setenv("MQTT_USERNAME", "plc")
         monkeypatch.delenv("MQTT_PASSWORD", raising=False)
         code = entry.main(
-            ["--host", "0.0.0.0", "--port", "6000", "--metrics-port", "0"]
+            [
+                *("--host", "0.0.0.0", "--port", "6000", "--metrics-port", "0"),
+                *("--state-dir", "/app/state"),
+            ]
         )
         assert code == 0
         assert logging_for == ["plc-controller"]
         assert (served["host"], served["port"]) == ("0.0.0.0", 6000)
         assert served["metrics_port"] == 0
         assert (served["mqtt_username"], served["mqtt_password"]) == ("plc", None)
+        assert served["state_dir"] == Path("/app/state")
 
 
 class TestListenAddress:

@@ -42,8 +42,6 @@ class PlantRun:
             first_run = self.run_id is None
             self.run_id = m.run_id
             self._last_time_s = time_s
-            if first_run:
-                _warn_if_tripped(m)
             return RunStep(interval_s=None, new_run=True, first_run=first_run)
         if time_s is None:
             return RunStep(interval_s=None, new_run=False, first_run=False)
@@ -64,11 +62,14 @@ class PlantRun:
         self._non_finite = not finite
 
 
-def _warn_if_tripped(m: ProcessMeasurements) -> None:
-    """The latch lives in memory only: say so when the PLC starts on a tripped unit."""
+def warn_if_tripped(m: ProcessMeasurements) -> None:
+    """Say so when an unlatched PLC starts on a unit that looks tripped.
+
+    A hot or cold standby looks the same, so this is a hint and not a trip. If a trip was
+    latched before, the PLC lost its memory: the volume is gone or was never writable.
+    """
     if m.commands.fuel <= 0.0 and m.steam_flow_kg_s < ON_LINE_STEAM_FLOW_KG_S:
         logger.warning(
-            "The first plant state looks tripped (fuel command 0, turbine off line). "
-            "The PLC starts in AUTO without a latched E-Stop: a trip latched before a "
-            "PLC restart is not restored"
+            "The first plant state looks tripped (fuel command 0, turbine off line), "
+            "and the PLC remembers no latched trip: it starts in AUTO"
         )

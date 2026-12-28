@@ -18,6 +18,7 @@ from plc_controller.events import DEFAULT_MQTT_HOST, DEFAULT_MQTT_PORT
 from plc_controller.server import DEFAULT_HOST, DEFAULT_PORT, serve
 
 DEFAULT_METRICS_PORT = 9102
+DEFAULT_STATE_DIR = Path("state") / "plc-controller"
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -40,6 +41,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--mqtt-port", type=int, default=DEFAULT_MQTT_PORT, help="MQTT broker port"
+    )
+    parser.add_argument(
+        "--state-dir",
+        type=Path,
+        default=DEFAULT_STATE_DIR,
+        help="folder where a latched E-Stop survives a restart",
     )
     parser.add_argument(
         "--metrics-port",
@@ -65,6 +72,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             mqtt_port=args.mqtt_port,
             mqtt_username=os.environ.get("MQTT_USERNAME", "plc-controller"),
             mqtt_password=os.environ.get("MQTT_PASSWORD") or None,
+            state_dir=args.state_dir,
             metrics_port=args.metrics_port,
             metrics_host=args.metrics_host,
         )

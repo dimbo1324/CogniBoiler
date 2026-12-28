@@ -1,16 +1,11 @@
-"""The restart after a trip on low drum level, reset at the earliest moment it is allowed.
+"""Restarts: the unit after a trip, and the PLC while the unit is tripped.
 
 The demo of VISION §7 trips the unit on a failed feedwater pump, repairs the pump and
-resets the E-Stop "once the cause has cleared". These tests play that path in lockstep —
-one PLC scan for every plant step — and reset on the first step the PLC allows it: the
-worst timing an engineer can choose.
+resets the E-Stop "once the cause has cleared". The first tests play that path through the
+real gRPC servers in lockstep and reset on the first step the PLC allows it: the worst
+timing an engineer can choose. `test_plc_dead_time.py` plays it with late commands.
 
-In lockstep the restart is clean, but only just: the main steam peaks around 550 °C, 30 K
-under the trip. When the PLC's commands reach the plant a step or more late — as they do
-with the simulation at ten times real speed — the same restart can trip again on high
-main steam temperature. That is recorded as known defect Д17 in the roadmap, with the
-evidence; these tests pin the behaviour that holds today so a change to the restart can
-be judged against it.
+The rest stop the PLC itself while a trip is latched and start another in its place.
 """
 
 from __future__ import annotations
@@ -18,11 +13,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from pathlib import Path
 
 import cogniboiler_pb2 as pb2
 import pytest
 from physics_engine.faults import FaultKind, FaultSpec
 from plc_controller.client import PhysicsClient, PhysicsClientConfig
+from plc_controller.latch_memory import LatchMemory
 from plc_controller.service import PLCService, RuntimeMode
 from plc_fakes import plc, state
 from plc_harness import Rig, rig
@@ -106,53 +103,84 @@ class TestRestartAfterALowLevelTrip:
             assert hottest_k < STEAM_TEMP_TRIP_K
 
 
+def successor(plant: Rig, memory: LatchMemory | None) -> PLCService:
+    """The PLC that takes over the same plant after the first one has stopped."""
+    return PLCService(
+        physics_client=PhysicsClient(PhysicsClientConfig(target=plant.physics_target)),
+        retry_delay_s=0.05,
+        enable_alert_publishing=False,
+        latch_memory=memory,
+    )
+
+
 class TestAPlcRestartWhileTripped:
-    """Today's behaviour, pinned so that changing it is a deliberate decision.
-
-    The E-Stop latch lives only in the PLC's memory (audit PLC-03, an owner decision).
-    A PLC restarted while the unit is tripped comes back in AUTO with the latch clear
-    and no reset, and seeds its load demand from the tripped plant's zero output. The
-    fuel stays shut here only because the drum, boxed in by the trip, sits above the
-    140 bar pressure setpoint; once the pressure falls below it, AUTO fires again.
-    """
-
-    async def test_it_resumes_auto_without_a_reset_and_says_so(
-        self, caplog: pytest.LogCaptureFixture
+    async def test_it_comes_back_tripped_and_holds_the_unit(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
-        async with rig() as plant:
-            tripped = await plant.stub.SetControlMode(
-                pb2.ControlModeRequest(mode=pb2.ControlMode.ESTOP, operator_id="eng")
-            )
-            assert tripped.accepted
-            await plant.advance(30)
-            assert plant.runtime.snapshot.controls.fuel_valve_command == 0.0
+        async with rig(latch_memory=LatchMemory(tmp_path)) as plant:
+            before = await trip_on_a_failed_feedwater_pump(plant)
+            await plant.runtime.clear_faults()
             await plant.plc.close()
 
-            restarted = PLCService(
-                physics_client=PhysicsClient(
-                    PhysicsClientConfig(target=plant.physics_target)
-                ),
-                retry_delay_s=0.05,
-                enable_alert_publishing=False,
-            )
             with caplog.at_level(logging.WARNING, logger="plc_controller"):
+                restarted = successor(plant, LatchMemory(tmp_path))
                 await restarted.start()
                 try:
-                    for _ in range(60):
+                    for _ in range(90):
                         await plant.runtime.step(1)
                         await scanned(restarted, plant)
                     status = await restarted.get_control_status()
+                    snapshot = plant.runtime.snapshot
+                    reset = await restarted.reset_emergency_stop("eng")
                 finally:
                     await restarted.close()
 
-        assert status.mode == pb2.ControlMode.AUTO
-        assert not status.emergency_stop_active
-        assert status.trip_count == 0
-        assert status.latest_command.source == pb2.CommandSource.PID
-        assert status.load_demand_w == 0.0
-        assert plant.runtime.snapshot.boiler.pressure > 140.0e5
-        assert plant.runtime.snapshot.controls.fuel_valve_command == 0.0
+        assert status.mode == pb2.ControlMode.ESTOP
+        assert status.emergency_stop_active
+        assert status.active_trip == before.active_trip
+        assert status.latest_command.source == pb2.CommandSource.SAFETY
+        # The trip response goes on: no fire, and the drum is filled back to its level.
+        assert snapshot.controls.fuel_valve_command == 0.0
+        assert snapshot.boiler.water_level > before.active_trip.value + 1.0
+        assert "E-Stop restored from before the restart" in caplog.text
+        assert "looks tripped" not in caplog.text
+        assert reset.accepted, reset.reason
+        assert restarted.mode is RuntimeMode.AUTO
+        assert not LatchMemory(tmp_path).path.exists()
+
+    async def test_after_a_reset_the_next_start_is_in_auto(
+        self, tmp_path: Path
+    ) -> None:
+        async with rig(latch_memory=LatchMemory(tmp_path)) as plant:
+            await plant.plc.set_mode(RuntimeMode.ESTOP, "eng")
+            assert LatchMemory(tmp_path).path.exists()
+            await plant.advance(2)
+            reset = await plant.plc.reset_emergency_stop("eng")
+            assert reset.accepted, reset.reason
+            await plant.plc.close()
+            restarted = successor(plant, LatchMemory(tmp_path))
+            assert restarted.mode is RuntimeMode.AUTO
+            await restarted.close()
+
+    async def test_a_plc_without_a_memory_says_what_it_sees(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """The volume is gone: a tripped unit looks like a standby, so it only warns."""
+        async with rig() as plant:
+            await plant.plc.set_mode(RuntimeMode.ESTOP, "eng")
+            await plant.advance(30)
+            await plant.plc.close()
+            restarted = successor(plant, None)
+            with caplog.at_level(logging.WARNING, logger="plc_controller"):
+                await restarted.start()
+                try:
+                    await plant.runtime.step(1)
+                    await scanned(restarted, plant)
+                finally:
+                    await restarted.close()
+        assert restarted.mode is RuntimeMode.AUTO
         assert "looks tripped" in caplog.text
+        assert "remembers no latched trip" in caplog.text
 
     async def test_a_plant_in_operation_raises_no_such_warning(
         self, caplog: pytest.LogCaptureFixture

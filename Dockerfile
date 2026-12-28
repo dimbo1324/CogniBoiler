@@ -108,6 +108,8 @@ CMD ["python", "-m", "physics_engine", "--grpc-host", "0.0.0.0", "--grpc-port", 
 
 FROM runtime AS plc-controller
 COPY --from=env-plc-controller /app/.venv /app/.venv
+# A latched E-Stop is kept here; a new named volume takes this folder's owner.
+RUN install --directory --owner=app --group=app --mode=0700 /app/state
 USER app
 EXPOSE 50051 9100
 CMD ["python", "-m", "plc_controller", "--host", "0.0.0.0", "--port", "50051", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]

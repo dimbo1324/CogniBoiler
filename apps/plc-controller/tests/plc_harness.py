@@ -29,6 +29,7 @@ from physics_engine.runtime import (
 from physics_engine.scenarios import ScenarioName
 from physics_engine.server import PhysicsServicer
 from plc_controller.client import PhysicsClient, PhysicsClientConfig
+from plc_controller.latch_memory import LatchMemory
 from plc_controller.server import PLCServicer
 from plc_controller.service import PLCService, RuntimeMode
 
@@ -59,6 +60,7 @@ class Rig:
 async def rig(
     scenario: ScenarioName = ScenarioName.STEADY_STATE,
     initial_state: BoilerState | None = None,
+    latch_memory: LatchMemory | None = None,
 ) -> AsyncIterator[Rig]:
     runtime = PhysicsRuntime(
         PhysicsRuntimeConfig(
@@ -77,6 +79,7 @@ async def rig(
         physics_client=PhysicsClient(PhysicsClientConfig(target=target)),
         retry_delay_s=0.05,
         enable_alert_publishing=False,
+        latch_memory=latch_memory,
     )
     await plc.start()
     plc_server = grpc.aio.server()

@@ -224,7 +224,11 @@ services:
     build: { context: ., target: plc-controller }
     image: ${COGNIBOILER_REGISTRY:-cogniboiler}/plc-controller:${COGNIBOILER_TAG:-dev}
     networks: [plant, control]
-    command: ["python", "-m", "plc_controller", "--host", "0.0.0.0", "--port", "50051", "--physics-target", "physics-engine:50052", "--mqtt-host", "mosquitto", "--mqtt-port", "1883", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+    command: ["python", "-m", "plc_controller", "--host", "0.0.0.0", "--port", "50051", "--physics-target", "physics-engine:50052", "--mqtt-host", "mosquitto", "--mqtt-port", "1883", "--state-dir", "/app/state", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+    # A trip latched before a restart is latched after it, like a PLC's retentive memory.
+    volumes:
+      - ./logs:/app/logs
+      - plc_state:/app/state
     environment:
       LOG_DIR: /app/logs
       MQTT_USERNAME: plc-controller
@@ -394,6 +398,7 @@ services:
       test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:9090/-/healthy"]
 
 volumes:
+  plc_state:
   mosquitto_data:
   influxdb_data:
   influxdb_config:
