@@ -23,11 +23,10 @@ test("a session an administrator closes returns the console to sign-in with the 
   await row.getByRole("button", { name: "Sign out everywhere…" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sign out everywhere" }).click();
 
+  await expect(operator.getByRole("button", { name: "Sign in" })).toBeVisible({ timeout: 45_000 });
   await expect(operator.getByRole("status")).toHaveText(
     "Your session was closed or your account changed. Sign in again.",
-    { timeout: 45_000 },
   );
-  await expect(operator.getByRole("button", { name: "Sign in" })).toBeVisible();
   await operator.reload();
   await expect(operator.getByRole("button", { name: "Sign in" })).toBeVisible();
   await operatorContext.close();
