@@ -3,8 +3,8 @@
 // keep a slot for its recommendations, hidden while no such service runs. Nothing in the
 // console may depend on it: with VITE_INSIGHTS unset, this renders nothing at all.
 
-import { EmptyNote } from "../components/ui/Note";
 import { InfoIcon } from "../components/ui/icons";
+import { EmptyNote } from "../components/ui/Note";
 import { Panel } from "../components/ui/Panel";
 
 export function insightsEnabled(): boolean {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { signIn } from "./support";
 
@@ -10,11 +10,11 @@ test("a viewer watches but sees no control, and a control screen says so", async
   await signIn(page, "viewer");
   expect(await screens(page)).toEqual(["Overview", "Trends", "Alarms", "Platform"]);
   await page.goto("/control");
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "This screen is not available to the viewer role.",
   );
   await page.goto("/users");
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "This screen is not available to the viewer role.",
   );
 });

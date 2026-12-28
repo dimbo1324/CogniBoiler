@@ -1,4 +1,4 @@
-import { isCritical, severityOf, type Severity } from "../alarms/severity";
+import { isCritical, type Severity, severityOf } from "../alarms/severity";
 import type { AlarmCondition, PlantState, PlcStatus } from "../api/types";
 import {
   formatReading,

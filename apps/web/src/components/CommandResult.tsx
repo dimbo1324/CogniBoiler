@@ -1,6 +1,6 @@
 import { Icon } from "./ui/Icon";
-import { ErrorNote, ErrorOf } from "./ui/Note";
 import { OkIcon, RefusedIcon } from "./ui/icons";
+import { ErrorNote, ErrorOf } from "./ui/Note";
 
 export interface Acknowledgement {
   accepted: boolean;

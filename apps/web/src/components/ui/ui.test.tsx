@@ -5,8 +5,8 @@ import { isCritical, severityGlyph, severityOf, severityTone } from "../../alarm
 import { ApiError } from "../../api/http";
 import { Badge } from "./Badge";
 import { Icon } from "./Icon";
-import { EmptyNote, ErrorNote, ErrorOf, InfoNote } from "./Note";
 import { CriticalIcon, OkIcon, WarningIcon } from "./icons";
+import { EmptyNote, ErrorNote, ErrorOf, InfoNote } from "./Note";
 import { Panel } from "./Panel";
 
 afterEach(cleanup);

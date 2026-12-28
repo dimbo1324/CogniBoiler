@@ -2,7 +2,7 @@
 // screen an admin can open must fit the width without a horizontal page scroll, with its
 // navigation and its first heading on screen. Screenshots land in e2e-results for review.
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { signIn } from "./support";
 

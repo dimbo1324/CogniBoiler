@@ -7,11 +7,11 @@
 // `python dev_tools_scripts_runner.py readme-media` runs this and turns the raw captures in
 // README_MEDIA_DIR into the optimized files of docs/images/.
 
-import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { type APIRequestContext, expect, type Page, request, test } from "@playwright/test";
 
-import { demoPassword, signIn, type DemoRole } from "../e2e/support";
+import { type DemoRole, demoPassword, signIn } from "../e2e/support";
 
 const OUT = resolve(process.env.README_MEDIA_DIR ?? "readme-results/raw");
 const SPEED = 10;
@@ -121,7 +121,7 @@ class Frames {
   }
 
   write(): void {
-    writeFileSync(join(OUT, "frames.json"), JSON.stringify(this.frames, null, 2) + "\n");
+    writeFileSync(join(OUT, "frames.json"), `${JSON.stringify(this.frames, null, 2)}\n`);
   }
 }
 

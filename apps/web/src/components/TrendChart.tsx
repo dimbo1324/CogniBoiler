@@ -26,9 +26,9 @@ export function TrendChart({
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<uPlot | null>(null);
   const data = useRef<uPlot.AlignedData>([times, values]);
-  // uPlot takes its colours when it is created, so a theme change rebuilds the chart.
   const theme = useSyncExternalStore(watchAppliedTheme, appliedTheme);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: uPlot takes its colours when it is created, so a theme change rebuilds the chart
   useEffect(() => {
     const element = container.current;
     if (element === null) {

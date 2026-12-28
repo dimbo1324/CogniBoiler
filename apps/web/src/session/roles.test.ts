@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ROLES, atLeast, can } from "./roles";
+import { atLeast, can, ROLES } from "./roles";
 
 describe("roles", () => {
   it("lists the roles from least to most privileged", () => {

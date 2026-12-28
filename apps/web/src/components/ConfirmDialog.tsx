@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useId, useRef } from "react";
 
 const FOCUSABLE =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -71,23 +71,21 @@ export function ConfirmDialog({
   }, []);
 
   return (
-    <div
-      className="modal-backdrop"
-      onClick={() => {
-        if (!busy) {
-          onCancel();
-        }
-      }}
-    >
+    <div className="modal-layer">
+      <button
+        type="button"
+        className="modal-backdrop"
+        aria-label="Dismiss"
+        tabIndex={-1}
+        disabled={busy}
+        onClick={onCancel}
+      />
       <div
         ref={dialog}
         className="modal panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        onClick={(event) => {
-          event.stopPropagation();
-        }}
       >
         <h2 id={titleId}>{title}</h2>
         <div>{children}</div>

@@ -15,7 +15,7 @@ export function Pager({
   const first = total === 0 ? 0 : offset + 1;
   const last = Math.min(offset + limit, total);
   return (
-    <div className="pager" aria-label="Pages">
+    <nav className="pager" aria-label="Pages">
       <button
         type="button"
         disabled={offset === 0}
@@ -39,6 +39,6 @@ export function Pager({
         Next
         <Icon glyph={NextIcon} tone="muted" />
       </button>
-    </div>
+    </nav>
   );
 }

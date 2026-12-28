@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 
 import { ApiError } from "../api/http";
 import { Icon } from "../components/ui/Icon";
-import { ErrorNote, InfoNote } from "../components/ui/Note";
 import { BrandIcon, PendingIcon } from "../components/ui/icons";
+import { ErrorNote, InfoNote } from "../components/ui/Note";
 import { useSession } from "../session/SessionProvider";
 
 /** What to tell the operator after a refused sign-in. Never whether the account exists. */

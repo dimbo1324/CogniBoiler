@@ -3,10 +3,10 @@
 // are never printed, and tracing stays off in the Playwright configs because a trace would
 // record them.
 
-import { expect, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { expect, type Page } from "@playwright/test";
 
 export type DemoRole = "viewer" | "operator" | "engineer" | "admin";
 

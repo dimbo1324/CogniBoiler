@@ -2,10 +2,10 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { fetchHistory, fetchKpi } from "../api/endpoints";
+import { queryKeys } from "../api/queryKeys";
 import type { HistoryMeasurement, HistoryResponse, Kpi } from "../api/types";
 import { TrendChart } from "../components/TrendChart";
 import { Icon, type IconGlyph } from "../components/ui/Icon";
-import { EmptyNote, ErrorNote } from "../components/ui/Note";
 import {
   EfficiencyIcon,
   EmissionsIcon,
@@ -15,6 +15,7 @@ import {
   PowerIcon,
   TrendsIcon,
 } from "../components/ui/icons";
+import { EmptyNote, ErrorNote } from "../components/ui/Note";
 import { Panel } from "../components/ui/Panel";
 import { useLive, useLiveStore } from "../live/LiveProvider";
 import { DEFAULT_TREND_IDS, TREND_PARAMETERS, type TrendParameter } from "../trends/parameters";
@@ -28,7 +29,6 @@ import {
   heatRateToKilojoulesPerKilowattHour,
   wattsToMegawatts,
 } from "../units";
-import { queryKeys } from "../api/queryKeys";
 
 export type TrendRange = "live" | "15m" | "1h" | "24h";
 
@@ -178,7 +178,7 @@ export function TrendsScreen() {
   return (
     <div className="stack">
       <Panel title="Trend settings" glyph={TrendsIcon}>
-        <div className="row" role="group" aria-label="Time range">
+        <fieldset className="row plain" aria-label="Time range">
           {RANGES.map((item) => (
             <button
               key={item.id}
@@ -203,7 +203,7 @@ export function TrendsScreen() {
               Reload history
             </button>
           )}
-        </div>
+        </fieldset>
         <fieldset className="trend-picker">
           <legend>Parameters</legend>
           {TREND_PARAMETERS.map((parameter) => (

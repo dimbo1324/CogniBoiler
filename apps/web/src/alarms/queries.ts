@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { acknowledgeAlarm, acknowledgeAllAlarms, fetchActiveAlarms } from "../api/endpoints";
+import { queryKeys } from "../api/queryKeys";
 import type { Alarm } from "../api/types";
 import { isCritical } from "./severity";
-import { queryKeys } from "../api/queryKeys";
 
 // Alarm changes arrive on the WebSocket and invalidate this query at once; the interval
 // only covers a connection that is down.

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject, RouterProvider } from "react-router";
 
 import { Layout } from "./components/Layout";
-import { LiveProvider } from "./live/LiveProvider";
 import { RequirePermission } from "./components/RequirePermission";
+import { LiveProvider } from "./live/LiveProvider";
 import { AlarmsScreen } from "./screens/AlarmsScreen";
 import { AuditScreen } from "./screens/AuditScreen";
 import { ControlScreen } from "./screens/ControlScreen";

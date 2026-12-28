@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../api/http";
 import type { CommandAck } from "../api/types";
-import { LastActionPanel, useConfirmedAction, type PendingAction } from "./ConfirmedAction";
+import { LastActionPanel, type PendingAction, useConfirmedAction } from "./ConfirmedAction";
 
 const accepted: CommandAck = { accepted: true, reason: "", timestamp_ms: 1 };
 

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-
-import { useCan, useRole } from "../session/SessionProvider";
 import type { Permission } from "../session/roles";
+import { useCan, useRole } from "../session/SessionProvider";
 import { InfoNote } from "./ui/Note";
 
 /**

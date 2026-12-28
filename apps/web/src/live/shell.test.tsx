@@ -109,6 +109,27 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-theme");
 });
 
+function Orphan() {
+  useLiveStore();
+  return null;
+}
+
+function NeedsUser() {
+  useUser();
+  return null;
+}
+
+function Rights() {
+  const { state } = useSession();
+  const setLoad = useCan("set_load");
+  const manageUsers = useCan("manage_users");
+  return (
+    <p data-testid="rights">
+      {state.status} {String(setLoad)} {String(manageUsers)}
+    </p>
+  );
+}
+
 describe("LiveProvider", () => {
   it("opens the three live channels with the session's token", async () => {
     const { manager } = renderShell(<Probe />);
@@ -238,10 +259,6 @@ describe("LiveProvider", () => {
   });
 
   it("refuses to be used outside its provider", () => {
-    function Orphan() {
-      useLiveStore();
-      return null;
-    }
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(() => render(<Orphan />)).toThrow("useLive must be used inside LiveProvider");
     quiet.mockRestore();
@@ -289,16 +306,6 @@ describe("SessionProvider", () => {
   });
 
   it("answers permissions by the signed-in role", async () => {
-    function Rights() {
-      const { state } = useSession();
-      const setLoad = useCan("set_load");
-      const manageUsers = useCan("manage_users");
-      return (
-        <p data-testid="rights">
-          {state.status} {String(setLoad)} {String(manageUsers)}
-        </p>
-      );
-    }
     renderShell(<Rights />);
     expect(screen.getByTestId("rights").textContent).toBe("restoring false false");
     await waitFor(() => {
@@ -307,10 +314,6 @@ describe("SessionProvider", () => {
   });
 
   it("refuses the user of a session that is not signed in, and use outside it", () => {
-    function NeedsUser() {
-      useUser();
-      return null;
-    }
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(refreshSession).mockReturnValue(new Promise(() => undefined));
     expect(() => render(<NeedsUser />)).toThrow("useSession must be used inside SessionProvider");

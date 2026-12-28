@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import {
   isUnacknowledged,
@@ -8,18 +8,18 @@ import {
   useAcknowledgeAll,
   useActiveAlarms,
 } from "../alarms/queries";
-import { isCritical, severityGlyph, severityTone, SEVERITIES } from "../alarms/severity";
-import { fetchAlarm, fetchAlarmHistory, type AlarmHistoryFilter } from "../api/endpoints";
+import { isCritical, SEVERITIES, severityGlyph, severityTone } from "../alarms/severity";
+import { type AlarmHistoryFilter, fetchAlarm, fetchAlarmHistory } from "../api/endpoints";
+import { queryKeys } from "../api/queryKeys";
 import type { AcknowledgeResponse, Alarm, AlarmState } from "../api/types";
 import { CommandResult } from "../components/CommandResult";
 import { Pager } from "../components/Pager";
 import { Icon } from "../components/ui/Icon";
-import { EmptyNote, ErrorOf } from "../components/ui/Note";
 import { AlarmsIcon, AuditIcon, InfoIcon } from "../components/ui/icons";
+import { EmptyNote, ErrorOf } from "../components/ui/Note";
 import { Panel } from "../components/ui/Panel";
 import { useCan } from "../session/SessionProvider";
 import { formatDateTime, formatQuantity, localInputToMs, parameterLabel } from "../units";
-import { queryKeys } from "../api/queryKeys";
 
 const STATE_LABEL: Record<AlarmState, string> = {
   ACTIVE_UNACK: "active, unacknowledged",

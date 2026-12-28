@@ -1,7 +1,7 @@
-import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
 
-import { CommandResult, type Acknowledgement } from "./CommandResult";
+import { type Acknowledgement, CommandResult } from "./CommandResult";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { OkIcon, RefusedIcon } from "./ui/icons";
 import { Panel } from "./ui/Panel";

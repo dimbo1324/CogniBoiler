@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { plantState, plcStatus } from "../test/fixtures";
-import { Mimic, equipmentInAlarm } from "./Mimic";
+import { equipmentInAlarm, Mimic } from "./Mimic";
 
 function condition(parameter: string, severity: "warning" | "critical") {
   return {

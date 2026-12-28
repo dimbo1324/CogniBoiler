@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 
 import {
   createUser,
@@ -8,18 +8,18 @@ import {
   revokeUserSessions,
   updateUser,
 } from "../api/endpoints";
-import { Icon } from "../components/ui/Icon";
-import { ErrorOf } from "../components/ui/Note";
-import { OkIcon, UsersIcon } from "../components/ui/icons";
-import { Panel } from "../components/ui/Panel";
-import type { Role, User } from "../api/types";
-import { useConfirmedAction, type PendingAction } from "../components/ConfirmedAction";
-import { Pager } from "../components/Pager";
-import { useUser } from "../session/SessionProvider";
-import { formatDateTime } from "../units";
 import { GATEWAY_LIMITS } from "../api/limits";
 import { queryKeys } from "../api/queryKeys";
+import type { Role, User } from "../api/types";
+import { type PendingAction, useConfirmedAction } from "../components/ConfirmedAction";
+import { Pager } from "../components/Pager";
+import { Icon } from "../components/ui/Icon";
+import { OkIcon, UsersIcon } from "../components/ui/icons";
+import { ErrorOf } from "../components/ui/Note";
+import { Panel } from "../components/ui/Panel";
 import { ROLES } from "../session/roles";
+import { useUser } from "../session/SessionProvider";
+import { formatDateTime } from "../units";
 
 const PAGE = 50;
 const PASSWORD_MIN_LENGTH = GATEWAY_LIMITS.passwordMinLength;

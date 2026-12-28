@@ -7,8 +7,8 @@ import {
   wattsToMegawatts,
 } from "../units";
 import { PlcModeBadge } from "./PlcModeBadge";
-import { EmptyNote, ErrorNote } from "./ui/Note";
 import { EmergencyStopIcon, PlcIcon } from "./ui/icons";
+import { EmptyNote, ErrorNote } from "./ui/Note";
 import { Panel } from "./ui/Panel";
 
 export function tripDescription(plc: PlcStatus): string | null {

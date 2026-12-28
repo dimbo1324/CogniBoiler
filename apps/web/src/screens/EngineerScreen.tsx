@@ -13,15 +13,16 @@ import {
   setSimulationSpeed,
   stepSimulation,
 } from "../api/endpoints";
+import { GATEWAY_LIMITS } from "../api/limits";
+import { queryKeys } from "../api/queryKeys";
 import type { FaultAck, FaultKind, SimulationAck, SimulationStatus } from "../api/types";
 import {
   LastActionPanel,
-  useConfirmedAction,
   type PendingAction,
+  useConfirmedAction,
 } from "../components/ConfirmedAction";
 import { Pager } from "../components/Pager";
 import { Icon } from "../components/ui/Icon";
-import { EmptyNote, ErrorOf } from "../components/ui/Note";
 import {
   AuditIcon,
   EngineerIcon,
@@ -30,6 +31,7 @@ import {
   UnitIcon,
   WarningIcon,
 } from "../components/ui/icons";
+import { EmptyNote, ErrorOf } from "../components/ui/Note";
 import { Panel } from "../components/ui/Panel";
 import { useLive } from "../live/LiveProvider";
 import {
@@ -40,8 +42,6 @@ import {
   fractionToPercent,
   parseDecimal,
 } from "../units";
-import { GATEWAY_LIMITS } from "../api/limits";
-import { queryKeys } from "../api/queryKeys";
 
 type Answer = SimulationAck | FaultAck;
 

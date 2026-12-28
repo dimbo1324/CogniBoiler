@@ -7,16 +7,17 @@ import {
   setLoadDemand,
   updateSetpoints,
 } from "../api/endpoints";
+import { GATEWAY_LIMITS } from "../api/limits";
+import { queryKeys } from "../api/queryKeys";
 import type { CommandAck, PlcMode, PlcStatus, ValveCommandRequest } from "../api/types";
 import {
   LastActionPanel,
-  useConfirmedAction,
   type PendingAction,
+  useConfirmedAction,
 } from "../components/ConfirmedAction";
 import { PlcModeBadge } from "../components/PlcModeBadge";
 import { tripDescription } from "../components/PlcPanel";
 import { Icon } from "../components/ui/Icon";
-import { EmptyNote, ErrorNote } from "../components/ui/Note";
 import {
   ControlIcon,
   EmergencyStopIcon,
@@ -25,6 +26,7 @@ import {
   PressureIcon,
   ResetIcon,
 } from "../components/ui/icons";
+import { EmptyNote, ErrorNote } from "../components/ui/Note";
 import { Panel } from "../components/ui/Panel";
 import { useLive } from "../live/LiveProvider";
 import { useCan } from "../session/SessionProvider";
@@ -41,8 +43,6 @@ import {
   percentToFraction,
   wattsToMegawatts,
 } from "../units";
-import { GATEWAY_LIMITS } from "../api/limits";
-import { queryKeys } from "../api/queryKeys";
 
 // The rates the PLC ramps at (plc_controller/control.py), for the sentences that promise
 // them: an operator asks for a target, never for a step.

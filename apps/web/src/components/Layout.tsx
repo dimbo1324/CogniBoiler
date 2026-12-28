@@ -3,9 +3,9 @@ import { NavLink, Outlet } from "react-router";
 
 import type { ConnectionState } from "../api/realtime";
 import { useLive } from "../live/LiveProvider";
-import { useRole, useSession, useUser } from "../session/SessionProvider";
 import { can, type Permission } from "../session/roles";
-import { applyTheme, nextTheme, storedTheme, watchSystemTheme, type ThemeChoice } from "../theme";
+import { useRole, useSession, useUser } from "../session/SessionProvider";
+import { applyTheme, nextTheme, storedTheme, type ThemeChoice, watchSystemTheme } from "../theme";
 import { AlarmBanner } from "./AlarmBanner";
 import { PlcModeBadge } from "./PlcModeBadge";
 import { Badge, type BadgeTone } from "./ui/Badge";
@@ -119,9 +119,9 @@ export function Layout() {
             {connection.label}
           </Badge>
           <PlcModeBadge plc={live.plc} />
-          <span className="shell-user" aria-label="Signed in as">
+          <output className="shell-user" aria-label="Signed in as">
             {user.username} <span className="muted">({user.role})</span>
-          </span>
+          </output>
           <button
             type="button"
             className="quiet"

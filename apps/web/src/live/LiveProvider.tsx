@@ -1,17 +1,16 @@
-import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
+  type ReactNode,
   useContext,
   useEffect,
   useState,
   useSyncExternalStore,
-  type ReactNode,
 } from "react";
-
+import { queryKeys } from "../api/queryKeys";
 import { RealtimeClient, realtimeUrl } from "../api/realtime";
 import { useSession } from "../session/SessionProvider";
-import { LiveStore, type LiveSnapshot } from "./store";
-import { queryKeys } from "../api/queryKeys";
+import { type LiveSnapshot, LiveStore } from "./store";
 
 // Twice a second is smooth on the mimic and trends and light on a laptop; the gateway caps
 // every client at 10 Hz anyway.

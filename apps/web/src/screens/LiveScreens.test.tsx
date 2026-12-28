@@ -11,12 +11,12 @@ import { ApiError } from "../api/http";
 import type { Kpi, PlantState, Platform, PlcEvent, PlcStatus } from "../api/types";
 import { tripDescription } from "../components/PlcPanel";
 import { useLive, useLiveStore } from "../live/LiveProvider";
-import { LiveStore, type LiveSnapshot } from "../live/store";
+import { type LiveSnapshot, LiveStore } from "../live/store";
 import { alarm, plantState, plcStatus } from "../test/fixtures";
 import { TREND_PARAMETERS, trendParameter } from "../trends/parameters";
 import { OverviewScreen } from "./OverviewScreen";
 import { PlatformScreen } from "./PlatformScreen";
-import { TrendsScreen, historyRequests } from "./TrendsScreen";
+import { historyRequests, TrendsScreen } from "./TrendsScreen";
 
 vi.mock("../api/endpoints", async (importOriginal) => {
   const original = await importOriginal<typeof import("../api/endpoints")>();
@@ -165,8 +165,8 @@ describe("PLC trip description", () => {
     );
     mockAlarms([]);
     renderScreen(<OverviewScreen />);
-    const trip = within(screen.getByRole("region", { name: "PLC" })).getByRole("status");
-    expect(trip.textContent).toContain("Tripped: Manual trip");
+    const plc = within(screen.getByRole("region", { name: "PLC" }));
+    const trip = plc.getByText(/Tripped: Manual trip/).closest("[role='status']") as HTMLElement;
     expect(trip.textContent).toContain("Reset blocked: drum level low");
   });
 });

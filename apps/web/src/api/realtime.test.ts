@@ -1,14 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { plantState } from "../test/fixtures";
 import {
   CLOSE_BAD_REQUEST,
   CLOSE_TRY_AGAIN_LATER,
   CLOSE_UNAUTHORIZED,
-  RealtimeClient,
-  realtimeUrl,
   type ConnectionState,
+  RealtimeClient,
   type RealtimeHandlers,
+  realtimeUrl,
   type SocketLike,
   type UnauthorizedAnswer,
 } from "./realtime";

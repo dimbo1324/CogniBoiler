@@ -16,7 +16,7 @@ import { useLive } from "../live/LiveProvider";
 import type { LiveSnapshot } from "../live/store";
 import { plcStatus } from "../test/fixtures";
 import { parseDecimal } from "../units";
-import { ControlScreen, LIMITS, inRange } from "./ControlScreen";
+import { ControlScreen, inRange, LIMITS } from "./ControlScreen";
 
 vi.mock("../api/endpoints", async (importOriginal) => {
   const original = await importOriginal<typeof import("../api/endpoints")>();

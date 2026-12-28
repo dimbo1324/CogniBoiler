@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  DEFAULT_THEME,
   applyTheme,
+  DEFAULT_THEME,
   nextTheme,
   resolveTheme,
   storedTheme,

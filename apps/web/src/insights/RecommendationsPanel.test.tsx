@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { RecommendationsPanel, insightsEnabled } from "./RecommendationsPanel";
+import { insightsEnabled, RecommendationsPanel } from "./RecommendationsPanel";
 
 afterEach(() => {
   cleanup();

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
 
 import { signIn } from "./support";
 

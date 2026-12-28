@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchPlatform } from "../api/endpoints";
-import { ErrorOf } from "../components/ui/Note";
+import { queryKeys } from "../api/queryKeys";
 import { LiveIcon, PlatformIcon } from "../components/ui/icons";
+import { ErrorOf } from "../components/ui/Note";
 import { Panel } from "../components/ui/Panel";
 import { useLive } from "../live/LiveProvider";
 import { formatDateTime, formatReading } from "../units";
-import { queryKeys } from "../api/queryKeys";
 
 const REFRESH_MS = 5_000;
 

@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/http";
 import { tokens } from "../test/fixtures";
 import {
-  SIGN_OUT_FAILED_NOTICE,
-  SessionManager,
-  UNREACHABLE_NOTICE,
   endedNotice,
+  SessionManager,
   type SessionTimers,
+  SIGN_OUT_FAILED_NOTICE,
+  UNREACHABLE_NOTICE,
 } from "./session";
 
 vi.mock("../api/endpoints", () => ({

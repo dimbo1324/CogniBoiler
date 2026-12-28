@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { HistoryResponse } from "../api/types";
 import { plantState } from "../test/fixtures";
-import { TREND_PARAMETERS, trendParameter, type TrendParameter } from "./parameters";
-import { SampleBuffer, buildColumns, sampleOf } from "./series";
+import { TREND_PARAMETERS, type TrendParameter, trendParameter } from "./parameters";
+import { buildColumns, SampleBuffer, sampleOf } from "./series";
 
 function parameter(id: string): TrendParameter {
   const found = trendParameter(id);

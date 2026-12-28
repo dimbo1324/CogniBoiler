@@ -2,8 +2,8 @@
 // token only in the gateway's httpOnly cookie, which script cannot read. A reload therefore
 // restores the session with one refresh, and closing the tab forgets the access token.
 
-import { ApiError, bindCredentials, type Credentials } from "../api/http";
 import { refreshSession, signIn, signOut } from "../api/endpoints";
+import { ApiError, bindCredentials, type Credentials } from "../api/http";
 import type { Role, TokenResponse } from "../api/types";
 import { ROLES } from "./roles";
 

@@ -5,9 +5,9 @@ import {
   ApiError,
   bindCredentials,
   buildPath,
+  type Credentials,
   describeError,
   request,
-  type Credentials,
 } from "./http";
 
 function credentials(overrides: Partial<Credentials> = {}): Credentials {

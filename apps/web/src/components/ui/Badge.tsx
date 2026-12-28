@@ -28,10 +28,19 @@ export function Badge({
   spin?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <span className={tone === "neutral" ? "badge" : `badge ${tone}`} aria-label={label}>
+  const className = tone === "neutral" ? "badge" : `badge ${tone}`;
+  const content = (
+    <>
       {glyph && <Icon glyph={glyph} tone={TONE_ICON_TONE[tone]} spin={spin} />}
       {children}
-    </span>
+    </>
+  );
+  // A named badge is a state that changes on its own, so a screen reader hears it change.
+  return label === undefined ? (
+    <span className={className}>{content}</span>
+  ) : (
+    <output className={className} aria-label={label}>
+      {content}
+    </output>
   );
 }

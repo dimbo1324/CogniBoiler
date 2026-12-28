@@ -1,7 +1,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { trendParameter, type TrendParameter } from "../trends/parameters";
+import { type TrendParameter, trendParameter } from "../trends/parameters";
 import { TrendChart } from "./TrendChart";
 
 const charts = vi.hoisted(() => ({ strokes: [] as string[], destroyed: 0 }));

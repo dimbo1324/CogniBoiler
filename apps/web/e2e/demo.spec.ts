@@ -2,9 +2,9 @@
 // an operator, an engineer and an admin, each in their own browser session. The simulation
 // runs ten times faster so the trip and the recovery take a minute, not ten.
 
-import { expect, request, test, type Browser, type Page } from "@playwright/test";
+import { type Browser, expect, type Page, request, test } from "@playwright/test";
 
-import { demoPassword, signIn, type DemoRole } from "./support";
+import { type DemoRole, demoPassword, signIn } from "./support";
 
 const DEMO_SPEED = 10;
 
