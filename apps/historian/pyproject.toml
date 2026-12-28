@@ -4,11 +4,11 @@ version = "0.1.0"
 description = "Time-series data recorder to InfluxDB"
 requires-python = ">=3.15"
 dependencies = [
-    "cogniboiler-observability",
-    "cogniboiler-runtime",
-    "influxdb-client>=1.50.0",
-    "aiomqtt>=2.5.1",
-    "protobuf>=7.37.1",
+  "cogniboiler-observability",
+  "cogniboiler-runtime",
+  "influxdb-client>=1.50.0",
+  "aiomqtt>=2.5.1",
+  "protobuf>=7.37.1",
 ]
 
 [build-system]

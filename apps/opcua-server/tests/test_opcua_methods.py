@@ -31,7 +31,7 @@ from opcua_fakes import (
     alarm_change_bytes,
     gateway_server,
 )
-from opcua_server import __main__ as entry
+from opcua_server import cli as entry
 from opcua_server import service, subscriber, upstreams
 from opcua_server.client import AlarmReadClient, PLCStatusClient
 from opcua_server.gateway import GatewayClient, GatewaySession, GatewayTokens
@@ -789,7 +789,9 @@ class TestEntryPoint:
         monkeypatch.setattr(service, "start_metrics_server", lambda port, host: None)
         monkeypatch.setattr(service, "drain_sign_outs", drained)
         monkeypatch.delenv("MQTT_USERNAME", raising=False)
-        monkeypatch.setattr("sys.argv", ["opcua_server", "--opc-port", "4999"])
+        monkeypatch.setattr(
+            "sys.argv", ["opcua_server", "--opc-host", "0.0.0.0", "--opc-port", "4999"]
+        )
         with (
             caplog.at_level(logging.INFO, logger="opcua_server"),
             pytest.raises(RuntimeError, match="broker config wrong"),
@@ -807,6 +809,10 @@ class TestEntryPoint:
         ]
         assert "opc.tcp://0.0.0.0:4999/cogniboiler" in caplog.text
         assert "opc.tcp://localhost" not in caplog.text
+
+    def test_a_host_run_listens_on_loopback_only(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("sys.argv", ["opcua_server"])
+        assert entry.parse_args().opc_host == "127.0.0.1"
 
     def test_it_runs_under_the_shared_service_runner(self, monkeypatch: pytest.MonkeyPatch) -> None:
         ran: list[str] = []

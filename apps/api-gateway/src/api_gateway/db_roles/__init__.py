@@ -20,7 +20,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import sys
 
 from cogniboiler_observability import configure_logging
 from sqlalchemy import text
@@ -85,7 +84,3 @@ def main() -> int:
         logger.error("Provisioning the application roles failed: %s", exc)
         return 1
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

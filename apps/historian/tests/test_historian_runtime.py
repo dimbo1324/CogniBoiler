@@ -16,7 +16,7 @@ import cogniboiler_pb2 as pb
 import pytest
 from aiomqtt import MqttError
 from cogniboiler_runtime import flux_string
-from historian import __main__ as entry
+from historian import cli as entry
 from historian import service, storage, subscriber
 from historian.stats import report_stats
 from historian.storage import (

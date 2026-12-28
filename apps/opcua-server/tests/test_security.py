@@ -45,14 +45,14 @@ def test_an_encrypted_password_or_an_encrypted_channel_is_accepted() -> None:
     assert not sends_password_in_clear(ua.AnonymousIdentityToken(), None)
 
 
-def test_a_session_refuses_a_password_in_clear() -> None:
+async def test_a_session_refuses_a_password_in_clear() -> None:
     params = ua.ActivateSessionParameters()
     params.UserIdentityToken = ua.UserNameIdentityToken(
         UserName="operator1", Password=b"pw", EncryptionAlgorithm=None
     )
     session = object.__new__(_UserAwareSession)
     with pytest.raises(ServiceError) as refused:
-        session.activate_session(params, None)
+        await session.activate_session(params, None)
     assert refused.value.code == StatusCodes.BadIdentityTokenRejected
 
 

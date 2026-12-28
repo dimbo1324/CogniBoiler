@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from plc_controller import __main__ as entry
+from plc_controller import cli as entry
 from plc_controller.server import listen_address
 
 
@@ -31,7 +31,7 @@ class TestCommandLine:
         monkeypatch.setattr(entry, "configure_logging", logging_for.append)
         monkeypatch.setenv("MQTT_USERNAME", "plc")
         monkeypatch.delenv("MQTT_PASSWORD", raising=False)
-        code = entry.main(
+        code = entry.run(
             [
                 *("--host", "0.0.0.0", "--port", "6000", "--metrics-port", "0"),
                 *("--state-dir", "/app/state"),

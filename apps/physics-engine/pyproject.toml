@@ -4,14 +4,14 @@ version = "0.1.0"
 description = "Thermodynamic simulation of steam boiler and turbine"
 requires-python = ">=3.15"
 dependencies = [
-    "cogniboiler-observability",
-    "cogniboiler-runtime",
-    "numpy>=2.5.5",
-    "scipy>=1.18.1",
-    "aiomqtt>=2.5.1",
-    "grpcio>=1.86.1",
-    "protobuf>=7.37.1",
-    "iapws>=1.5.5",
+  "cogniboiler-observability",
+  "cogniboiler-runtime",
+  "numpy>=2.5.5",
+  "scipy>=1.18.1",
+  "aiomqtt>=2.5.1",
+  "grpcio>=1.86.1",
+  "protobuf>=7.37.1",
+  "iapws>=1.5.5",
 ]
 
 [build-system]

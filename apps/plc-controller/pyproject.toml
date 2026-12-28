@@ -4,17 +4,17 @@ version = "0.1.0"
 description = "Virtual PLC with cascade PID control"
 requires-python = ">=3.15"
 dependencies = [
-    "cogniboiler-observability",
-    "cogniboiler-runtime",
-    "grpcio>=1.86.1",
-    "protobuf>=7.37.1",
-    "aiomqtt>=2.5.1",
+  "cogniboiler-observability",
+  "cogniboiler-runtime",
+  "grpcio>=1.86.1",
+  "protobuf>=7.37.1",
+  "aiomqtt>=2.5.1",
 ]
 
 # The PLC talks to the plant only over gRPC; the in-process plant is a test fixture.
 [dependency-groups]
 dev = [
-    "physics-engine",
+  "physics-engine",
 ]
 
 [build-system]

@@ -20,8 +20,8 @@ from cogniboiler_runtime.topics import (
 from cogniboiler_runtime.topics import (
     TOPIC_STATUS_PHYSICS_ENGINE as TOPIC_AVAILABILITY,
 )
-from physics_engine import __main__ as entry
-from physics_engine import mqtt_publisher
+from physics_engine import cli as entry
+from physics_engine import mqtt_publisher, service
 from physics_engine.boiler import BoilerBalance, PlantDivergedError
 from physics_engine.faults import FaultKind, FaultSpec
 from physics_engine.metrics import observe_runtime
@@ -387,9 +387,7 @@ class TestEntryPoint:
 
         monkeypatch.setattr(entry, "run_service", run_service)
         monkeypatch.setattr(entry, "configure_logging", lambda service: None)
-        with pytest.raises(SystemExit) as exited:
-            entry.run(["--disable-mqtt", "--paused"])
-        assert exited.value.code == 0
+        assert entry.run(["--disable-mqtt", "--paused"]) == 0
         assert len(ran) == 1
 
     @pytest.mark.parametrize("disable_mqtt", [True, False])
@@ -408,9 +406,9 @@ class TestEntryPoint:
             mirrored.append(True)
             await asyncio.Event().wait()
 
-        monkeypatch.setattr(entry, "serve", serve)
+        monkeypatch.setattr(service, "serve", serve)
         monkeypatch.setattr(MQTTPublisher, "mirror_runtime", mirror)
-        monkeypatch.setattr(entry, "start_metrics_server", lambda port, host: None)
+        monkeypatch.setattr(service, "start_metrics_server", lambda port, host: None)
         args = argparse.Namespace(
             scenario="part_load",
             speed=2.0,
@@ -424,7 +422,7 @@ class TestEntryPoint:
             metrics_port=0,
             metrics_host="127.0.0.1",
         )
-        await entry.main(args)
+        await service.main(args)
         (runtime,) = served
         status = runtime.simulation_status()
         assert (status.scenario, status.speed_factor) == (ScenarioName.PART_LOAD, 2.0)

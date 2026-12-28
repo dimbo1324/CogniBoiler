@@ -17,7 +17,6 @@ import argparse
 import asyncio
 import logging
 import stat
-import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -98,7 +97,3 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--max-age-s", type=float, default=DEFAULT_MAX_AGE_S)
     args = parser.parse_args(argv)
     return 0 if is_fresh(args.path, args.max_age_s) else 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))

@@ -19,7 +19,7 @@ import pytest
 import pytest_asyncio
 from aiomqtt import MqttError
 from alarm_factories import Recorder, condition, condition_payload, only_alarm
-from alert_manager import __main__ as entry
+from alert_manager import cli as entry
 from alert_manager import db, publisher, service, subscriber
 from alert_manager.grpc_server import AlarmServicer, start_server
 from alert_manager.lifecycle import AlarmState

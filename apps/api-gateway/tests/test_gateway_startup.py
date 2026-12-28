@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import pytest_asyncio
 import uvicorn
-from api_gateway import __main__ as launcher
+from api_gateway import cli as launcher
 from api_gateway import db_init, main
 from api_gateway.auth.password import verify_password
 from api_gateway.config import settings
@@ -279,7 +279,7 @@ class TestLauncher:
     def test_the_launcher_passes_host_and_port_to_uvicorn(
         self, launched: list[dict[str, Any]]
     ) -> None:
-        launcher.main(["--host", "0.0.0.0", "--port", "9000"])
+        launcher.run(["--host", "0.0.0.0", "--port", "9000"])
         (options,) = launched
         assert options["app"] == "api_gateway.main:app"
         assert (options["host"], options["port"]) == ("0.0.0.0", 9000)
@@ -287,7 +287,7 @@ class TestLauncher:
         assert options["proxy_headers"] is True
 
     def test_websocket_frames_and_queues_are_bounded(self, launched: list[dict[str, Any]]) -> None:
-        launcher.main([])
+        launcher.run([])
         (options,) = launched
         assert options["ws_max_size"] <= 64 * 1024
         assert options["ws_max_queue"] <= 8
@@ -304,7 +304,7 @@ class TestLauncher:
         loop: str,
     ) -> None:
         monkeypatch.setattr(launcher.sys, "platform", platform)
-        launcher.main([])
+        launcher.run([])
         assert launched[0]["loop"] == loop
 
     def test_uvicorn_resolves_the_loop_name_to_a_selector_loop(self) -> None:
