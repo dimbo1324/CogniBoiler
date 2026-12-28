@@ -548,6 +548,12 @@ class FakeHistorianClient:
         effective = max(window_s, 60) if self.source.aggregated else window_s
         return HistoryResult(effective, list(self.rows), self.source)
 
+    def fetch_findings(self, *, start_ms: int, end_ms: int, limit: int) -> list[dict[str, Any]]:
+        if self.error is not None:
+            raise self.error
+        self.calls.append(("fetch_findings", (start_ms, end_ms, limit)))
+        return list(self.rows)
+
     def fetch_kpi_inputs(
         self, *, start_ms: int, end_ms: int
     ) -> tuple[HistorySource, dict[tuple[str, str], float]]:

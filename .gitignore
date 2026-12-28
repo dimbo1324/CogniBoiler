@@ -443,3 +443,5 @@ backups/
 /state/
 # Checkouts of the local CI run
 /.ci/
+# Episodes of train-diagnosis: ten minutes make them again
+/ml/datasets/

@@ -31,6 +31,7 @@ from api_gateway.config import settings
 from api_gateway.db_init import seed_roles_and_demo_users
 from api_gateway.dependencies import get_db
 from api_gateway.historian_query import HistorianQueryClient, HistorianQueryConfig
+from api_gateway.insight_state import InsightState
 from api_gateway.observability import ObservabilityMiddleware, observe_app
 from api_gateway.observability import router as metrics_router
 from api_gateway.problems import install_problem_handlers
@@ -49,6 +50,7 @@ from api_gateway.routers import (
     commands,
     health,
     history,
+    insights,
     kpi,
     plc,
     simulation,
@@ -103,6 +105,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
                 settings.mqtt_port,
                 settings.mqtt_username or None,
                 settings.mqtt_password or None,
+                app.state.insight_state,
             ),
             name="realtime-mqtt-events",
         ),
@@ -137,7 +140,8 @@ def create_app() -> FastAPI:
         description=(
             "REST and WebSocket gateway of the CogniBoiler digital twin: sign-in and "
             "sessions, plant state, PLC commands, simulation control, alarms, history, "
-            "audit and user administration. Errors are Problem Details (RFC 9457)."
+            "early diagnosis, audit and user administration. Errors are Problem Details "
+            "(RFC 9457)."
         ),
         docs_url="/docs",
         redoc_url="/redoc",
@@ -152,6 +156,7 @@ def create_app() -> FastAPI:
         ),
     )
     app.state.readiness = ReadinessCache()
+    app.state.insight_state = InsightState()
     install_problem_handlers(app)
     observe_app(app)
 
@@ -178,6 +183,7 @@ def create_app() -> FastAPI:
         plc.router,
         history.router,
         kpi.router,
+        insights.router,
         alarms.router,
         audit.router,
         users.router,

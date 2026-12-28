@@ -18,7 +18,7 @@
 # broker and Prometheus, which share a network with them for MQTT and /metrics.
 #   plant      physics-engine, plc-controller, api-gateway, mosquitto, prometheus
 #   control    plc-controller, api-gateway, opcua-server
-#   services   historian, alert-manager, opcua-server, api-gateway, mosquitto, prometheus
+#   services   historian, alert-manager, opcua-server, insight, api-gateway, mosquitto, prometheus
 #   postgres   postgresql, migrate, alert-manager, api-gateway
 #   influx     influxdb, historian, api-gateway, grafana
 #   edge       web (nginx), api-gateway
@@ -85,6 +85,7 @@ services:
       MQTT_HISTORIAN_PASSWORD: ${MQTT_HISTORIAN_PASSWORD:?run dev-secrets}
       MQTT_API_GATEWAY_PASSWORD: ${MQTT_API_GATEWAY_PASSWORD:?run dev-secrets}
       MQTT_OPCUA_SERVER_PASSWORD: ${MQTT_OPCUA_SERVER_PASSWORD:?run dev-secrets}
+      MQTT_INSIGHT_PASSWORD: ${MQTT_INSIGHT_PASSWORD:?run dev-secrets}
       MQTT_MONITOR_PASSWORD: ${MQTT_MONITOR_PASSWORD:?run dev-secrets}
     volumes:
       - ./infrastructure/docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
@@ -339,6 +340,30 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-m", "cogniboiler_runtime.liveness", "/tmp/cogniboiler-liveness"]
+
+  # Advice only: it reads telemetry from the broker, no service waits for it, and it shares no
+  # network with the PLC or the plant.
+  insight:
+    <<: *python-service
+    build: { context: ., target: insight }
+    image: ${COGNIBOILER_REGISTRY:-cogniboiler}/insight:${COGNIBOILER_TAG:-dev}
+    networks: [services]
+    command: >-
+      python -m insight
+      --mqtt-host mosquitto
+      --liveness-file /tmp/cogniboiler-liveness
+      --metrics-port 9100
+      --metrics-host 0.0.0.0
+    environment:
+      LOG_DIR: /app/logs
+      MQTT_USERNAME: insight
+      MQTT_PASSWORD: ${MQTT_INSIGHT_PASSWORD:?run dev-secrets}
+    depends_on:
+      mosquitto:
+        condition: service_healthy
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "python", "-m", "cogniboiler_runtime.liveness", "/tmp/cogniboiler-liveness"]

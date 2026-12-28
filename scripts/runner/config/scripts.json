@@ -288,6 +288,27 @@
     ]
   },
   {
+    "title": "train-diagnosis",
+    "module": "scripts.train_diagnosis",
+    "category": "platform",
+    "aliases": [
+      "train"
+    ],
+    "cadence_ref": "on_demand",
+    "summary": {
+      "en": "Make the model of the early diagnosis anew and test it on unseen episodes.",
+      "ru": "Заново обучить модель ранней диагностики и проверить её на новых эпизодах."
+    },
+    "description": {
+      "en": "Runs about a thousand labelled episodes of the plant model under the real PLC, healthy and faulty, fits the healthy baseline and the fault signatures on one part, sets the threshold on another and tests on a third the model has never seen. Then it writes the model the insight service ships with (apps/insight/src/insight/model.json) and the figures of docs/architecture/diagnosis.md; commit both together. It takes about ten minutes on twelve processes. --reuse trains on the episodes of the last run, kept in ml/datasets; --dry-run prints the figures and changes nothing. Run it after a change of the plant model, the PLC's loops, the instruments or the signals: a test in the gate replays a few episodes against the committed model and fails when it no longer fits.",
+      "ru": "Проигрывает около тысячи размеченных эпизодов модели блока под управлением настоящего ПЛК, исправных и с неисправностями: на одной части подбирает исправный режим и признаки неисправностей, на другой ставит порог, на третьей, которой модель не видела, проверяет. Затем записывает модель, с которой поставляется сервис insight (apps/insight/src/insight/model.json), и цифры в docs/architecture/diagnosis.md; коммитьте их вместе. Занимает около десяти минут на двенадцати процессах. --reuse обучает на эпизодах прошлого запуска из ml/datasets; --dry-run печатает цифры и ничего не меняет. Нужен после изменения модели блока, контуров ПЛК, приборов или сигналов: проверка в gate проигрывает несколько эпизодов с сохранённой моделью и падает, когда та больше не подходит."
+    },
+    "examples": [
+      "--reuse",
+      "--reuse --dry-run"
+    ]
+  },
+  {
     "title": "generate-proto",
     "module": "scripts.generate_proto",
     "category": "platform",

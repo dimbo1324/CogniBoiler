@@ -15,6 +15,7 @@
 
 # Generated files: collapsed in a diff on GitHub, and out of the language statistics.
 AGENTS.md linguist-generated=true
+apps/insight/src/insight/model.json linguist-generated=true
 .codex/agents/*.toml linguist-generated=true
 .codex/skills/** linguist-generated=true
 apps/web/pnpm-lock.yaml linguist-generated=true

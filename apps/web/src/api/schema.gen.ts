@@ -561,6 +561,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Diagnosis
+         * @description What the early diagnosis makes of the unit; `available` is false without the service.
+         */
+        get: operations["current_diagnosis_api_v1_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past Findings
+         * @description Findings raised in a range (the last day by default), newest first.
+         */
+        get: operations["past_findings_api_v1_insights_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/alarms": {
         parameters: {
             query?: never;
@@ -1117,6 +1157,21 @@ export interface components {
             quality: string;
         };
         /**
+         * CandidateResponse
+         * @description A fault the finding may be.
+         */
+        CandidateResponse: {
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /**
+             * Probability
+             * @description Share of the suspicion, 0..1.
+             */
+            probability: number;
+        };
+        /**
          * CommandAckResponse
          * @description Response body for all command endpoints.
          *     Mirrors CommandAck from the protobuf schema.
@@ -1199,6 +1254,60 @@ export interface components {
              */
             mode: "auto" | "manual" | "estop";
         };
+        /**
+         * DiagnosisResponse
+         * @description What the diagnosis service makes of the unit right now. Nothing acts on it.
+         */
+        DiagnosisResponse: {
+            /**
+             * State
+             * @description standby: nothing to judge yet, see `reason`; blind: an instrument has failed; healthy; suspected: something is wrong, see `title` and `evidence`.
+             * @enum {string}
+             */
+            state: "standby" | "blind" | "healthy" | "suspected";
+            /** Reason */
+            reason: string;
+            /**
+             * Suspicion
+             * @description How sure the model is of a fault, 0..1.
+             */
+            suspicion: number | null;
+            /** Label */
+            label: string | null;
+            /**
+             * Title
+             * @description The most likely fault in words.
+             */
+            title: string | null;
+            /**
+             * Advice
+             * @description What to look at first.
+             */
+            advice: string | null;
+            /**
+             * Confidence
+             * @description Share of the most likely fault, 0..1.
+             */
+            confidence: number | null;
+            /**
+             * Since Ms
+             * @description When the finding came up [UTC epoch ms].
+             */
+            since_ms: number | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceResponse"][];
+            /** Candidates */
+            candidates: components["schemas"]["CandidateResponse"][];
+            model: components["schemas"]["ModelCardResponse"];
+            /** Run Id */
+            run_id: number;
+            /** Scenario */
+            scenario: string;
+            /** Simulation Time S */
+            simulation_time_s: number;
+            /** Timestamp Ms */
+            timestamp_ms: number;
+        };
         /** EmissionsResponse */
         EmissionsResponse: {
             /** Co2 Kg S */
@@ -1232,6 +1341,24 @@ export interface components {
             maintenance_alarm: boolean;
             /** Maintenance Critical */
             maintenance_critical: boolean;
+        };
+        /**
+         * EvidenceResponse
+         * @description One comparison of readings that speaks for the finding.
+         */
+        EvidenceResponse: {
+            /** Signal */
+            signal: string;
+            /**
+             * Deviation
+             * @description In standard deviations of a healthy unit; the sign says which way.
+             */
+            deviation: number;
+            /**
+             * Text
+             * @description The deviation in words.
+             */
+            text: string;
         };
         /** FaultAckResponse */
         FaultAckResponse: {
@@ -1290,6 +1417,34 @@ export interface components {
             /** Label */
             label: string;
         };
+        /**
+         * FindingResponse
+         * @description One finding from the history: from when to when, and what it was called.
+         */
+        FindingResponse: {
+            /**
+             * Since Ms
+             * @description When it came up [UTC epoch ms].
+             */
+            since_ms: number;
+            /**
+             * Last Seen Ms
+             * @description When it was last confirmed [UTC epoch ms].
+             */
+            last_seen_ms: number;
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /** Confidence */
+            confidence: number;
+            /** Evidence */
+            evidence: string;
+            /** Run Id */
+            run_id: number;
+            /** Scenario */
+            scenario: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1342,6 +1497,18 @@ export interface components {
             window_s: number;
             /** Points */
             points: components["schemas"]["HistoryPointResponse"][];
+        };
+        /**
+         * InsightResponse
+         * @description The diagnosis service and its last word.
+         */
+        InsightResponse: {
+            /**
+             * Available
+             * @description Whether the diagnosis service is connected.
+             */
+            available: boolean;
+            diagnosis: components["schemas"]["DiagnosisResponse"] | null;
         };
         /** KpiResponse */
         KpiResponse: {
@@ -1452,6 +1619,38 @@ export interface components {
              * @description Human-readable status message.
              */
             message: string;
+        };
+        /**
+         * ModelCardResponse
+         * @description Which model speaks, and how it did on episodes it had never seen.
+         */
+        ModelCardResponse: {
+            /** Version */
+            version: string;
+            /**
+             * Episodes
+             * @description Faults in the test.
+             */
+            episodes?: number | null;
+            /** Found */
+            found?: number | null;
+            /**
+             * Named
+             * @description Found and called by the right name.
+             */
+            named?: number | null;
+            /**
+             * Median Delay S
+             * @description From the fault to the finding, in plant time.
+             */
+            median_delay_s?: number | null;
+            /** False Alarms */
+            false_alarms?: number | null;
+            /**
+             * Healthy Hours
+             * @description Healthy running the false alarms were counted over.
+             */
+            healthy_hours?: number | null;
         };
         /**
          * PLCStatusResponse
@@ -3271,6 +3470,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KpiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description upstream.unavailable: the upstream service (named in `service`) failed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description upstream.timeout: the upstream service did not answer in time; a command may still have been carried out. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    current_diagnosis_api_v1_insights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightResponse"];
+                };
+            };
+        };
+    };
+    past_findings_api_v1_insights_findings_get: {
+        parameters: {
+            query?: {
+                /** @description [UTC epoch ms] */
+                start_ms?: number | null;
+                /** @description [UTC epoch ms] */
+                end_ms?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingResponse"][];
                 };
             };
             /** @description Validation Error */

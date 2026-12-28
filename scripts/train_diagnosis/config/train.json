@@ -1,0 +1,4 @@
+{
+  "_comment": "The training itself is a package of the project, not of the scripts: it runs the real plant model and PLC. It writes the model the insight service ships with and the figures of the page about it.",
+  "module": "ml.diagnosis"
+}

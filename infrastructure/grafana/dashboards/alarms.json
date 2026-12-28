@@ -1,7 +1,7 @@
 {
   "uid": "cogniboiler-alarms",
   "title": "Alarms",
-  "description": "Alarm state changes from alert-manager and PLC events, recorded by the historian.",
+  "description": "Alarm state changes from alert-manager, PLC events and the early diagnosis, recorded by the historian.",
   "tags": [
     "cogniboiler",
     "alarms"
@@ -60,6 +60,20 @@
         "iconColor": "orange",
         "target": {
           "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"plc_events\" and r._field == \"text\")\n  |> keep(columns: [\"_time\", \"_value\", \"kind\", \"state\", \"severity\"])",
+          "refId": "Anno"
+        }
+      },
+      {
+        "name": "Findings of the early diagnosis",
+        "datasource": {
+          "type": "influxdb",
+          "uid": "influxdb"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "blue",
+        "target": {
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"findings\" and r._field == \"text\")\n  |> keep(columns: [\"_time\", \"_value\", \"kind\", \"state\", \"severity\"])",
           "refId": "Anno"
         }
       }
@@ -521,6 +535,148 @@
         "w": 24,
         "x": 0,
         "y": 22
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Early diagnosis: how suspicious the unit looks",
+      "description": "Probability of a fault, 0 to 100 %. Empty while the diagnosis stands by or its service does not run.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "displayName": "Suspicion",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"diagnosis\" and r._field == \"suspicion\")\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)"
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Findings of the early diagnosis",
+      "description": "Advice, not alarms: the PLC knows nothing of them.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Confidence"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"findings\")\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, title: r.title, confidence: r.confidence, evidence: r.evidence, last_seen: time(v: int(v: r.last_seen_ms) * 1000000)}))\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 500)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "_time": "Time",
+              "title": "Finding",
+              "confidence": "Confidence",
+              "evidence": "Because",
+              "last_seen": "Last seen"
+            }
+          }
+        }
+      ],
+      "id": 9,
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 40
       },
       "datasource": {
         "type": "influxdb",

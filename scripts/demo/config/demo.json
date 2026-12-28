@@ -10,6 +10,7 @@
     "historian",
     "alert-manager",
     "opcua-server",
+    "insight",
     "api-gateway"
   ],
   "speed_factor": 10.0,
@@ -17,10 +18,12 @@
   "nominal_load_mw": 250.0,
   "target_load_mw": 300.0,
   "restart_load_mw": 180.0,
+  "quiet_fault": { "kind": "burner_fouling", "target": "", "severity": 0.1, "ramp_s": 60.0 },
   "fault": { "kind": "feedwater_pump_failure", "target": "", "severity": 1.0, "ramp_s": 0.0 },
   "timeouts": {
     "nominal_s": 120,
     "load_s": 240,
+    "diagnosis_s": 120,
     "warning_s": 180,
     "trip_s": 240,
     "recovery_s": 300,

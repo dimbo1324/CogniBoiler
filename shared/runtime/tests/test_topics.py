@@ -8,6 +8,7 @@ import pytest
 from alert_manager.subscriber import SUBSCRIPTIONS as ALERT_MANAGER_SUBSCRIPTIONS
 from cogniboiler_runtime import topics
 from historian.subscriber import SUBSCRIPTIONS as HISTORIAN_SUBSCRIPTIONS
+from insight.service import SUBSCRIPTIONS as INSIGHT_SUBSCRIPTIONS
 from opcua_server.subscriber import SUBSCRIPTIONS as OPCUA_SUBSCRIPTIONS
 
 ACL = Path(__file__).parents[3] / "infrastructure" / "docker" / "mosquitto" / "acl"
@@ -29,13 +30,20 @@ PUBLISHES: dict[str, tuple[str, ...]] = {
         topics.TOPIC_STATUS_PLC_CONTROLLER,
     ),
     "alert-manager": (topics.TOPIC_ALARM_CHANGES,),
+    "insight": (topics.TOPIC_DIAGNOSIS, topics.TOPIC_STATUS_INSIGHT),
 }
 # What each service subscribes to, read from its code where the list is a constant (the
-# gateway builds its two routes inside the realtime source).
+# gateway builds its routes inside the realtime source).
 SUBSCRIBES: dict[str, tuple[str, ...]] = {
     "alert-manager": tuple(topic for topic, _ in ALERT_MANAGER_SUBSCRIPTIONS),
     "historian": tuple(topic for topic, _ in HISTORIAN_SUBSCRIPTIONS),
-    "api-gateway": (topics.TOPIC_PLC_EVENTS, topics.TOPIC_ALARM_CHANGES),
+    "api-gateway": (
+        topics.TOPIC_PLC_EVENTS,
+        topics.TOPIC_ALARM_CHANGES,
+        topics.TOPIC_DIAGNOSIS,
+        topics.TOPIC_STATUS_INSIGHT,
+    ),
+    "insight": tuple(topic for topic, _ in INSIGHT_SUBSCRIPTIONS),
     "opcua-server": tuple(topic for topic, _ in OPCUA_SUBSCRIPTIONS),
 }
 WILDCARDS = ("#", "+")
@@ -80,8 +88,10 @@ def test_the_topic_strings_are_the_contract() -> None:
         topics.TOPIC_ALERT_SNAPSHOT,
         topics.TOPIC_PLC_EVENTS,
         topics.TOPIC_ALARM_CHANGES,
+        topics.TOPIC_DIAGNOSIS,
         topics.TOPIC_STATUS_PHYSICS_ENGINE,
         topics.TOPIC_STATUS_PLC_CONTROLLER,
+        topics.TOPIC_STATUS_INSIGHT,
     ) == (
         "sensors/plant",
         "sensors/boiler",
@@ -92,8 +102,10 @@ def test_the_topic_strings_are_the_contract() -> None:
         "alerts/snapshot",
         "plc/events",
         "alarms/changes",
+        "insights/diagnosis",
         "status/physics-engine",
         "status/plc-controller",
+        "status/insight",
     )
     assert (topics.FILTER_SENSORS, topics.FILTER_ALERTS, topics.FILTER_STATUS) == (
         "sensors/#",
@@ -119,6 +131,7 @@ def test_every_filter_covers_the_topics_it_is_named_for() -> None:
     for topic in (
         topics.TOPIC_STATUS_PHYSICS_ENGINE,
         topics.TOPIC_STATUS_PLC_CONTROLLER,
+        topics.TOPIC_STATUS_INSIGHT,
     ):
         assert covers(topics.FILTER_STATUS, topic)
     assert not covers(topics.FILTER_STATUS, "status/a/b")

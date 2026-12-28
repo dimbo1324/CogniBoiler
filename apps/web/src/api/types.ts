@@ -25,7 +25,8 @@ export type AcknowledgeResponse = Schemas["AcknowledgeResponse"];
 
 // The schema gives only a pattern for this query parameter, so the union is written out;
 // contract.test.ts checks it against the pattern.
-export type HistoryMeasurement = "boiler_sensors" | "turbine_sensors" | "plant_status";
+export type HistoryMeasurement =
+  "boiler_sensors" | "turbine_sensors" | "plant_status" | "diagnosis";
 export type HistoryResponse = Schemas["HistoryResponse"];
 export type Kpi = Schemas["KpiResponse"];
 

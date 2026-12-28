@@ -1,7 +1,7 @@
 """The MQTT topics of the platform, named once.
 
 Topics are a contract: a publisher and every subscriber must agree on the exact string,
-and a change updates all of them in one task. Six services used to spell the strings
+and a change updates all of them in one task. The services used to spell the strings
 out themselves; here each topic has one name every publisher and subscriber imports.
 Every service subscribes to exact topics, and the broker's ACL
 (`infrastructure/docker/mosquitto/acl`) grants these same topics per account, without
@@ -26,6 +26,7 @@ FILTER_ALERTS = ALERTS_PREFIX + "#"
 
 TOPIC_PLC_EVENTS = "plc/events"
 TOPIC_ALARM_CHANGES = "alarms/changes"
+TOPIC_DIAGNOSIS = "insights/diagnosis"
 
 STATUS_PREFIX = "status/"
 FILTER_STATUS = STATUS_PREFIX + "+"
@@ -38,3 +39,4 @@ def availability_topic(service: str) -> str:
 
 TOPIC_STATUS_PHYSICS_ENGINE = availability_topic("physics-engine")
 TOPIC_STATUS_PLC_CONTROLLER = availability_topic("plc-controller")
+TOPIC_STATUS_INSIGHT = availability_topic("insight")

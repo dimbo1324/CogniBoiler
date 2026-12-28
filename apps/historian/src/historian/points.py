@@ -10,6 +10,11 @@ Points for everything the historian records besides boiler and turbine values.
     alarm_changes        tags severity, parameter, state; fields alarm_id, value,
                          threshold, actor, message
     plc_events           tags kind; fields operator_id, detail (JSON), text
+    diagnosis            tags scenario, state; suspicion of the early diagnosis and the
+                         confidence of its finding
+    findings             tags scenario; one point per finding, at the moment it came up:
+                         label, title, evidence, confidence, run_id and last_seen_ms are
+                         overwritten while it lasts
     service_availability tags service; field online (1 or 0)
     historian_stats      counters of the historian itself
 
@@ -26,6 +31,7 @@ from typing import Any
 
 import cogniboiler_pb2 as pb
 from cogniboiler_runtime import finite_number, now_ms
+from cogniboiler_runtime.contracts import DiagnosisMessage
 from influxdb_client.domain.write_precision import WritePrecision
 
 from historian.writer import (
@@ -40,6 +46,8 @@ MEASUREMENT_PLANT: str = "plant_status"
 MEASUREMENT_SIMULATION_EVENTS: str = "simulation_events"
 MEASUREMENT_ALARM_CHANGES: str = "alarm_changes"
 MEASUREMENT_PLC_EVENTS: str = "plc_events"
+MEASUREMENT_DIAGNOSIS: str = "diagnosis"
+MEASUREMENT_FINDINGS: str = "findings"
 MEASUREMENT_AVAILABILITY: str = "service_availability"
 MEASUREMENT_STATS: str = "historian_stats"
 
@@ -48,6 +56,7 @@ AGGREGATED_MEASUREMENTS: tuple[str, ...] = (
     "boiler_sensors",
     "turbine_sensors",
     MEASUREMENT_PLANT,
+    MEASUREMENT_DIAGNOSIS,
 )
 
 _TEXT_LIMIT = 1000
@@ -222,6 +231,43 @@ def build_plc_event_point(payload: Mapping[str, Any]) -> PointLike | None:
         .field("text", f"PLC {kind}" + (f" by {operator}" if operator else ""))
         .time(timestamp_ns(timestamp_ms), WritePrecision.NS)
     )
+
+
+def build_diagnosis_points(message: DiagnosisMessage) -> list[PointLike]:
+    """An insights/diagnosis message: how suspicious the unit looks, and the finding.
+
+    A finding is one point at the moment it came up. Every later message about it writes
+    the same point again, so its last name, its confidence and the time it was last seen
+    are always the current ones, and a message delivered twice changes nothing.
+    """
+    points: list[PointLike] = []
+    at_ms = plausible_timestamp_ms(message.timestamp_ms)
+    if at_ms is not None and message.suspicion is not None:
+        point = _tagged_with_scenario(MEASUREMENT_DIAGNOSIS, message.scenario)
+        point = point.tag("state", message.state).field("suspicion", message.suspicion)
+        if message.confidence is not None:
+            point = point.field("confidence", message.confidence)
+        points.append(point.time(timestamp_ns(at_ms), WritePrecision.NS))
+    since_ms = plausible_timestamp_ms(message.since_ms)
+    if at_ms is not None and since_ms is not None and message.label is not None:
+        title = _text(message.title) or message.label
+        points.append(
+            _tagged_with_scenario(MEASUREMENT_FINDINGS, message.scenario)
+            .field("label", _text(message.label, 128))
+            .field("title", title)
+            .field("confidence", message.confidence or 0.0)
+            .field("evidence", _text("; ".join(item.text for item in message.evidence)))
+            .field("run_id", float(message.run_id))
+            .field("last_seen_ms", float(at_ms))
+            .field("text", f"Early diagnosis: {title}")
+            .time(timestamp_ns(since_ms), WritePrecision.NS)
+        )
+    return points
+
+
+def _tagged_with_scenario(measurement: str, scenario: str) -> PointLike:
+    point = new_point(measurement)
+    return point.tag("scenario", _text(scenario, 64)) if scenario else point
 
 
 def build_availability_point(service: str, payload: bytes) -> PointLike | None:

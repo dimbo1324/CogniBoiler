@@ -118,6 +118,7 @@ class CoverageFloorTest(unittest.TestCase):
                 "historian",
                 "alert_manager",
                 "opcua_server",
+                "insight",
                 "cogniboiler_observability",
                 "cogniboiler_runtime",
             },

@@ -1,5 +1,5 @@
 """
-InfluxDB queries behind the history and KPI endpoints.
+InfluxDB queries behind the history, KPI and findings endpoints.
 
 Where a range is read from (raw telemetry or one-minute aggregates), which window keeps
 it within the requested number of points, the Flux that reads it, and the client that
@@ -218,6 +218,18 @@ def build_kpi_query(*, bucket: str, start_ms: int, end_ms: int, aggregated: bool
     )
 
 
+def build_findings_query(*, bucket: str, start_ms: int, end_ms: int, limit: int) -> str:
+    """Flux for the findings raised in a range, newest first, one row per finding."""
+    return f"""from(bucket: {flux_string(bucket)})
+  |> {_flux_range(start_ms, end_ms)}
+  |> filter(fn: (r) => r._measurement == "findings")
+  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+  |> group()
+  |> sort(columns: ["_time"], desc: true)
+  |> limit(n: {limit})
+"""
+
+
 class HistorianQueryClient:
     """Query helper for historical telemetry stored in InfluxDB.
 
@@ -282,6 +294,14 @@ class HistorianQueryClient:
             aggregated=source.aggregated,
         )
         return HistoryResult(window_s, self.query_rows(flux), source)
+
+    def fetch_findings(self, *, start_ms: int, end_ms: int, limit: int) -> list[dict[str, Any]]:
+        """Findings of the early diagnosis; they live as long as the raw telemetry."""
+        return self.query_rows(
+            build_findings_query(
+                bucket=self.config.bucket, start_ms=start_ms, end_ms=end_ms, limit=limit
+            )
+        )
 
     def fetch_kpi_inputs(
         self, *, start_ms: int, end_ms: int

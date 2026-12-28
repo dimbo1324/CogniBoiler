@@ -14,8 +14,10 @@ Topic contract:
     sensors/turbine          ← TurbineStateMsg (protobuf)
     alarms/changes           ← JSON alarm after a state change (alert-manager)
     plc/events               ← JSON PLC event (plc-controller)
+    insights/diagnosis       ← JSON diagnosis (insight), retained
     status/physics-engine,   ← retained online / offline
-    status/plc-controller
+    status/plc-controller,
+    status/insight
 
 Boiler and turbine values are tagged with the scenario of the latest plant status;
 scenario loads and fault changes are written as simulation events. The session is
@@ -40,15 +42,18 @@ from cogniboiler_runtime import (
     decode_json_object,
     unsubscribe_all,
 )
+from cogniboiler_runtime.contracts import DiagnosisMessage
 from cogniboiler_runtime.topics import (
     FILTER_SENSORS,
     FILTER_STATUS,
     STATUS_PREFIX,
     TOPIC_ALARM_CHANGES,
     TOPIC_BOILER,
+    TOPIC_DIAGNOSIS,
     TOPIC_HEARTBEAT,
     TOPIC_PLANT,
     TOPIC_PLC_EVENTS,
+    TOPIC_STATUS_INSIGHT,
     TOPIC_STATUS_PHYSICS_ENGINE,
     TOPIC_STATUS_PLC_CONTROLLER,
     TOPIC_TURBINE,
@@ -60,6 +65,7 @@ from historian.points import (
     RunLabels,
     build_alarm_change_point,
     build_availability_point,
+    build_diagnosis_points,
     build_plant_point,
     build_plc_event_point,
     build_simulation_event_point,
@@ -79,8 +85,10 @@ SUBSCRIPTIONS: tuple[tuple[str, int], ...] = (
     (TOPIC_TURBINE, 0),
     (TOPIC_ALARM_CHANGES, 1),
     (TOPIC_PLC_EVENTS, 1),
+    (TOPIC_DIAGNOSIS, 1),
     (TOPIC_STATUS_PHYSICS_ENGINE, 1),
     (TOPIC_STATUS_PLC_CONTROLLER, 1),
+    (TOPIC_STATUS_INSIGHT, 1),
 )
 # What this persistent session subscribed to before it named its topics.
 RETIRED_FILTERS: tuple[str, ...] = (FILTER_SENSORS, FILTER_STATUS)
@@ -138,6 +146,7 @@ class HistorianSubscriber:
             TOPIC_TURBINE: self._turbine,
             TOPIC_ALARM_CHANGES: self._alarm_change,
             TOPIC_PLC_EVENTS: self._plc_event,
+            TOPIC_DIAGNOSIS: self._diagnosis,
         }
 
     @property
@@ -180,6 +189,9 @@ class HistorianSubscriber:
         payload = decode_json_object(raw, max_bytes=MAX_JSON_BYTES)
         point = build_plc_event_point(payload) if payload is not None else None
         return [point] if point is not None else None
+
+    def _diagnosis(self, raw: bytes) -> list[PointLike] | None:
+        return build_diagnosis_points(DiagnosisMessage.parse(raw))
 
     async def _handle_message(self, topic: str, raw_payload: bytes) -> None:
         """

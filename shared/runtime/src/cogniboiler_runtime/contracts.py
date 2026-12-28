@@ -6,6 +6,7 @@
                                                             historian
     alarms/changes                   AlarmChangeMessage     alert-manager -> api-gateway,
                                                             historian, opcua-server
+    insights/diagnosis               DiagnosisMessage       insight -> api-gateway, historian
 
 Each side used to spell the keys out as string literals, so a rename on one side broke the
 other with no failing check. A producer now builds its payload from one of these models and
@@ -37,6 +38,7 @@ from cogniboiler_runtime.payloads import (
 
 SEVERITIES: tuple[str, ...] = ("warning", "critical")
 CONDITION_STATES: tuple[str, ...] = ("active", "cleared")
+DIAGNOSIS_STATES: tuple[str, ...] = ("standby", "blind", "healthy", "suspected")
 ALARM_STATES: tuple[str, ...] = (
     "ACTIVE_UNACK",
     "ACTIVE_ACK",
@@ -151,6 +153,13 @@ class _Fields:
         if not isinstance(value, Mapping):
             raise ContractError(f"{self._name(field)} must be an object")
         return value
+
+    def objects(self, field: str) -> tuple[Mapping[str, Any], ...]:
+        """A list of objects, possibly empty."""
+        value = self._payload.get(field)
+        if not isinstance(value, list) or not all(isinstance(item, Mapping) for item in value):
+            raise ContractError(f"{self._name(field)} must be a list of objects")
+        return tuple(value)
 
     def non_empty(self, *fields: str) -> None:
         if any(not self.text(field) for field in fields):
@@ -507,5 +516,138 @@ class AlarmChangeMessage:
         return cls(
             alarm=AlarmRecord.parse(fields.object("alarm")),
             transition=AlarmTransitionRecord.parse(fields.object("transition")),
+            timestamp_ms=fields.ms("timestamp_ms"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class DiagnosisEvidence:
+    """One comparison of readings that speaks for a finding."""
+
+    signal: str
+    #: In standard deviations of a healthy unit; the sign says above or below.
+    deviation: float
+    text: str
+
+    def to_payload(self) -> dict[str, Any]:
+        return {"signal": self.signal, "deviation": self.deviation, "text": self.text}
+
+    @classmethod
+    def parse(cls, payload: Mapping[str, Any]) -> Self:
+        fields = _Fields(payload, "evidence.")
+        return cls(
+            signal=fields.text("signal"),
+            deviation=fields.number("deviation"),
+            text=fields.text("text"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class DiagnosisCandidate:
+    """One fault the finding may be, with its share of the suspicion."""
+
+    label: str
+    title: str
+    probability: float
+
+    def to_payload(self) -> dict[str, Any]:
+        return {"label": self.label, "title": self.title, "probability": self.probability}
+
+    @classmethod
+    def parse(cls, payload: Mapping[str, Any]) -> Self:
+        fields = _Fields(payload, "candidates.")
+        return cls(
+            label=fields.text("label"),
+            title=fields.text("title"),
+            probability=fields.number("probability"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class DiagnosisMessage:
+    """insights/diagnosis: what the diagnosis service makes of the unit right now.
+
+    It is advice and nothing else: no service acts on it. `label` and what follows it are
+    there only in the state `suspected`, `reason` only in `standby` and `blind`. `model`
+    says which model spoke and how it did in its test.
+    """
+
+    state: str
+    reason: str
+    suspicion: float | None
+    label: str | None
+    title: str | None
+    advice: str | None
+    confidence: float | None
+    since_ms: int | None
+    evidence: tuple[DiagnosisEvidence, ...]
+    candidates: tuple[DiagnosisCandidate, ...]
+    model: Mapping[str, Any]
+    run_id: int
+    scenario: str
+    simulation_time_s: float
+    timestamp_ms: int
+
+    REQUIRED: ClassVar[tuple[str, ...]] = (
+        "state",
+        "reason",
+        "suspicion",
+        "label",
+        "title",
+        "advice",
+        "confidence",
+        "since_ms",
+        "evidence",
+        "candidates",
+        "model",
+        "run_id",
+        "scenario",
+        "simulation_time_s",
+        "timestamp_ms",
+    )
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "state": self.state,
+            "reason": self.reason,
+            "suspicion": self.suspicion,
+            "label": self.label,
+            "title": self.title,
+            "advice": self.advice,
+            "confidence": self.confidence,
+            "since_ms": self.since_ms,
+            "evidence": [item.to_payload() for item in self.evidence],
+            "candidates": [item.to_payload() for item in self.candidates],
+            "model": dict(self.model),
+            "run_id": self.run_id,
+            "scenario": self.scenario,
+            "simulation_time_s": self.simulation_time_s,
+            "timestamp_ms": self.timestamp_ms,
+        }
+
+    def encode(self) -> bytes:
+        return _encode(self.to_payload())
+
+    @classmethod
+    def parse(cls, raw: bytes | bytearray | Mapping[str, Any]) -> Self:
+        fields = _Fields(decode_payload(raw))
+        fields.require(cls.REQUIRED)
+        return cls(
+            state=fields.choice("state", DIAGNOSIS_STATES),
+            reason=fields.text("reason"),
+            suspicion=fields.optional_number("suspicion"),
+            label=fields.optional_text("label"),
+            title=fields.optional_text("title"),
+            advice=fields.optional_text("advice"),
+            confidence=fields.optional_number("confidence"),
+            since_ms=fields.optional_ms("since_ms"),
+            evidence=tuple(DiagnosisEvidence.parse(item) for item in fields.objects("evidence")),
+            candidates=tuple(
+                DiagnosisCandidate.parse(item) for item in fields.objects("candidates")
+            ),
+            model=dict(fields.object("model")),
+            run_id=fields.integer("run_id"),
+            scenario=fields.text("scenario"),
+            simulation_time_s=fields.number("simulation_time_s"),
             timestamp_ms=fields.ms("timestamp_ms"),
         )

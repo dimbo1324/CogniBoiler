@@ -9,6 +9,7 @@ rename on either side fails the gate.
     plc-controller  alerts/warning, alerts/critical, alerts/snapshot  -> alert-manager
     plc-controller  plc/events      -> api-gateway (/ws plc), historian
     alert-manager   alarms/changes  -> api-gateway (/ws alarms), historian, opcua-server
+    insight         insights/diagnosis -> api-gateway (/ws insights), historian
 """
 
 from __future__ import annotations
@@ -26,14 +27,18 @@ from alert_manager.payloads import change_payload, parse_condition, parse_snapsh
 from alert_manager.views import AlarmView, TransitionView
 from api_gateway.realtime import sources
 from api_gateway.realtime.hub import Channel, RealtimeHub
-from cogniboiler_runtime.contracts import ALARM_STATES
+from cogniboiler_runtime.contracts import ALARM_STATES, DIAGNOSIS_STATES
 from cogniboiler_runtime.topics import (
     TOPIC_ALARM_CHANGES,
     TOPIC_ALERT_CRITICAL,
     TOPIC_ALERT_WARNING,
+    TOPIC_DIAGNOSIS,
     TOPIC_PLC_EVENTS,
+    TOPIC_STATUS_INSIGHT,
 )
 from historian.subscriber import HistorianSubscriber
+from insight.messages import to_message
+from insight.monitor import Candidate, Diagnosis, Evidence, State
 from opcua_server.subscriber import MQTTOPCBridge
 from plc_controller.alarms import (
     AlarmCondition,
@@ -104,6 +109,29 @@ def alarm_change() -> bytes:
     return change_payload(alarm, transition)
 
 
+def diagnosis(state: State = State.SUSPECTED) -> bytes:
+    suspected = state is State.SUSPECTED
+    return to_message(
+        Diagnosis(
+            state=state,
+            run_id=3,
+            scenario="steady_state",
+            time_s=640.0,
+            suspicion=0.998,
+            label="feedwater_pump_failure" if suspected else None,
+            confidence=0.91 if suspected else None,
+            since_s=600.0 if suspected else None,
+            evidence=(Evidence("drum_water_balance", -7.25, "less water enters the drum"),)
+            if suspected
+            else (),
+            candidates=(Candidate("feedwater_pump_failure", 0.91),) if suspected else (),
+        ),
+        {"version": "2026-12-28-abc", "episodes": 146, "found": 146},
+        since_ms=AT_MS - 40_000 if suspected else None,
+        now_ms=AT_MS,
+    ).encode()
+
+
 class OneShotBroker:
     """aiomqtt.Client stand-in: delivers its messages once, then the link drops."""
 
@@ -132,15 +160,15 @@ class OneShotBroker:
 
 
 async def gateway_frames(
-    monkeypatch: pytest.MonkeyPatch, topic: str, payload: bytes
+    monkeypatch: pytest.MonkeyPatch, *deliveries: tuple[str, bytes]
 ) -> list[dict[str, Any]]:
-    """What the gateway's realtime source sends to the browser for one message."""
-    OneShotBroker.deliveries = [(topic, payload)]
+    """What the gateway's realtime source sends to the browser for these messages."""
+    OneShotBroker.deliveries = list(deliveries)
     monkeypatch.setattr(sources, "Client", OneShotBroker)
     monkeypatch.setattr(sources, "RECONNECT_DELAY_S", 60.0)
     hub = RealtimeHub(queue_size=8, max_rate_hz=10.0)
     subscriber = hub.register()
-    hub.subscribe(subscriber, {Channel.PLC, Channel.ALARMS})
+    hub.subscribe(subscriber, set(Channel))
     task = asyncio.create_task(sources.run_mqtt_events(hub, "broker", 1883))
     try:
         frame = await asyncio.wait_for(subscriber.queue.get(), timeout=2.0)
@@ -226,7 +254,7 @@ class TestPlcEvents:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         raw = event_payload(plc_event())
-        (frame,) = await gateway_frames(monkeypatch, TOPIC_PLC_EVENTS, raw)
+        frame = (await gateway_frames(monkeypatch, (TOPIC_PLC_EVENTS, raw)))[0]
         assert (frame["channel"], frame["kind"]) == ("plc", "event")
         assert frame["data"] == json.loads(raw)
         assert frame["data"]["operator_id"] == "operator1"
@@ -245,7 +273,7 @@ class TestAlarmChanges:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         raw = alarm_change()
-        (frame,) = await gateway_frames(monkeypatch, TOPIC_ALARM_CHANGES, raw)
+        frame = (await gateway_frames(monkeypatch, (TOPIC_ALARM_CHANGES, raw)))[0]
         assert (frame["channel"], frame["kind"]) == ("alarms", "change")
         assert frame["data"] == json.loads(raw)
 
@@ -267,3 +295,39 @@ class TestAlarmChanges:
 
     def test_the_contract_knows_every_lifecycle_state(self) -> None:
         assert set(ALARM_STATES) == {state.value for state in AlarmState}
+
+
+class TestDiagnosis:
+    async def test_the_gateway_shows_the_diagnosis_of_a_service_that_is_there(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        frames = await gateway_frames(
+            monkeypatch, (TOPIC_STATUS_INSIGHT, b"online"), (TOPIC_DIAGNOSIS, diagnosis())
+        )
+        present, told = frames[0], frames[1]
+        assert (present["channel"], present["kind"]) == ("insights", "state")
+        assert present["data"] == {"available": True, "diagnosis": None}
+        shown = told["data"]["diagnosis"]
+        sent = json.loads(diagnosis())
+        # The model card gains nothing but the fields it left out.
+        assert shown.pop("model").items() >= sent.pop("model").items()
+        assert shown == sent
+        assert shown["title"] == "Feedwater pump is losing capacity"
+
+    async def test_the_historian_keeps_the_suspicion_and_the_finding(self) -> None:
+        level, finding = await historian_lines(TOPIC_DIAGNOSIS, diagnosis())
+        assert level.startswith("diagnosis,scenario=steady_state,state=suspected ")
+        assert "suspicion=0.998" in level and "confidence=0.91" in level
+        assert level.endswith(f" {AT_MS * 1_000_000}")
+        assert finding.startswith("findings,scenario=steady_state ")
+        assert 'label="feedwater_pump_failure"' in finding
+        assert f"last_seen_ms={AT_MS}" in finding
+        # The moment it came up: every later message about it writes this same point.
+        assert finding.endswith(f" {(AT_MS - 40_000) * 1_000_000}")
+
+    async def test_a_healthy_unit_leaves_no_finding(self) -> None:
+        lines = await historian_lines(TOPIC_DIAGNOSIS, diagnosis(State.HEALTHY))
+        assert [line.split(",")[0] for line in lines] == ["diagnosis"]
+
+    def test_the_contract_knows_every_state_of_the_watch(self) -> None:
+        assert set(DIAGNOSIS_STATES) == {state.value for state in State}

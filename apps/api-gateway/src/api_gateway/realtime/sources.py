@@ -3,7 +3,8 @@ Upstreams of the WebSocket channels.
 
 - telemetry: the PhysicsService state stream;
 - plc: PLCService status polled at a fixed interval, and PLC events from `plc/events`;
-- alarms: alarm changes from `alarms/changes`, published by alert-manager.
+- alarms: alarm changes from `alarms/changes`, published by alert-manager;
+- insights: the early diagnosis from `insights/diagnosis`, and whether its service is there.
 
 Each source reconnects on its own after a delay and logs once per outage, not once per
 retry. A message that cannot be turned into a frame (a NaN from a diverging physics step,
@@ -26,13 +27,20 @@ from cogniboiler_runtime import MqttSession, OutageLog, subscribe_all
 from cogniboiler_runtime.contracts import (
     AlarmChangeMessage,
     ContractError,
+    DiagnosisMessage,
     PlcEventMessage,
     decode_payload,
 )
-from cogniboiler_runtime.topics import TOPIC_ALARM_CHANGES, TOPIC_PLC_EVENTS
+from cogniboiler_runtime.topics import (
+    TOPIC_ALARM_CHANGES,
+    TOPIC_DIAGNOSIS,
+    TOPIC_PLC_EVENTS,
+    TOPIC_STATUS_INSIGHT,
+)
 from pydantic import BaseModel
 
 from api_gateway.clients import PhysicsGatewayClient, PLCGatewayClient
+from api_gateway.insight_state import InsightState
 from api_gateway.observability import REALTIME_REJECTED
 from api_gateway.plant_state import plant_state
 from api_gateway.plc_state import plc_status_from_proto
@@ -135,6 +143,34 @@ class _Route:
         hub.publish(self.channel, self.kind, dict(payload))
 
 
+class _InsightRoute:
+    """A topic of the diagnosis service: it updates the state, and the state is the frame."""
+
+    def __init__(self, topic: str, state: InsightState, take: Callable[[bytes], None]) -> None:
+        self.topic = topic
+        self._state = state
+        self._take = take
+        self._rejects = OutageLog(logger, f"Realtime source {topic}: valid messages")
+
+    def forward(self, hub: RealtimeHub, raw: object) -> None:
+        try:
+            if not isinstance(raw, bytes | bytearray):
+                raise ContractError("payload is not bytes")
+            self._take(bytes(raw))
+        except ValueError as exc:
+            # A ContractError is one, and so is what pydantic raises for a model card
+            # this gateway cannot read.
+            REALTIME_REJECTED.labels(self.topic).inc()
+            self._rejects.failed(exc)
+            return
+        self._rejects.recovered()
+        publish_insights(hub, self._state)
+
+
+def publish_insights(hub: RealtimeHub, state: InsightState) -> None:
+    hub.publish(Channel.INSIGHTS, "state", state.view.model_dump(mode="json"))
+
+
 async def run_telemetry(hub: RealtimeHub, physics: PhysicsGatewayClient) -> None:
     outage = OutageLog(logger, "Realtime source telemetry")
     defects = _Defects("telemetry")
@@ -179,21 +215,34 @@ async def run_mqtt_events(
     port: int,
     username: str | None = None,
     password: str | None = None,
+    insights: InsightState | None = None,
 ) -> None:
-    """Forward the two JSON topics the console listens to, across broker outages.
+    """Forward the JSON topics the console listens to, across broker outages.
 
     The gateway is a reader here: a payload is passed on to the browser only when it
     parses as its topic's contract (`cogniboiler_runtime.contracts`), and is forwarded
     as it arrived, so a field a producer adds reaches the console unchanged. Anything
     else is dropped, counted per topic, and warned about once per run of bad messages.
+
+    The diagnosis is different in one way: its service may be absent, so what goes out is
+    the state of `insights` as a whole, presence included.
     """
-    routes = {
+    state = insights if insights is not None else InsightState()
+    routes: dict[str, _Route | _InsightRoute] = {
         route.topic: route
         for route in (
             _Route(TOPIC_PLC_EVENTS, Channel.PLC, "event", PlcEventMessage.parse),
             _Route(TOPIC_ALARM_CHANGES, Channel.ALARMS, "change", AlarmChangeMessage.parse),
+            _InsightRoute(
+                TOPIC_DIAGNOSIS, state, lambda raw: state.heard(DiagnosisMessage.parse(raw))
+            ),
+            _InsightRoute(TOPIC_STATUS_INSIGHT, state, state.presence),
         )
     }
+
+    async def lose_sight() -> None:
+        state.lost_sight()
+        publish_insights(hub, state)
 
     def open_client() -> Client:
         return Client(
@@ -219,4 +268,4 @@ async def run_mqtt_events(
         reconnect_delay_s=RECONNECT_DELAY_S,
         logger=logger,
     )
-    await session.run(consume)
+    await session.run(consume, on_failure=lose_sight)

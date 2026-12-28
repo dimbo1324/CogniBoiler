@@ -410,7 +410,12 @@ class TestMqttEvents:
         assert (alarm_change["channel"], alarm_change["kind"]) == ("alarms", "change")
         assert alarm_change["data"] == alarm_change_payload()
         assert subscriber.queue.empty()
-        assert FakeMqttClient.subscribed == ["plc/events", "alarms/changes"]
+        assert FakeMqttClient.subscribed == [
+            "plc/events",
+            "alarms/changes",
+            "insights/diagnosis",
+            "status/insight",
+        ]
 
     @pytest.mark.parametrize(
         ("payload", "expected"),

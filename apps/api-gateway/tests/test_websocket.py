@@ -158,7 +158,7 @@ class TestAuthentication:
             leave(live, connection)
         assert welcome["type"] == "welcome"
         assert (welcome["user"], welcome["role"]) == ("viewer1", "viewer")
-        assert welcome["channels"] == ["telemetry", "plc", "alarms"]
+        assert welcome["channels"] == ["telemetry", "plc", "alarms", "insights"]
         assert welcome["max_rate_hz"] == 10.0
         assert welcome["token_expires_at_ms"] > int(time.time() * 1000)
 

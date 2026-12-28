@@ -159,6 +159,13 @@ def run_checks(base_url: str, config: dict[str, Any], env: dict[str, str], wait_
             alarms.status == 200 and isinstance(alarms.body, list),
             f"HTTP {alarms.status}",
         )
+        insight = call(base_url, "GET", "/api/v1/insights", token=operator)
+        watch = dig(insight.body, "diagnosis", "state")
+        report.record(
+            "early diagnosis watches the unit",
+            dig(insight.body, "available") is True and watch is not None,
+            f"HTTP {insight.status}, {watch or 'silent'}",
+        )
         passed, detail = wait_for_history(base_url, operator, wait_s)
         report.record("telemetry history from InfluxDB", passed, detail)
         kpi = call(base_url, "GET", "/api/v1/kpi", token=operator)

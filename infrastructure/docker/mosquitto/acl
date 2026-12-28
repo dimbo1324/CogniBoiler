@@ -24,6 +24,11 @@ topic read alerts/critical
 topic read alerts/snapshot
 topic write alarms/changes
 
+user insight
+topic read sensors/plant
+topic write insights/diagnosis
+topic write status/insight
+
 user historian
 topic read sensors/plant
 topic read sensors/boiler
@@ -32,10 +37,14 @@ topic read alarms/changes
 topic read plc/events
 topic read status/physics-engine
 topic read status/plc-controller
+topic read insights/diagnosis
+topic read status/insight
 
 user api-gateway
 topic read plc/events
 topic read alarms/changes
+topic read insights/diagnosis
+topic read status/insight
 
 user opcua-server
 topic read sensors/plant

@@ -14,6 +14,7 @@
 !apps/historian
 !apps/alert-manager
 !apps/opcua-server
+!apps/insight
 !shared/observability
 !shared/runtime
 !shared/generated

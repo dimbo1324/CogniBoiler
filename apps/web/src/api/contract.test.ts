@@ -10,6 +10,7 @@ import { FAULT_KINDS } from "../screens/EngineerScreen";
 import { ROLES } from "../session/roles";
 import { barToPascals, celsiusToKelvin, megawattsToWatts, percentToFraction } from "../units";
 import { GATEWAY_LIMITS } from "./limits";
+import type { HistoryMeasurement } from "./types";
 
 interface Property {
   minimum?: number;
@@ -105,6 +106,12 @@ describe("gateway enumerations", () => {
     const parameter = schema.paths["/api/v1/history"]?.get?.parameters?.find(
       (item) => item.name === "measurement",
     );
-    expect(parameter?.schema.pattern).toBe("^(boiler_sensors|turbine_sensors|plant_status)$");
+    const measurements: HistoryMeasurement[] = [
+      "boiler_sensors",
+      "turbine_sensors",
+      "plant_status",
+      "diagnosis",
+    ];
+    expect(parameter?.schema.pattern).toBe(`^(${measurements.join("|")})$`);
   });
 });

@@ -24,6 +24,7 @@ account alert-manager MQTT_ALERT_MANAGER_PASSWORD
 account historian MQTT_HISTORIAN_PASSWORD
 account api-gateway MQTT_API_GATEWAY_PASSWORD
 account opcua-server MQTT_OPCUA_SERVER_PASSWORD
+account insight MQTT_INSIGHT_PASSWORD
 account monitor MQTT_MONITOR_PASSWORD
 
 cp /cogniboiler/acl "$auth/acl"

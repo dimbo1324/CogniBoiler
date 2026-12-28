@@ -60,7 +60,7 @@ async def get_history(
     historian: HistorianClient,
     measurement: str = Query(
         default="boiler_sensors",
-        pattern="^(boiler_sensors|turbine_sensors|plant_status)$",
+        pattern="^(boiler_sensors|turbine_sensors|plant_status|diagnosis)$",
     ),
     start_ms: int | None = Query(default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"),
     end_ms: int | None = Query(default=None, ge=0, le=MAX_EPOCH_MS, description="[UTC epoch ms]"),

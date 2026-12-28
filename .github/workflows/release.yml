@@ -35,6 +35,7 @@ jobs:
           historian,
           alert-manager,
           opcua-server,
+          insight,
           web,
         ]
     steps:
@@ -151,7 +152,7 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           cat > release-notes.md <<NOTES
           Images: \`ghcr.io/${owner}/cogniboiler/<service>:${TAG}\` for physics-engine,
-          plc-controller, api-gateway, historian, alert-manager, opcua-server and web.
+          plc-controller, api-gateway, historian, alert-manager, opcua-server, insight and web.
 
           Run this release without building: clone the tag (the compose file mounts broker,
           Grafana, Prometheus and nginx configuration from the repository), then

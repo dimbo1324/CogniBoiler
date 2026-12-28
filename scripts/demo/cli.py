@@ -1,9 +1,11 @@
 """Play the five-minute demo of VISION §7 through the gateway, then read the service logs.
 
 Every step uses the same REST API an operator uses, so the console can stay open beside it
-and show the story as it happens: the load change, the feedwater pump failure, the alarms,
-the trip, the acknowledgement, the reset and the return to AUTO. The simulation runs at
-`--speed` (10 by default), so a scenario of many minutes takes about one.
+and show the story as it happens: the load change, a loss too small for any alarm that the
+early diagnosis finds, the feedwater pump failure, the alarms, the trip, the acknowledgement,
+the reset and the return to AUTO. The simulation runs at `--speed` (10 by default), so a
+scenario of many minutes takes about one. The diagnosis is optional: without its service that
+part is left out.
 
 Whatever happens, the nominal scenario and real time are put back before the script
 returns. It ends by reading `logs/*.log`: one `error` line written while the demo ran fails
@@ -206,6 +208,57 @@ def nominal_again(
     return done, f"{scenario} at {nominal_mw:.0f} MW, no fault, no latched trip"
 
 
+def insight(base_url: str, token: str) -> Any:
+    return call(base_url, "GET", "/api/v1/insights", token=token).body
+
+
+def finding(body: Any) -> str:
+    """The diagnosis in one line, as an operator would read it out."""
+    diagnosis = dig(body, "diagnosis")
+    title = dig(diagnosis, "title")
+    if not title:
+        return f"the watch says {dig(diagnosis, 'state') or 'nothing'}"
+    reasons = "; ".join(str(item.get("text")) for item in dig(diagnosis, "evidence") or [])
+    return f"{title}, {float(dig(diagnosis, 'confidence') or 0):.0%} sure: {reasons}"
+
+
+def quiet_fault(
+    demo: Demo, operator: str, engineer: str, fault: dict[str, Any], timeout_s: float
+) -> None:
+    """What the PLC cannot see: a small loss, found by how the readings fit each other."""
+    if not dig(insight(demo.base_url, operator), "available"):
+        demo.say("the diagnosis service is not there; the platform does without it")
+        return
+    kind = str(fault["kind"])
+    injected = call(
+        demo.base_url,
+        "POST",
+        "/api/v1/simulation/faults",
+        token=engineer,
+        payload=fault,
+        timeout=20.0,
+    )
+    demo.step(
+        f"a quiet fault begins: {kind.replace('_', ' ')}",
+        injected.accepted,
+        injected.refusal if not injected.accepted else "too little for any limit",
+    )
+    demo.wait_for(
+        "the early diagnosis finds it and says why",
+        lambda: insight(demo.base_url, operator),
+        lambda body: dig(body, "diagnosis", "label") == kind,
+        finding,
+        timeout_s,
+    )
+    alarms = severities(active_alarms(demo.base_url, operator))
+    demo.step(
+        "the PLC has had no reason for an alarm",
+        not alarms,
+        ", ".join(sorted(alarms)) or "every reading is within its limits",
+    )
+    call(demo.base_url, "DELETE", "/api/v1/simulation/faults", token=engineer)
+
+
 def restore(base_url: str, engineer: str, scenario: str, nominal_mw: float, demo: Demo) -> None:
     """Put the unit back the way the demo found it, even after a failed step."""
     done, detail = nominal_again(base_url, engineer, scenario, nominal_mw)
@@ -281,6 +334,8 @@ def play(base_url: str, config: dict[str, Any], env: dict[str, str], speed: floa
         lambda state: f"{power_mw(state):.1f} MW",
         float(limits["load_s"]),
     )
+
+    quiet_fault(demo, operator, engineer, config["quiet_fault"], float(limits["diagnosis_s"]))
 
     fault = config["fault"]
     injected = call(

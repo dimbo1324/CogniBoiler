@@ -33,11 +33,12 @@ class Channel(StrEnum):
     TELEMETRY = "telemetry"
     PLC = "plc"
     ALARMS = "alarms"
+    INSIGHTS = "insights"
 
 
 # Frames kept as the latest state of a channel, sent to every new subscriber.
 SNAPSHOT_TYPES: frozenset[tuple[Channel, str]] = frozenset(
-    {(Channel.TELEMETRY, "state"), (Channel.PLC, "status")}
+    {(Channel.TELEMETRY, "state"), (Channel.PLC, "status"), (Channel.INSIGHTS, "state")}
 )
 
 

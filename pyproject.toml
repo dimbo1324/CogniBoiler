@@ -15,8 +15,6 @@ requires-python = ">=3.15"
 version = "0.1.0"
 
 [tool.uv.workspace]
-# apps/ai-predictor is deliberately not a member: the AI stage is deferred
-# (owner decision 2026-09-14, docs/__arch__/open-questions.md).
 members = [
   "apps/physics-engine",
   "apps/plc-controller",
@@ -24,6 +22,7 @@ members = [
   "apps/historian",
   "apps/alert-manager",
   "apps/opcua-server",
+  "apps/insight",
   "shared/observability",
   "shared/runtime",
 ]
@@ -121,7 +120,7 @@ allow-dunder-method-names = ["__get_pydantic_core_schema__"]
 # Developer scripts talk to the terminal and start the tools they are told to.
 "scripts/**" = ["PLC0415", "PLR2004", "S105", "S108", "S310", "S603", "S607", "T20"]
 "dev_tools_scripts_runner.py" = ["PLC0415", "S603", "T20"]
-"ml/**" = ["ASYNC240", "E402", "S", "T20"]
+"ml/**" = ["E402", "S", "T20"]
 "infrastructure/**" = ["S603", "S607", "T20"]
 # gRPC names its methods itself.
 "apps/*/src/*/{client,grpc_server,server}.py" = ["N802"]
@@ -142,10 +141,20 @@ exclude = [
   "(^|[\\/])tests([\\/]|$)",
 ]
 explicit_package_bases = true
-files = ["apps", "shared", "scripts", "dev_tools_scripts_runner.py"]
+files = ["apps", "shared", "scripts", "ml/diagnosis", "dev_tools_scripts_runner.py"]
 # The workspace packages are installed editable, through a .pth import hook mypy cannot
 # follow: without this they resolve to Any and every call into them goes unchecked.
-mypy_path = ["shared/observability/src", "shared/runtime/src"]
+mypy_path = [
+  "apps/alert-manager/src",
+  "apps/api-gateway/src",
+  "apps/historian/src",
+  "apps/insight/src",
+  "apps/opcua-server/src",
+  "apps/physics-engine/src",
+  "apps/plc-controller/src",
+  "shared/observability/src",
+  "shared/runtime/src",
+]
 ignore_missing_imports = true
 python_version = "3.15"
 strict = true
@@ -160,7 +169,8 @@ module = ["cogniboiler_pb2", "cogniboiler_pb2_grpc"]
 # No --cov here: a bare --cov in addopts made any --cov=<pkg> on the command line mean
 # "measure everything". The gate's test step measures coverage and enforces its floor.
 asyncio_mode = "auto"
-testpaths = ["apps", "shared/observability/tests", "shared/runtime/tests"]
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["apps", "ml/diagnosis/tests", "shared/observability/tests", "shared/runtime/tests"]
 
 [tool.coverage.run]
 # What a bare --cov measures: every service and shared package, never-imported modules
@@ -172,6 +182,7 @@ source = [
   "historian",
   "alert_manager",
   "opcua_server",
+  "insight",
   "cogniboiler_observability",
   "cogniboiler_runtime",
 ]

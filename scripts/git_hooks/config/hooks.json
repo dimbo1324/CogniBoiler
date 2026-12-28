@@ -33,7 +33,12 @@
     },
     {
       "label": "dprint",
-      "not_under": ["apps/web/", "shared/openapi/", "infrastructure/grafana/dashboards/"],
+      "not_under": [
+        "apps/web/",
+        "apps/insight/src/insight/model.json",
+        "shared/openapi/",
+        "infrastructure/grafana/dashboards/"
+      ],
       "suffixes": [".md", ".toml", ".json", ".yaml", ".yml", "Dockerfile"],
       "needs": "apps/web/node_modules",
       "commands": [["apps/web/node_modules/.bin/dprint", "fmt", "--allow-no-files"]]

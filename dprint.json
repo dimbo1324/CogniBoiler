@@ -28,6 +28,7 @@
     ".codex/skills",
     "shared/openapi",
     "infrastructure/grafana/dashboards",
+    "apps/insight/src/insight/model.json",
     "uv.lock"
   ],
   "plugins": [

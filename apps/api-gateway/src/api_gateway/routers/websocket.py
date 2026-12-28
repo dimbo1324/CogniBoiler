@@ -1,5 +1,5 @@
 """
-WebSocket /ws: live channels telemetry, plc and alarms.
+WebSocket /ws: live channels telemetry, plc, alarms and insights.
 
 Protocol (JSON text frames):
 

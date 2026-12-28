@@ -191,6 +191,65 @@ class DemoNarratorTest(unittest.TestCase):
         self.assertIn("250.0 MW", demo.rows[0][1])
 
 
+class QuietFaultTest(unittest.TestCase):
+    """The part of the diagnosis: optional, and honest about what the PLC saw."""
+
+    FAULT = {"kind": "burner_fouling", "severity": 0.1}
+    FOUND = {
+        "available": True,
+        "diagnosis": {
+            "state": "suspected",
+            "label": "burner_fouling",
+            "title": "Burner fouling",
+            "confidence": 0.97,
+            "evidence": [{"text": "the unit burns more fuel than a healthy one at this load"}],
+        },
+    }
+
+    def play(self, insights: dict[str, object], alarms: list[dict[str, str]]) -> tuple[Demo, list]:
+        calls: list[tuple[str, str]] = []
+
+        def gateway(base_url: str, method: str, path: str, **_: object) -> Reply:
+            calls.append((method, path))
+            if path == "/api/v1/insights":
+                return Reply(200, insights)
+            if path.startswith("/api/v1/alarms"):
+                return Reply(200, alarms)
+            return Reply(200, {"accepted": True})
+
+        demo = Demo("http://gateway")
+        with (
+            mock.patch.object(demo_module, "call", side_effect=gateway),
+            contextlib.redirect_stdout(io.StringIO()) as printed,
+        ):
+            demo_module.quiet_fault(demo, "operator", "engineer", self.FAULT, 0.0)
+        self.printed = printed.getvalue()
+        return demo, calls
+
+    def test_it_is_found_named_and_repaired(self) -> None:
+        demo, calls = self.play(self.FOUND, [])
+        self.assertFalse(demo.failed)
+        self.assertEqual([verdict for _, verdict in demo.rows], ["ok"] * 3)
+        self.assertIn("Burner fouling, 97% sure: the unit burns more fuel", self.printed)
+        self.assertEqual(calls[-1], ("DELETE", "/api/v1/simulation/faults"))
+
+    def test_without_the_service_the_demo_goes_on(self) -> None:
+        demo, calls = self.play({"available": False, "diagnosis": None}, [])
+        self.assertFalse(demo.failed)
+        self.assertEqual(demo.rows, [])
+        self.assertEqual(calls, [("GET", "/api/v1/insights")])
+
+    def test_another_name_is_not_accepted(self) -> None:
+        wrong = {"available": True, "diagnosis": {"state": "healthy", "label": None}}
+        demo, _ = self.play(wrong, [])
+        self.assertTrue(demo.failed)
+        self.assertIn("the watch says healthy", demo.rows[1][1])
+
+    def test_an_alarm_of_the_plc_spoils_the_point(self) -> None:
+        demo, _ = self.play(self.FOUND, [{"severity": "warning"}])
+        self.assertTrue(demo.failed)
+
+
 class ReleaseLatchTest(unittest.TestCase):
     """A unit left tripped by the last session is reset once the PLC sees it is safe."""
 

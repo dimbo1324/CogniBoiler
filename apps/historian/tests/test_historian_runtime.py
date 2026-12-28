@@ -475,7 +475,7 @@ class TestSubscriberSession:
                 task.cancel()
         # The wildcards a persistent session may still hold from an older release go
         # first; then exactly the topics the historian records.
-        assert broker.subscriptions[:9] == [
+        assert broker.subscriptions[:11] == [
             ("sensors/#", -1),
             ("status/+", -1),
             ("sensors/plant", 0),
@@ -483,8 +483,10 @@ class TestSubscriberSession:
             ("sensors/turbine", 0),
             ("alarms/changes", 1),
             ("plc/events", 1),
+            ("insights/diagnosis", 1),
             ("status/physics-engine", 1),
             ("status/plc-controller", 1),
+            ("status/insight", 1),
         ]
         options = broker.connections[0]
         assert (options["clean_session"], options["identifier"]) == (False, "historian")

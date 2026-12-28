@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CogniBoiler API Gateway",
-    "description": "REST and WebSocket gateway of the CogniBoiler digital twin: sign-in and sessions, plant state, PLC commands, simulation control, alarms, history, audit and user administration. Errors are Problem Details (RFC 9457).",
+    "description": "REST and WebSocket gateway of the CogniBoiler digital twin: sign-in and sessions, plant state, PLC commands, simulation control, alarms, history, early diagnosis, audit and user administration. Errors are Problem Details (RFC 9457).",
     "version": "0.1.0"
   },
   "paths": {
@@ -1645,7 +1645,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "pattern": "^(boiler_sensors|turbine_sensors|plant_status)$",
+              "pattern": "^(boiler_sensors|turbine_sensors|plant_status|diagnosis)$",
               "default": "boiler_sensors",
               "title": "Measurement"
             }
@@ -1839,6 +1839,158 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/KpiResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "upstream.unavailable: the upstream service (named in `service`) failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "upstream.timeout: the upstream service did not answer in time; a command may still have been carried out.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Current Diagnosis",
+        "description": "What the early diagnosis makes of the unit; `available` is false without the service.",
+        "operationId": "current_diagnosis_api_v1_insights_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/insights/findings": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Past Findings",
+        "description": "Findings raised in a range (the last day by default), newest first.",
+        "operationId": "past_findings_api_v1_insights_findings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start_ms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 4102444800000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "[UTC epoch ms]",
+              "title": "Start Ms"
+            },
+            "description": "[UTC epoch ms]"
+          },
+          {
+            "name": "end_ms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 4102444800000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "[UTC epoch ms]",
+              "title": "End Ms"
+            },
+            "description": "[UTC epoch ms]"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FindingResponse"
+                  },
+                  "title": "Response Past Findings Api V1 Insights Findings Get"
                 }
               }
             }
@@ -3718,6 +3870,31 @@
         "title": "BoilerStatusResponse",
         "description": "Current boiler state as returned by GET /api/v1/status.\nAll values in SI units, matching BoilerStateMsg fields exactly\nso the gateway can populate this schema directly from protobuf."
       },
+      "CandidateResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "probability": {
+            "type": "number",
+            "title": "Probability",
+            "description": "Share of the suspicion, 0..1."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "title",
+          "probability"
+        ],
+        "title": "CandidateResponse",
+        "description": "A fault the finding may be."
+      },
       "CommandAckResponse": {
         "properties": {
           "accepted": {
@@ -3876,6 +4053,149 @@
         "title": "ControlModeRequest",
         "description": "Request body for POST /api/v1/commands/mode.\nRequires minimum role: operator. \"estop\" is a manual trip; only a reset clears it."
       },
+      "DiagnosisResponse": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "standby",
+              "blind",
+              "healthy",
+              "suspected"
+            ],
+            "title": "State",
+            "description": "standby: nothing to judge yet, see `reason`; blind: an instrument has failed; healthy; suspected: something is wrong, see `title` and `evidence`."
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "suspicion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspicion",
+            "description": "How sure the model is of a fault, 0..1."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The most likely fault in words."
+          },
+          "advice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advice",
+            "description": "What to look at first."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "Share of the most likely fault, 0..1."
+          },
+          "since_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Ms",
+            "description": "When the finding came up [UTC epoch ms]."
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceResponse"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateResponse"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelCardResponse"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "scenario": {
+            "type": "string",
+            "title": "Scenario"
+          },
+          "simulation_time_s": {
+            "type": "number",
+            "title": "Simulation Time S"
+          },
+          "timestamp_ms": {
+            "type": "integer",
+            "title": "Timestamp Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "reason",
+          "suspicion",
+          "label",
+          "title",
+          "advice",
+          "confidence",
+          "since_ms",
+          "evidence",
+          "candidates",
+          "model",
+          "run_id",
+          "scenario",
+          "simulation_time_s",
+          "timestamp_ms"
+        ],
+        "title": "DiagnosisResponse",
+        "description": "What the diagnosis service makes of the unit right now. Nothing acts on it."
+      },
       "EmissionsResponse": {
         "properties": {
           "co2_kg_s": {
@@ -3961,6 +4281,32 @@
           "maintenance_critical"
         ],
         "title": "EquipmentHealthResponse"
+      },
+      "EvidenceResponse": {
+        "properties": {
+          "signal": {
+            "type": "string",
+            "title": "Signal"
+          },
+          "deviation": {
+            "type": "number",
+            "title": "Deviation",
+            "description": "In standard deviations of a healthy unit; the sign says which way."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The deviation in words."
+          }
+        },
+        "type": "object",
+        "required": [
+          "signal",
+          "deviation",
+          "text"
+        ],
+        "title": "EvidenceResponse",
+        "description": "One comparison of readings that speaks for the finding."
       },
       "FaultAckResponse": {
         "properties": {
@@ -4085,6 +4431,57 @@
         ],
         "title": "FaultResponse"
       },
+      "FindingResponse": {
+        "properties": {
+          "since_ms": {
+            "type": "integer",
+            "title": "Since Ms",
+            "description": "When it came up [UTC epoch ms]."
+          },
+          "last_seen_ms": {
+            "type": "integer",
+            "title": "Last Seen Ms",
+            "description": "When it was last confirmed [UTC epoch ms]."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "scenario": {
+            "type": "string",
+            "title": "Scenario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since_ms",
+          "last_seen_ms",
+          "label",
+          "title",
+          "confidence",
+          "evidence",
+          "run_id",
+          "scenario"
+        ],
+        "title": "FindingResponse",
+        "description": "One finding from the history: from when to when, and what it was called."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4179,6 +4576,32 @@
         ],
         "title": "HistoryResponse",
         "description": "Historical telemetry over a bounded range at an automatic resolution."
+      },
+      "InsightResponse": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "Whether the diagnosis service is connected."
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiagnosisResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "diagnosis"
+        ],
+        "title": "InsightResponse",
+        "description": "The diagnosis service and its last word."
       },
       "KpiResponse": {
         "properties": {
@@ -4432,6 +4855,90 @@
         ],
         "title": "MessageResponse",
         "description": "Generic single-message response used across multiple endpoints."
+      },
+      "ModelCardResponse": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "episodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episodes",
+            "description": "Faults in the test."
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found"
+          },
+          "named": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Named",
+            "description": "Found and called by the right name."
+          },
+          "median_delay_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Delay S",
+            "description": "From the fault to the finding, in plant time."
+          },
+          "false_alarms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "False Alarms"
+          },
+          "healthy_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Healthy Hours",
+            "description": "Healthy running the false alarms were counted over."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "ModelCardResponse",
+        "description": "Which model speaks, and how it did on episodes it had never seen."
       },
       "PLCStatusResponse": {
         "properties": {

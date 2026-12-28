@@ -1,6 +1,6 @@
 # One image per Python service, each a target of this file:
 # physics-engine, plc-controller, api-gateway (also runs the migrations), historian,
-# alert-manager, opcua-server.
+# alert-manager, opcua-server, insight.
 # Each environment is built by uv from uv.lock alone, with the workspace packages installed
 # as wheels; the runtime is plain Python with that environment, the protobuf stubs and, for
 # the gateway, the migrations — no uv, no sources, no development tools, not root.
@@ -26,6 +26,7 @@ COPY apps/api-gateway/pyproject.toml apps/api-gateway/pyproject.toml
 COPY apps/historian/pyproject.toml apps/historian/pyproject.toml
 COPY apps/alert-manager/pyproject.toml apps/alert-manager/pyproject.toml
 COPY apps/opcua-server/pyproject.toml apps/opcua-server/pyproject.toml
+COPY apps/insight/pyproject.toml apps/insight/pyproject.toml
 COPY shared/observability/pyproject.toml shared/observability/pyproject.toml
 COPY shared/runtime/pyproject.toml shared/runtime/pyproject.toml
 
@@ -83,6 +84,15 @@ COPY apps/opcua-server apps/opcua-server
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable --package opcua-server
 
+FROM build AS env-insight
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-workspace --package insight
+COPY shared/observability shared/observability
+COPY shared/runtime shared/runtime
+COPY apps/insight apps/insight
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable --package insight
+
 FROM ${PYTHON_IMAGE} AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -139,3 +149,9 @@ COPY --from=env-opcua-server /app/.venv /app/.venv
 USER app
 EXPOSE 4840 9100
 CMD ["python", "-m", "opcua_server", "--opc-host", "0.0.0.0", "--opc-port", "4840", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
+
+FROM runtime AS insight
+COPY --from=env-insight /app/.venv /app/.venv
+USER app
+EXPOSE 9100
+CMD ["python", "-m", "insight", "--metrics-port", "9100", "--metrics-host", "0.0.0.0"]
