@@ -210,11 +210,11 @@ __marimo__/
 
 
 # =============================================================================
-# МАКСИМАЛЬНОЕ РАСШИРЕНИЕ: ЧИСТОТА НА ЛЮБОЙ ОС (Windows, macOS, Linux)
+# CLEAN ON EVERY SYSTEM (Windows, macOS, Linux)
 # =============================================================================
 
 # =========================
-# OPERATING SYSTEM JUNK (все ОС)
+# OPERATING SYSTEM JUNK
 # =========================
 
 # macOS
@@ -264,7 +264,7 @@ lost+found/
 
 
 # =========================
-# GENERAL TEMPORARY / BACKUP / SWAP FORMATS (все возможные junk-форматы)
+# TEMPORARY, BACKUP AND SWAP FILES
 # =========================
 *.tmp
 *.temp
@@ -297,7 +297,7 @@ logs/
 log/
 *.log.bak
 
-# Локальные базы данных (только dev-мусор)
+# Local databases (development only)
 *.sqlite
 *.db
 *.db-journal
@@ -305,10 +305,10 @@ log/
 
 
 # =========================
-# EDITORS & IDEs (полные шаблоны)
+# EDITORS AND IDEs
 # =========================
 
-# JetBrains (PyCharm, IntelliJ и др.) — полный игнор мусора
+# JetBrains (PyCharm, IntelliJ and others)
 .idea/**/workspace.xml
 .idea/**/tasks.xml
 .idea/**/usage.statistics.xml
@@ -408,19 +408,19 @@ conda-env/
 pyrightconfig.json
 pylance/
 
-# Streamlit (часто используется в Python)
+# Streamlit
 .streamlit/secrets.toml
 
-# pip wheel metadata (временный мусор)
+# pip wheel metadata
 pip-wheel-metadata/
 
-# Дополнительные C-расширения
+# More C extensions
 *.pyd
 *.dll
 
 
 # =========================
-# SAFETY: общие кэш-директории (никогда не коммитить)
+# SAFETY: shared cache directories, never to be committed
 # =========================
 **/.cache/
 **/node_modules/

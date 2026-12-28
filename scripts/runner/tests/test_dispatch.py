@@ -1,4 +1,4 @@
-"""What the orchestrator does with its argv, and where the interface language comes from.
+"""What the orchestrator does with its argv.
 
 Both were changed after review found them wrong, and both were verified by hand — in a
 task whose own lesson was that unverified logic under `scripts/` reaches `main` green.
@@ -10,14 +10,10 @@ Run with:  python -m unittest discover -s scripts -t .
 from __future__ import annotations
 
 import io
-import json
-import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from scripts.runner.config_loader import CONFIG_DIR, ConfigLoader
-from scripts.runner.exceptions import ConfigValidationError
 from scripts.runner.main import CliApp
 
 ROOT = Path(__file__).resolve().parents[2].parent
@@ -73,36 +69,26 @@ class DispatchTest(unittest.TestCase):
         self.assertIn("gat", captured.getvalue())
 
 
-class DefaultLangTest(unittest.TestCase):
-    """`default_lang` was declared in meta.json, required by the loader, and read by
-    nobody: the language came from a Python constant, so editing the JSON did nothing."""
+class HelpTest(unittest.TestCase):
+    def ask(self, *names: str) -> tuple[int, str, str]:
+        with (
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+        ):
+            code = CliApp(ROOT).main(["help", *names])
+        return code, out.getvalue(), err.getvalue()
 
-    def load_with_lang(self, value: str):
-        catalog = {
-            p.name: json.loads(p.read_text(encoding="utf-8")) for p in CONFIG_DIR.glob("*.json")
-        }
-        catalog["meta.json"]["default_lang"] = value
-        with tempfile.TemporaryDirectory() as td:
-            directory = Path(td)
-            for name, payload in catalog.items():
-                (directory / name).write_text(json.dumps(payload), encoding="utf-8")
-            return ConfigLoader(ROOT, directory).load()
+    def test_a_named_script_gets_its_manual(self) -> None:
+        code, out, _ = self.ask("quality-gate")
+        self.assertEqual(code, 0)
+        self.assertIn("python -m scripts.quality_gate", out)
+        self.assertIn("When to run:", out)
 
-    def test_the_configured_language_reaches_the_registry(self) -> None:
-        for value in ("en", "ru"):
-            with self.subTest(value=value):
-                self.assertEqual(self.load_with_lang(value).default_lang, value)
-
-    def test_an_unsupported_language_is_rejected_by_name(self) -> None:
-        with self.assertRaises(ConfigValidationError) as caught:
-            self.load_with_lang("de")
-        self.assertIn("default_lang", str(caught.exception))
-
-    def test_help_output_follows_the_configured_language(self) -> None:
-        app = CliApp(ROOT)
-        app.registry = self.load_with_lang("ru")
-        self.assertEqual(app.parse_help_args([]), ("ru", []))
-        self.assertEqual(app.parse_help_args(["--lang", "en"]), ("en", []))
+    def test_an_unknown_name_gets_the_catalog_and_an_error(self) -> None:
+        code, out, err = self.ask("gat")
+        self.assertEqual(code, 2)
+        self.assertIn("Script catalog", out)
+        self.assertIn("'gat'", err)
 
 
 if __name__ == "__main__":

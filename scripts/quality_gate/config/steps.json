@@ -47,6 +47,12 @@
       "group": "tests"
     },
     {
+      "label": "English only",
+      "argv": ["python", "-m", "scripts.check_language"],
+      "quick": true,
+      "group": "tests"
+    },
+    {
       "label": "AGENTS.md in sync with .ai/",
       "argv": ["python", "-m", "scripts.sync_agents", "--check"],
       "quick": true,

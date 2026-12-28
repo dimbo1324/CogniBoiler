@@ -8,14 +8,8 @@
       "check"
     ],
     "cadence_ref": "before_merge",
-    "summary": {
-      "en": "Run the project's full quality gate.",
-      "ru": "Запустить полный quality gate проекта."
-    },
-    "description": {
-      "en": "Synchronises the environment with uv.lock, then runs, side by side where nothing depends on each other: every service test suite with a line-coverage floor, the formatting check of every language, ruff, strict mypy, the unique names of pytest modules, the AGENTS.md sync check, the protobuf contract (stubs match, buf's rules, nothing broken since main), the OpenAPI schema and console types, the developer scripts' own tests, and the console's lint, types, tests and build. Every section runs even when an earlier one failed, and the summary says how long each took. --quick leaves out the test suites, the contracts and the build: the minimum before a push, which the pre-push hook runs by itself.",
-      "ru": "Приводит окружение в соответствие с uv.lock, затем выполняет, параллельно там, где шаги не зависят друг от друга: тесты всех сервисов с порогом покрытия строк, проверку форматирования всех языков, ruff, строгий mypy, уникальность имён модулей pytest, синхронность AGENTS.md, контракт protobuf (стабы совпадают, правила buf, с main ничего не сломано), схему OpenAPI и типы консоли, собственные тесты скриптов, а также линт, типы, тесты и сборку консоли. Все разделы выполняются, даже если предыдущий упал; в итоге видно, сколько занял каждый. --quick пропускает тесты, контракты и сборку: это минимум перед push, его сам запускает хук pre-push."
-    },
+    "summary": "Run the project's full quality gate.",
+    "description": "Synchronises the environment with uv.lock, then runs, side by side where nothing depends on each other: every service test suite with a line-coverage floor, the formatting check of every language, ruff, strict mypy, the unique names of pytest modules, the AGENTS.md sync check, the protobuf contract (stubs match, buf's rules, nothing broken since main), the OpenAPI schema and console types, the developer scripts' own tests, and the console's lint, types, tests and build. Every section runs even when an earlier one failed, and the summary says how long each took. --quick leaves out the test suites, the contracts and the build: the minimum before a push, which the pre-push hook runs by itself.",
     "examples": [
       "--quick"
     ]
@@ -32,14 +26,8 @@
       "--no-stack",
       "main"
     ],
-    "summary": {
-      "en": "Check one commit on this computer the way a clean machine would.",
-      "ru": "Проверить один коммит на этом компьютере так, как это сделала бы чистая машина."
-    },
-    "description": {
-      "en": "Clones the commit into .ci/, installs everything from the lock files, runs the quality gate beside the security scan, then builds the images and starts a Compose stack of its own next to yours (other ports, data in memory) for the smoke check, the console's Playwright checks, the image scan, the demo and the log files. The verdict stays in the clone's git directory, and the pre-push hook lets main out only with a green one. After a failure the checkout stays in .ci/ for a look. --no-stack checks the sources only and leaves no verdict.",
-      "ru": "Клонирует коммит в .ci/, ставит всё из lock-файлов, прогоняет quality gate рядом с проверкой безопасности, затем собирает образы и поднимает собственный стек Compose рядом с вашим (другие порты, данные в памяти) для smoke, Playwright-проверок консоли, сканирования образов, демо и файлов логов. Вердикт остаётся в git-каталоге клона, и хук pre-push выпускает main только с зелёным. После падения копия остаётся в .ci/, чтобы посмотреть. --no-stack проверяет только исходники и вердикта не оставляет."
-    }
+    "summary": "Check one commit on this computer the way a clean machine would.",
+    "description": "Clones the commit into .ci/, installs everything from the lock files, runs the quality gate beside the security scan, then builds the images and starts a Compose stack of its own next to yours (other ports, data in memory) for the smoke check, the console's Playwright checks, the image scan, the demo and the log files. The verdict stays in the clone's git directory, and the pre-push hook lets main out only with a green one. After a failure the checkout stays in .ci/ for a look. --no-stack checks the sources only and leaves no verdict."
   },
   {
     "title": "format-code",
@@ -50,14 +38,8 @@
       "fmt"
     ],
     "cadence_ref": "before_commit",
-    "summary": {
-      "en": "Format every source file, each kind with its own tool.",
-      "ru": "Отформатировать все исходники, каждый вид своим инструментом."
-    },
-    "description": {
-      "en": "ruff formats Python and sorts its imports, Biome the console, dprint Markdown, TOML, JSON, YAML and the Dockerfiles, buf the protobuf contract. The versions come from the lock files. The pre-commit hook already formats what is staged; reach for this to format the whole tree, or with --check to see what the gate would object to.",
-      "ru": "ruff форматирует Python и сортирует импорты, Biome — консоль, dprint — Markdown, TOML, JSON, YAML и Dockerfile, buf — контракт protobuf. Версии берутся из lock-файлов. Pre-commit хук и так форматирует застейдженное; этот скрипт нужен, чтобы отформатировать всё дерево или с --check увидеть, к чему придерётся gate."
-    },
+    "summary": "Format every source file, each kind with its own tool.",
+    "description": "ruff formats Python and sorts its imports, Biome the console, dprint Markdown, TOML, JSON, YAML and the Dockerfiles, buf the protobuf contract. The versions come from the lock files. The pre-commit hook already formats what is staged; reach for this to format the whole tree, or with --check to see what the gate would object to.",
     "examples": [
       "--check"
     ]
@@ -68,15 +50,20 @@
     "category": "quality",
     "aliases": [],
     "cadence_ref": "before_merge",
-    "summary": {
-      "en": "Fail when two pytest modules would be imported under one name.",
-      "ru": "Упасть, если два модуля pytest импортируются под одним именем."
-    },
-    "description": {
-      "en": "The service suites share one rootdir and their tests/ folders are not packages, so pytest imports every test module and every helper beside it by its file name: two files of one name stop collection of the whole run, or one silently shadows the other. Reads the test paths from pyproject.toml, computes each module's import name as pytest does and names every clash. Standard library only and fast, so it is a section of the full and the quick gate.",
-      "ru": "Тесты сервисов делят один rootdir, а их папки tests/ не пакеты, поэтому pytest импортирует каждый тестовый модуль и каждый вспомогательный рядом с ним по имени файла: два файла с одним именем останавливают сбор всего прогона, либо один молча заслоняет другой. Читает пути тестов из pyproject.toml, вычисляет имя импорта каждого модуля так же, как pytest, и называет каждое совпадение. Только стандартная библиотека и быстро, поэтому это секция полного и быстрого gate."
-    },
+    "summary": "Fail when two pytest modules would be imported under one name.",
+    "description": "The service suites share one rootdir and their tests/ folders are not packages, so pytest imports every test module and every helper beside it by its file name: two files of one name stop collection of the whole run, or one silently shadows the other. Reads the test paths from pyproject.toml, computes each module's import name as pytest does and names every clash. Standard library only and fast, so it is a section of the full and the quick gate.",
     "examples": []
+  },
+  {
+    "title": "language",
+    "module": "scripts.check_language",
+    "category": "quality",
+    "aliases": [
+      "english"
+    ],
+    "cadence_ref": "before_merge",
+    "summary": "Fail when a tracked file holds a letter of another alphabet.",
+    "description": "The project is written in English: documents, comments, messages, test data (owner decision 2026-12-28). This check reads every tracked text file and names each line with a letter that is neither Latin nor a Greek symbol of physics. A test that needs such a letter spells it as an escape. The quality gate runs it."
   },
   {
     "title": "security-scan",
@@ -91,14 +78,8 @@
     "examples": [
       "--images"
     ],
-    "summary": {
-      "en": "Look for secrets, known vulnerabilities and unsafe configuration.",
-      "ru": "Искать секреты, известные уязвимости и небезопасную настройку."
-    },
-    "description": {
-      "en": "gitleaks reads the whole git history for secrets, osv-scanner both lock files for known vulnerabilities, zizmor the GitHub workflows and hadolint the Dockerfiles. With --images Trivy scans the images of the stack: a HIGH or CRITICAL finding with a fix fails the run in one of ours and is only reported in a third-party one. Every scanner is a container pinned by digest that sees the repository read-only and never gets the Docker socket. An accepted finding is written down with its reason in .gitleaksignore, osv-scanner.toml or .hadolint.yaml. Needs Docker, and the internet for the advisories.",
-      "ru": "gitleaks просматривает всю историю git в поисках секретов, osv-scanner — оба lock-файла на известные уязвимости, zizmor — workflow GitHub, hadolint — Dockerfile. С --images Trivy сканирует образы стека: находка HIGH или CRITICAL, для которой есть исправление, валит прогон в нашем образе и только печатается в стороннем. Каждый сканер — контейнер, закреплённый по digest: видит репозиторий только на чтение и никогда не получает сокет Docker. Принятая находка записывается с причиной в .gitleaksignore, osv-scanner.toml или .hadolint.yaml. Нужен Docker, а для бюллетеней — интернет."
-    }
+    "summary": "Look for secrets, known vulnerabilities and unsafe configuration.",
+    "description": "gitleaks reads the whole git history for secrets, osv-scanner both lock files for known vulnerabilities, zizmor the GitHub workflows and hadolint the Dockerfiles. With --images Trivy scans the images of the stack: a HIGH or CRITICAL finding with a fix fails the run in one of ours and is only reported in a third-party one. Every scanner is a container pinned by digest that sees the repository read-only and never gets the Docker socket. An accepted finding is written down with its reason in .gitleaksignore, osv-scanner.toml or .hadolint.yaml. Needs Docker, and the internet for the advisories."
   },
   {
     "title": "sync-agents",
@@ -108,14 +89,8 @@
       "agents"
     ],
     "cadence_ref": "after_rule_change",
-    "summary": {
-      "en": "Regenerate AGENTS.md from the .ai/ rule modules.",
-      "ru": "Перегенерировать AGENTS.md из модулей правил .ai/."
-    },
-    "description": {
-      "en": "Assembles AGENTS.md, the Codex entry point, from .ai/universal/*.md and .ai/project/*.md in filename order. CLAUDE.md imports the same modules natively, so both assistants follow one rule set. A module marked <!-- tier: extended --> contributes only its title, path and Essence line, which keeps the file under the 30 KiB budget Codex can read. --check verifies without writing; the quality gate runs that, so a module edited without regenerating AGENTS.md breaks the build on purpose.",
-      "ru": "Собирает AGENTS.md — точку входа Codex — из .ai/universal/*.md и .ai/project/*.md в порядке имён файлов. CLAUDE.md импортирует те же модули напрямую, поэтому оба ассистента следуют одному набору правил. Модуль с пометкой <!-- tier: extended --> даёт только заголовок, путь и строку Essence — так файл остаётся в бюджете 30 KiB, который читает Codex. --check проверяет без записи; это запускает гейт, поэтому правка модуля без перегенерации AGENTS.md намеренно ломает сборку."
-    },
+    "summary": "Regenerate AGENTS.md from the .ai/ rule modules.",
+    "description": "Assembles AGENTS.md, the Codex entry point, from .ai/universal/*.md and .ai/project/*.md in filename order. CLAUDE.md imports the same modules natively, so both assistants follow one rule set. A module marked <!-- tier: extended --> contributes only its title, path and Essence line, which keeps the file under the 30 KiB budget Codex can read. --check verifies without writing; the quality gate runs that, so a module edited without regenerating AGENTS.md breaks the build on purpose.",
     "examples": [
       "--check"
     ]
@@ -128,14 +103,8 @@
       "compose"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Start, inspect or stop the Docker Compose stack.",
-      "ru": "Запустить, проверить или остановить стек Docker Compose."
-    },
-    "description": {
-      "en": "A thin, cross-platform door to docker compose for this repository. `up` builds the service images and starts the Compose profile `full` detached, waiting until it is healthy; `up --profile` picks `infra` (Mosquitto, PostgreSQL, InfluxDB — for running the Python services from the host; also `--infra-only`), `core` (infra, every service and the console) or `observability` (Prometheus, Grafana, InfluxDB). `--no-build` reuses existing images, or pulls a published release when COGNIBOILER_REGISTRY and COGNIBOILER_TAG name one. `status` lists containers with their health, `logs <service>` follows one service, `down` stops the stack. `down --volumes` also deletes the databases and asks for confirmation unless --yes is given. Refuses to start without a .env file: run dev-secrets first.",
-      "ru": "Тонкая кроссплатформенная дверь к docker compose для этого репозитория. `up` собирает образы сервисов и поднимает профиль Compose `full` в фоне, дожидаясь health; `up --profile` выбирает `infra` (Mosquitto, PostgreSQL, InfluxDB — чтобы запускать Python-сервисы с хоста; то же `--infra-only`), `core` (infra, все сервисы и консоль) или `observability` (Prometheus, Grafana, InfluxDB). `--no-build` берёт готовые образы или скачивает опубликованный релиз, если его называют COGNIBOILER_REGISTRY и COGNIBOILER_TAG. `status` показывает контейнеры и их health, `logs <service>` — логи одного сервиса, `down` останавливает стек. `down --volumes` также удаляет базы данных и спрашивает подтверждение, если не передан --yes. Без файла .env отказывается стартовать: сначала запустите dev-secrets."
-    },
+    "summary": "Start, inspect or stop the Docker Compose stack.",
+    "description": "A thin, cross-platform door to docker compose for this repository. `up` builds the service images and starts the Compose profile `full` detached, waiting until it is healthy; `up --profile` picks `infra` (Mosquitto, PostgreSQL, InfluxDB — for running the Python services from the host; also `--infra-only`), `core` (infra, every service and the console) or `observability` (Prometheus, Grafana, InfluxDB). `--no-build` reuses existing images, or pulls a published release when COGNIBOILER_REGISTRY and COGNIBOILER_TAG name one. `status` lists containers with their health, `logs <service>` follows one service, `down` stops the stack. `down --volumes` also deletes the databases and asks for confirmation unless --yes is given. Refuses to start without a .env file: run dev-secrets first.",
     "examples": [
       "up",
       "up --profile core",
@@ -154,14 +123,8 @@
       "env"
     ],
     "cadence_ref": "once_per_clone",
-    "summary": {
-      "en": "Create a local .env with development secrets, keys and certificates.",
-      "ru": "Создать локальный .env с секретами, ключами и сертификатами разработки."
-    },
-    "description": {
-      "en": "Creates .env from .env.example and fills every empty secret: random PostgreSQL, InfluxDB and Grafana passwords, an InfluxDB token, a fresh RS256 key pair for the API gateway, the demo users' passwords, one MQTT password per service account, the passwords of the database roles cogniboiler_gateway and cogniboiler_alarms, and self-signed certificates for the console's HTTPS and for the OPC UA server. Values already present in .env are never overwritten, so it is safe to run again after .env.example gains a key; a key and its certificate are generated together or not at all. .env is ignored by git; nothing this script writes may ever be committed. Needs the cryptography package, so run it through uv.",
-      "ru": "Создаёт .env из .env.example и заполняет все пустые секреты: случайные пароли PostgreSQL, InfluxDB и Grafana, токен InfluxDB, новую пару ключей RS256 для API-шлюза, пароли демо-пользователей, пароль MQTT для каждой учётной записи сервиса, пароли ролей БД cogniboiler_gateway и cogniboiler_alarms и самоподписанные сертификаты для HTTPS консоли и OPC UA-сервера. Уже заданные в .env значения никогда не перезаписываются, поэтому запускать повторно безопасно — например, после появления нового ключа в .env.example; ключ и сертификат создаются вместе или никак. .env игнорируется git; ничего из записанного этим скриптом нельзя коммитить. Нужен пакет cryptography, поэтому запускайте через uv."
-    },
+    "summary": "Create a local .env with development secrets, keys and certificates.",
+    "description": "Creates .env from .env.example and fills every empty secret: random PostgreSQL, InfluxDB and Grafana passwords, an InfluxDB token, a fresh RS256 key pair for the API gateway, the demo users' passwords, one MQTT password per service account, the passwords of the database roles cogniboiler_gateway and cogniboiler_alarms, and self-signed certificates for the console's HTTPS and for the OPC UA server. Values already present in .env are never overwritten, so it is safe to run again after .env.example gains a key; a key and its certificate are generated together or not at all. .env is ignored by git; nothing this script writes may ever be committed. Needs the cryptography package, so run it through uv.",
     "examples": []
   },
   {
@@ -172,14 +135,8 @@
       "e2e"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Check a running stack end to end through the API gateway.",
-      "ru": "Проверить поднятый стек сквозным прогоном через API-шлюз."
-    },
-    "description": {
-      "en": "Goes through the stack's nginx entry (http://127.0.0.1:8080). Logs in as the demo admin, engineer and operator with passwords from .env, then proves each data path: gateway health, live state through physics-engine gRPC, a nominal setpoint accepted by plc-controller gRPC, role refusals for an anonymous caller and for an operator changing setpoints, alarm events from PostgreSQL, telemetry history from InfluxDB (waiting up to a minute for the first points), and request entries in the audit log. Then it runs every query of every Grafana dashboard through Grafana, because a panel with a broken query just stays empty (--skip-dashboards leaves this out for a stack without the observability profile). Last, it runs psql inside the PostgreSQL container through docker compose and proves the audit log is append-only: the gateway role may read it but is refused UPDATE, DELETE and TRUNCATE by its grants, and the triggers refuse them even for the owner; all of it in one transaction that is rolled back (--skip-database leaves this out for a gateway that is not this machine's stack). Every check runs even after one fails. The only write is a setpoint update with the PLC's own nominal values.",
-      "ru": "Идёт через nginx стека (http://127.0.0.1:8080). Входит как демо-пользователи admin, engineer и operator с паролями из .env и проверяет каждый путь данных: здоровье шлюза, живое состояние через gRPC physics-engine, номинальную уставку, принятую gRPC plc-controller, отказы по ролям для анонимного вызова и для оператора, меняющего уставки, события тревог из PostgreSQL, историю телеметрии из InfluxDB (ждёт первые точки до минуты) и записи в журнале аудита. Затем выполняет через Grafana каждый запрос каждого дашборда: панель со сломанным запросом просто остаётся пустой (--skip-dashboards пропускает шаг для стека без профиля observability). В конце запускает psql в контейнере PostgreSQL через docker compose и доказывает, что журнал аудита только дописывается: роль шлюза может его читать, но гранты отказывают ей в UPDATE, DELETE и TRUNCATE, а триггеры отказывают в них даже владельцу; всё это в одной транзакции, которая откатывается (--skip-database пропускает шаг для шлюза не из стека этой машины). Все проверки выполняются, даже если одна упала. Единственная запись — уставка с номинальными значениями самого ПЛК."
-    },
+    "summary": "Check a running stack end to end through the API gateway.",
+    "description": "Goes through the stack's nginx entry (http://127.0.0.1:8080). Logs in as the demo admin, engineer and operator with passwords from .env, then proves each data path: gateway health, live state through physics-engine gRPC, a nominal setpoint accepted by plc-controller gRPC, role refusals for an anonymous caller and for an operator changing setpoints, alarm events from PostgreSQL, telemetry history from InfluxDB (waiting up to a minute for the first points), and request entries in the audit log. Then it runs every query of every Grafana dashboard through Grafana, because a panel with a broken query just stays empty (--skip-dashboards leaves this out for a stack without the observability profile). Last, it runs psql inside the PostgreSQL container through docker compose and proves the audit log is append-only: the gateway role may read it but is refused UPDATE, DELETE and TRUNCATE by its grants, and the triggers refuse them even for the owner; all of it in one transaction that is rolled back (--skip-database leaves this out for a gateway that is not this machine's stack). Every check runs even after one fails. The only write is a setpoint update with the PLC's own nominal values.",
     "examples": [
       "--base-url http://127.0.0.1:8080"
     ]
@@ -192,14 +149,8 @@
       "story"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Play the VISION §7 demo through the gateway and read the logs.",
-      "ru": "Проиграть демо VISION §7 через шлюз и прочитать логи."
-    },
-    "description": {
-      "en": "Plays the five-minute demo scenario against a running stack, through the same REST API an operator uses, so the console can stay open beside it: the nominal scenario at speed, a load change to 300 MW, a feedwater pump failure, the warning and critical alarms, the interlock trip, the acknowledgement, the repair, the E-Stop reset and the return to AUTO, then the audit log of who did what, to the second. The nominal scenario and real time are restored even when a step fails. It ends by reading logs/*.log: one error line written while the demo ran fails the run. --speed sets the simulation speed factor, --base-url the console's origin, --keep-logs-unread skips the final scan.",
-      "ru": "Проигрывает пятиминутный демо-сценарий на поднятом стеке через тот же REST API, которым пользуется оператор, так что консоль можно держать открытой: номинальный сценарий на ускорении, переход на 300 МВт, отказ питательного насоса, предупреждение и критическая тревога, срабатывание блокировки, квитирование, ремонт, сброс E-Stop и возврат в AUTO, затем журнал аудита с точным временем. Номинальный сценарий и реальное время восстанавливаются даже после неудачного шага. В конце читает logs/*.log: одна строка error, записанная во время демо, валит запуск. --speed задаёт ускорение, --base-url — адрес консоли, --keep-logs-unread пропускает чтение логов."
-    },
+    "summary": "Play the VISION §7 demo through the gateway and read the logs.",
+    "description": "Plays the five-minute demo scenario against a running stack, through the same REST API an operator uses, so the console can stay open beside it: the nominal scenario at speed, a load change to 300 MW, a feedwater pump failure, the warning and critical alarms, the interlock trip, the acknowledgement, the repair, the E-Stop reset and the return to AUTO, then the audit log of who did what, to the second. The nominal scenario and real time are restored even when a step fails. It ends by reading logs/*.log: one error line written while the demo ran fails the run. --speed sets the simulation speed factor, --base-url the console's origin, --keep-logs-unread skips the final scan.",
     "examples": [
       "--speed 20",
       "--base-url http://127.0.0.1:8080"
@@ -213,14 +164,8 @@
       "dump"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Back up PostgreSQL and InfluxDB of the running stack.",
-      "ru": "Сделать резервную копию PostgreSQL и InfluxDB поднятого стека."
-    },
-    "description": {
-      "en": "Writes one timestamped folder under backups/: postgres.sql from pg_dump (users, roles, sessions, the append-only audit log, scenario runs, the alarm lifecycle) and influxdb/ from influx backup (telemetry, KPIs, labels, events), plus a manifest. Both run inside their own container, which already holds the credentials, so no password or token ever reaches a command line. The stack must be up; an incomplete backup is removed instead of left behind. --into changes where the folders live.",
-      "ru": "Пишет одну папку с отметкой времени в backups/: postgres.sql от pg_dump (пользователи, роли, сессии, неизменяемый аудит, прогоны сценариев, жизненный цикл тревог) и influxdb/ от influx backup (телеметрия, KPI, метки, события), плюс манифест. Обе команды идут внутри своих контейнеров, где учётные данные уже есть, поэтому ни пароль, ни токен не попадают в командную строку. Стек должен быть поднят; неполная копия удаляется. --into меняет каталог копий."
-    },
+    "summary": "Back up PostgreSQL and InfluxDB of the running stack.",
+    "description": "Writes one timestamped folder under backups/: postgres.sql from pg_dump (users, roles, sessions, the append-only audit log, scenario runs, the alarm lifecycle) and influxdb/ from influx backup (telemetry, KPIs, labels, events), plus a manifest. Both run inside their own container, which already holds the credentials, so no password or token ever reaches a command line. The stack must be up; an incomplete backup is removed instead of left behind. --into changes where the folders live.",
     "examples": [
       "--into backups"
     ]
@@ -231,14 +176,8 @@
     "category": "platform",
     "aliases": [],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Restore PostgreSQL and InfluxDB from a folder written by backup.",
-      "ru": "Восстановить PostgreSQL и InfluxDB из папки, созданной backup."
-    },
-    "description": {
-      "en": "Replaces the live databases with a backup, so it asks first (--yes skips the question). A folder whose manifest.json is missing or names another project is refused unless --force is given. The services that hold connections are stopped while the data is replaced and started again afterwards. PostgreSQL is restored in one transaction, so a failing dump is rolled back; each step runs only when the one before it succeeded, and the summary names what was left undone. Without --from it takes the newest backup; --list only shows what can be restored. Run smoke afterwards.",
-      "ru": "Заменяет данные живых баз резервной копией, поэтому сначала спрашивает (--yes пропускает вопрос). Папка без manifest.json или с чужим проектом в нём отклоняется, если не указан --force. Сервисы, держащие соединения, останавливаются на время замены и запускаются снова. PostgreSQL восстанавливается одной транзакцией, поэтому упавший дамп откатывается; каждый шаг выполняется, только если предыдущий удался, а сводка называет, что осталось несделанным. Без --from берётся самая свежая копия; --list только показывает, что можно восстановить. После — smoke."
-    },
+    "summary": "Restore PostgreSQL and InfluxDB from a folder written by backup.",
+    "description": "Replaces the live databases with a backup, so it asks first (--yes skips the question). A folder whose manifest.json is missing or names another project is refused unless --force is given. The services that hold connections are stopped while the data is replaced and started again afterwards. PostgreSQL is restored in one transaction, so a failing dump is rolled back; each step runs only when the one before it succeeded, and the summary names what was left undone. Without --from it takes the newest backup; --list only shows what can be restored. Run smoke afterwards.",
     "examples": [
       "--list",
       "--from 20260920T070638Z",
@@ -253,14 +192,8 @@
       "playwright"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Run the console's Playwright checks against a running stack.",
-      "ru": "Прогнать Playwright-проверки консоли против поднятого стека."
-    },
-    "description": {
-      "en": "Installs Playwright's Chromium on first use, then runs apps/web/e2e against a running stack: sign-in and its refusals, the session surviving a reload, the live mimic, trends with history and KPIs, alarms, what each role sees, the control panel with its confirmations and limits, user administration, the audit log, the platform screen, and the five-minute demo of the product vision played by an operator, an engineer and an admin at once. Without --url, Playwright starts the Vite dev server itself; with --url the checks go to that console, for example the stack's nginx entry. The demo passwords are read from .env by the checks, never printed. Arguments after -- go to playwright test. The checks change the running plant: the demo reloads the nominal-load scenario, runs the simulation ten times faster, trips the unit and resets it, then puts the simulation back to real time; do not run them during a live demo.",
-      "ru": "При первом запуске ставит Chromium для Playwright, затем прогоняет apps/web/e2e против поднятого стека: вход и отказы, сохранение сессии после перезагрузки, живая мнемосхема, тренды с историей и KPI, тревоги, что видит каждая роль, панель управления с подтверждениями и пределами, администрирование пользователей, журнал аудита, экран платформы и пятиминутное демо из замысла продукта, которое играют одновременно оператор, инженер и администратор. Без --url Playwright сам поднимает dev-сервер Vite; с --url проверки идут в указанную консоль, например в nginx стека. Демо-пароли проверки читают из .env и нигде не печатают. Аргументы после -- уходят в playwright test. Проверки меняют работающую установку: демо загружает сценарий номинальной нагрузки, ускоряет симуляцию в десять раз, отключает блок и сбрасывает защиту, затем возвращает реальное время; не запускайте их во время живого демо."
-    },
+    "summary": "Run the console's Playwright checks against a running stack.",
+    "description": "Installs Playwright's Chromium on first use, then runs apps/web/e2e against a running stack: sign-in and its refusals, the session surviving a reload, the live mimic, trends with history and KPIs, alarms, what each role sees, the control panel with its confirmations and limits, user administration, the audit log, the platform screen, and the five-minute demo of the product vision played by an operator, an engineer and an admin at once. Without --url, Playwright starts the Vite dev server itself; with --url the checks go to that console, for example the stack's nginx entry. The demo passwords are read from .env by the checks, never printed. Arguments after -- go to playwright test. The checks change the running plant: the demo reloads the nominal-load scenario, runs the simulation ten times faster, trips the unit and resets it, then puts the simulation back to real time; do not run them during a live demo.",
     "examples": [
       "--url http://127.0.0.1:8080",
       "-- --grep demo"
@@ -274,14 +207,8 @@
       "screenshots"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Take the README's screenshots and demo GIF from a running stack.",
-      "ru": "Снять скриншоты и GIF демо для README с поднятого стека."
-    },
-    "description": {
-      "en": "Runs the Playwright spec in apps/web/readme/ against a running stack: it plays the five-minute demo at ten times real speed through the gateway, captures the main screens of the console and a frame of the operator's overview every second and a half, and leaves the unit at nominal in real time. Then it writes indexed-colour PNGs and one looping GIF into docs/images/, trying each size in its configuration until the file fits under the repository's 500 KiB limit. --skip-capture re-encodes the last capture without playing the demo again. It needs Pillow, from the project's development group, and hands itself to uv run when started by another Python. Neither console-e2e nor CI runs the spec: it records, it does not check. Do not run it during a live demo.",
-      "ru": "Запускает Playwright-сценарий из apps/web/readme/ против поднятого стека: проигрывает пятиминутное демо в десять раз быстрее через шлюз, снимает основные экраны консоли и кадр обзора оператора каждые полторы секунды, а в конце возвращает установку к номиналу в реальном времени. Затем пишет PNG с индексированной палитрой и один зацикленный GIF в docs/images/, перебирая размеры из конфигурации, пока файл не уложится в лимит репозитория 500 КиБ. --skip-capture перекодирует последнюю съёмку, не проигрывая демо снова. Нужен Pillow из группы разработки проекта; запущенный другим Python, скрипт передаёт себя в uv run. Ни console-e2e, ни CI этот сценарий не запускают: он снимает, а не проверяет. Не запускайте его во время живого демо."
-    },
+    "summary": "Take the README's screenshots and demo GIF from a running stack.",
+    "description": "Runs the Playwright spec in apps/web/readme/ against a running stack: it plays the five-minute demo at ten times real speed through the gateway, captures the main screens of the console and a frame of the operator's overview every second and a half, and leaves the unit at nominal in real time. Then it writes indexed-colour PNGs and one looping GIF into docs/images/, trying each size in its configuration until the file fits under the repository's 500 KiB limit. --skip-capture re-encodes the last capture without playing the demo again. It needs Pillow, from the project's development group, and hands itself to uv run when started by another Python. Neither console-e2e nor CI runs the spec: it records, it does not check. Do not run it during a live demo.",
     "examples": [
       "--url http://127.0.0.1:8080",
       "--skip-capture"
@@ -295,14 +222,8 @@
       "train"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Make the model of the early diagnosis anew and test it on unseen episodes.",
-      "ru": "Заново обучить модель ранней диагностики и проверить её на новых эпизодах."
-    },
-    "description": {
-      "en": "Runs about a thousand labelled episodes of the plant model under the real PLC, healthy and faulty, fits the healthy baseline and the fault signatures on one part, sets the threshold on another and tests on a third the model has never seen. Then it writes the model the insight service ships with (apps/insight/src/insight/model.json) and the figures of docs/architecture/diagnosis.md; commit both together. It takes about ten minutes on twelve processes. --reuse trains on the episodes of the last run, kept in ml/datasets; --dry-run prints the figures and changes nothing. Run it after a change of the plant model, the PLC's loops, the instruments or the signals: a test in the gate replays a few episodes against the committed model and fails when it no longer fits.",
-      "ru": "Проигрывает около тысячи размеченных эпизодов модели блока под управлением настоящего ПЛК, исправных и с неисправностями: на одной части подбирает исправный режим и признаки неисправностей, на другой ставит порог, на третьей, которой модель не видела, проверяет. Затем записывает модель, с которой поставляется сервис insight (apps/insight/src/insight/model.json), и цифры в docs/architecture/diagnosis.md; коммитьте их вместе. Занимает около десяти минут на двенадцати процессах. --reuse обучает на эпизодах прошлого запуска из ml/datasets; --dry-run печатает цифры и ничего не меняет. Нужен после изменения модели блока, контуров ПЛК, приборов или сигналов: проверка в gate проигрывает несколько эпизодов с сохранённой моделью и падает, когда та больше не подходит."
-    },
+    "summary": "Make the model of the early diagnosis anew and test it on unseen episodes.",
+    "description": "Runs about a thousand labelled episodes of the plant model under the real PLC, healthy and faulty, fits the healthy baseline and the fault signatures on one part, sets the threshold on another and tests on a third the model has never seen. Then it writes the model the insight service ships with (apps/insight/src/insight/model.json) and the figures of docs/architecture/diagnosis.md; commit both together. It takes about ten minutes on twelve processes. --reuse trains on the episodes of the last run, kept in ml/datasets; --dry-run prints the figures and changes nothing. Run it after a change of the plant model, the PLC's loops, the instruments or the signals: a test in the gate replays a few episodes against the committed model and fails when it no longer fits.",
     "examples": [
       "--reuse",
       "--reuse --dry-run"
@@ -316,14 +237,8 @@
       "proto"
     ],
     "cadence_ref": "after_contract_change",
-    "summary": {
-      "en": "Regenerate Python gRPC stubs from shared/proto.",
-      "ru": "Перегенерировать Python gRPC-стабы из shared/proto."
-    },
-    "description": {
-      "en": "Runs grpc_tools.protoc from the uv environment over shared/proto/*.proto and writes shared/generated/. The generated files are committed, so a contract change and its regenerated stubs land in the same commit. --check regenerates into a temporary directory and fails if the committed stubs differ.",
-      "ru": "Запускает grpc_tools.protoc из окружения uv по shared/proto/*.proto и пишет shared/generated/. Сгенерированные файлы коммитятся, поэтому изменение контракта и перегенерированные стабы попадают в один коммит. --check генерирует во временный каталог и падает, если закоммиченные стабы отличаются."
-    },
+    "summary": "Regenerate Python gRPC stubs from shared/proto.",
+    "description": "Runs grpc_tools.protoc from the uv environment over shared/proto/*.proto and writes shared/generated/. The generated files are committed, so a contract change and its regenerated stubs land in the same commit. --check regenerates into a temporary directory and fails if the committed stubs differ.",
     "examples": [
       "--check"
     ]
@@ -336,14 +251,8 @@
       "openapi"
     ],
     "cadence_ref": "after_contract_change",
-    "summary": {
-      "en": "Export the gateway's OpenAPI schema and regenerate the console's types.",
-      "ru": "Выгрузить OpenAPI-схему шлюза и перегенерировать типы консоли."
-    },
-    "description": {
-      "en": "Builds the gateway application without starting it, writes its OpenAPI schema to shared/openapi/api-gateway.json, and generates apps/web/src/api/schema.gen.ts from it with openapi-typescript. Both files are committed: the schema is the REST contract between the gateway and the console, and the console never declares a gateway shape by hand. --check rebuilds both in memory and fails when either differs from what is committed; the quality gate runs it, so a route changed without its contract, or a contract changed without the console types, breaks the build. The types part needs apps/web/node_modules: without it the check is skipped with a notice, and fails when the CI variable is set.",
-      "ru": "Собирает приложение шлюза без запуска, пишет его OpenAPI-схему в shared/openapi/api-gateway.json и генерирует из неё apps/web/src/api/schema.gen.ts через openapi-typescript. Оба файла коммитятся: схема — REST-контракт между шлюзом и консолью, и консоль никогда не объявляет формы шлюза вручную. --check пересобирает оба в памяти и падает, если хоть один отличается от закоммиченного; это запускает quality gate, поэтому маршрут без обновлённого контракта или контракт без типов консоли ломают сборку. Для части с типами нужен apps/web/node_modules: без него проверка пропускается с уведомлением и падает, если задана переменная CI."
-    },
+    "summary": "Export the gateway's OpenAPI schema and regenerate the console's types.",
+    "description": "Builds the gateway application without starting it, writes its OpenAPI schema to shared/openapi/api-gateway.json, and generates apps/web/src/api/schema.gen.ts from it with openapi-typescript. Both files are committed: the schema is the REST contract between the gateway and the console, and the console never declares a gateway shape by hand. --check rebuilds both in memory and fails when either differs from what is committed; the quality gate runs it, so a route changed without its contract, or a contract changed without the console types, breaks the build. The types part needs apps/web/node_modules: without it the check is skipped with a notice, and fails when the CI variable is set.",
     "examples": [
       "--check"
     ]
@@ -356,14 +265,8 @@
       "env-check"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Check which tools and settings this machine has.",
-      "ru": "Проверить, какие инструменты и настройки есть на машине."
-    },
-    "description": {
-      "en": "Read-only. Probes git, uv, the Python the project pins, Docker with Compose, Node, pnpm, kubectl and helm, checks the paths the other scripts depend on (.venv, .env, the frontend's node_modules, the git hooks) and whether the Docker daemon answers. Exits non-zero only when a required tool is missing; --strict also fails on optional ones.",
-      "ru": "Только чтение. Проверяет git, uv, закреплённую версию Python, Docker с Compose, Node, pnpm, kubectl и helm, наличие путей, от которых зависят другие скрипты (.venv, .env, node_modules фронтенда, git-хуки), и отвечает ли демон Docker. Завершается с ошибкой только при отсутствии обязательного инструмента; --strict падает и на необязательных."
-    },
+    "summary": "Check which tools and settings this machine has.",
+    "description": "Read-only. Probes git, uv, the Python the project pins, Docker with Compose, Node, pnpm, kubectl and helm, checks the paths the other scripts depend on (.venv, .env, the frontend's node_modules, the git hooks) and whether the Docker daemon answers. Exits non-zero only when a required tool is missing; --strict also fails on optional ones.",
     "examples": [
       "--strict"
     ]
@@ -376,14 +279,8 @@
       "hooks"
     ],
     "cadence_ref": "once_per_clone",
-    "summary": {
-      "en": "Point git at the repository's own hooks.",
-      "ru": "Подключить к git собственные хуки репозитория."
-    },
-    "description": {
-      "en": "Sets core.hooksPath to .githooks/, once per clone. pre-commit refuses private keys, merge markers and huge new files and formats what is staged; commit-msg holds the subject line to `type: what and why`; pre-push keeps main whole, asks for a green CI run of exactly that commit and runs the quick gate. The logic is in scripts/git_hooks.",
-      "ru": "Прописывает core.hooksPath на .githooks/, один раз на клон. pre-commit не пропускает приватные ключи, маркеры слияния и огромные новые файлы и форматирует застейдженное; commit-msg держит заголовок в виде `type: что и зачем`; pre-push бережёт main, требует зелёный прогон ci именно этого коммита и запускает быстрый gate. Логика — в scripts/git_hooks."
-    },
+    "summary": "Point git at the repository's own hooks.",
+    "description": "Sets core.hooksPath to .githooks/, once per clone. pre-commit refuses private keys, merge markers and huge new files and formats what is staged; commit-msg holds the subject line to `type: what and why`; pre-push keeps main whole, asks for a green CI run of exactly that commit and runs the quick gate. The logic is in scripts/git_hooks.",
     "examples": []
   },
   {
@@ -395,14 +292,8 @@
     ],
     "cadence_ref": "on_demand",
     "destructive": true,
-    "summary": {
-      "en": "Remove tool caches and build output (dry run by default).",
-      "ru": "Удалить кэши инструментов и артефакты сборки (по умолчанию пробный прогон)."
-    },
-    "description": {
-      "en": "Lists regenerable caches — __pycache__, .ruff_cache, .mypy_cache, .pytest_cache, htmlcov, .coverage, the frontend's dist — and deletes them only with --apply. It never touches .venv, node_modules, .env, .git, or anything outside the repository, and it refuses to follow a symlink or junction out of the tree.",
-      "ru": "Показывает восстановимые кэши — __pycache__, .ruff_cache, .mypy_cache, .pytest_cache, htmlcov, .coverage, dist фронтенда — и удаляет их только с --apply. Никогда не трогает .venv, node_modules, .env, .git и ничего за пределами репозитория, не следует по символьным ссылкам и junction за пределы дерева."
-    },
+    "summary": "Remove tool caches and build output (dry run by default).",
+    "description": "Lists regenerable caches — __pycache__, .ruff_cache, .mypy_cache, .pytest_cache, htmlcov, .coverage, the frontend's dist — and deletes them only with --apply. It never touches .venv, node_modules, .env, .git, or anything outside the repository, and it refuses to follow a symlink or junction out of the tree.",
     "examples": [
       "--apply"
     ]
@@ -415,14 +306,8 @@
       "test-scripts"
     ],
     "cadence_ref": "on_demand",
-    "summary": {
-      "en": "Verify the developer scripts themselves.",
-      "ru": "Проверить сами скрипты разработчика."
-    },
-    "description": {
-      "en": "Runs the stdlib unittest suite under scripts/ in the project environment (uv run, so dev-secrets' key-material tests run too) and loads the orchestrator catalog. The suite imports every catalog script, proves scripts do not import one another, and covers the toolkit, the AGENTS.md renderer and clean-caches' protected-path rules. Run it after touching anything in scripts/: a broken catalog is invisible until the moment it matters.",
-      "ru": "Запускает тесты на stdlib unittest в scripts/ в окружении проекта (uv run, поэтому тесты ключей dev-secrets тоже выполняются) и загружает каталог оркестратора. Тесты импортируют каждый скрипт каталога, проверяют, что скрипты не импортируют друг друга, и покрывают toolkit, сборщик AGENTS.md и правила защиты путей clean-caches. Запускайте после любых правок в scripts/: сломанный каталог не виден до момента, когда это уже важно."
-    },
+    "summary": "Verify the developer scripts themselves.",
+    "description": "Runs the stdlib unittest suite under scripts/ in the project environment (uv run, so dev-secrets' key-material tests run too) and loads the orchestrator catalog. The suite imports every catalog script, proves scripts do not import one another, and covers the toolkit, the AGENTS.md renderer and clean-caches' protected-path rules. Run it after touching anything in scripts/: a broken catalog is invisible until the moment it matters.",
     "examples": []
   }
 ]

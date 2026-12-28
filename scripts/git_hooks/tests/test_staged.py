@@ -63,12 +63,14 @@ class FormattingTest(unittest.TestCase):
 
     def test_the_index_is_read_with_its_content_and_kinds(self) -> None:
         self.write("a.txt", "one\n")
-        self.write("имя с пробелом.txt", "два\n")
+        self.write("\u0438\u043c\u044f with a space.txt", "\u0434\u0432\u0430\n")
         self.git("add", ".")
         change = staged.read(self.root)
         self.assertEqual(change.blobs["a.txt"], b"one\n")
-        self.assertEqual(change.blobs["имя с пробелом.txt"], "два\n".encode())
-        self.assertEqual(change.added, {"a.txt", "имя с пробелом.txt"})
+        self.assertEqual(
+            change.blobs["\u0438\u043c\u044f with a space.txt"], "\u0434\u0432\u0430\n".encode()
+        )
+        self.assertEqual(change.added, {"a.txt", "\u0438\u043c\u044f with a space.txt"})
         self.assertEqual(change.partial, frozenset())
 
     def test_a_staged_python_file_is_formatted_and_staged_again(self) -> None:

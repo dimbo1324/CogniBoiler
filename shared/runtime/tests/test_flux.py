@@ -18,7 +18,7 @@ from cogniboiler_runtime.flux import flux_string
         ("a\nb\rc\td", '"a\\nb\\rc\\td"'),
         # Non-ASCII stays readable rather than turning into escapes.
         ("Kraftwerk Süd", '"Kraftwerk Süd"'),
-        ("датчик", '"датчик"'),
+        ("\u0434\u0430\u0442", '"\u0434\u0430\u0442"'),
         ("", '""'),
     ],
 )

@@ -132,7 +132,7 @@ class TestPLCGrpc:
     async def setup_server(self) -> AsyncGenerator[None]:
         """Start PhysicsService and PLCService on free OS ports."""
         # The plant starts paused and advances only when a test steps it, so no test
-        # depends on how fast this machine runs the plant (debt Д2).
+        # depends on how fast this machine runs the plant (debt D2).
         self.physics_runtime = PhysicsRuntime(PhysicsRuntimeConfig(dt=1.0, start_paused=True))
         await self.physics_runtime.start()
 
@@ -296,7 +296,7 @@ class TestPLCGrpc:
         self,
     ) -> None:
         # Lockstep over gRPC: one plant step, then the PLC scan of exactly that step, so
-        # the outcome does not depend on how fast this machine runs the plant (debt Д2).
+        # the outcome does not depend on how fast this machine runs the plant (debt D2).
         while self.physics_runtime.snapshot.simulation_time_s < 600.0:
             status = await self.physics_runtime.step(1)
             deadline = time.monotonic() + 5.0
@@ -351,7 +351,7 @@ class TestPLCGrpc:
 
         try:
             # Lockstep: one plant step, then the PLC scan of exactly that step, so the
-            # outcome does not depend on how fast this machine runs the plant (debt Д2).
+            # outcome does not depend on how fast this machine runs the plant (debt D2).
             status = await physics_runtime.step(1)
             deadline = time.monotonic() + 5.0
             while plc_service.last_scanned_step < status.step_count:

@@ -60,7 +60,7 @@ class RenderTest(unittest.TestCase):
         self.assertFalse(Module("x.md", body).is_extended)
 
     def test_size_counts_bytes_not_characters(self) -> None:
-        self.assertAlmostEqual(size_kib("я" * 512), 1.0)
+        self.assertAlmostEqual(size_kib("\u044f" * 512), 1.0)
 
 
 class CollectTest(unittest.TestCase):

@@ -9,7 +9,6 @@ from .config_loader import ConfigLoader
 from .exceptions import RunnerError
 from .execution import ScriptRunner
 from .interactive import InteractiveShell
-from .models import Lang
 from .registry import ScriptRegistry
 from .rendering import MenuRenderer
 
@@ -35,39 +34,16 @@ class CliApp:
         self.runner = ScriptRunner(root_dir)
         self.shell = InteractiveShell(self.registry, self.renderer, self.runner)
 
-    def parse_help_args(self, rest: list[str]) -> tuple[Lang, list[str]]:
-        lang: Lang = self.registry.default_lang
-        remaining: list[str] = []
-        index = 0
-        while index < len(rest):
-            token = rest[index]
-            if token == "--lang" and index + 1 < len(rest):
-                lang = "ru" if rest[index + 1].lower().startswith("ru") else "en"
-                index += 2
-                continue
-            remaining.append(token)
-            index += 1
-        return lang, remaining
-
-    def run_help_command(self, rest: list[str]) -> int:
-        lang, remaining = self.parse_help_args(rest)
-
-        if not remaining:
-            self.renderer.print_help_catalog(lang)
+    def run_help_command(self, names: list[str]) -> int:
+        if not names:
+            self.renderer.print_help_catalog()
             return 0
-
-        script = self.registry.find_script(remaining[0])
+        script = self.registry.find_script(names[0])
         if script is None:
-            message = (
-                f"Unknown script: {remaining[0]!r}"
-                if lang == "en"
-                else f"Неизвестный скрипт: {remaining[0]!r}"
-            )
-            print(message, file=sys.stderr)
-            self.renderer.print_help_catalog(lang)
+            print(f"Unknown script: {names[0]!r}", file=sys.stderr)
+            self.renderer.print_help_catalog()
             return 2
-
-        self.renderer.print_manual(script, lang)
+        self.renderer.print_manual(script)
         return 0
 
     def run_list_command(self) -> int:
@@ -84,7 +60,7 @@ class CliApp:
                 flags.append("platforms=" + "|".join(script.platforms))
             print(
                 f"{script.title}\t{script.category}\t{script.module}"
-                f"\t{','.join(flags)}\t{script.summary.en}"
+                f"\t{','.join(flags)}\t{script.summary}"
             )
         return 0
 

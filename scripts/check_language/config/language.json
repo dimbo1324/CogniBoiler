@@ -1,0 +1,11 @@
+{
+  "_comment": "The project is written in English (owner decision 2026-12-28). A letter counts as foreign when its Unicode name starts with none of these words. Greek is here for the symbols of physics; signs, arrows and digits are no letters and always pass.",
+  "alphabets": [
+    "LATIN",
+    "GREEK",
+    "MICRO SIGN",
+    "MODIFIER LETTER",
+    "FEMININE ORDINAL",
+    "MASCULINE ORDINAL"
+  ]
+}

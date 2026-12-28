@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .exceptions import ConfigValidationError
-from .models import MODULE_PATTERN, SUPPORTED_LANGS, Category, ScriptInfo, Text
+from .models import MODULE_PATTERN, Category, ScriptInfo
 from .registry import ScriptRegistry
 
 CONFIG_DIR = Path(__file__).resolve().parent / "config"
@@ -32,7 +32,6 @@ class ConfigLoader:
             categories=categories,
             scripts=scripts,
             default_script_title=meta["default_script_title"],
-            default_lang=meta["default_lang"],
         )
 
     # -- file-level loaders -------------------------------------------------
@@ -63,34 +62,29 @@ class ConfigLoader:
             categories.append(
                 Category(
                     key=key,
-                    title=self._text(entry["title"], f"{where}.title"),
-                    blurb=self._text(entry["blurb"], f"{where}.blurb"),
+                    title=self._string(entry["title"], f"{where}.title"),
+                    blurb=self._string(entry["blurb"], f"{where}.blurb"),
                 )
             )
         if not categories:
             raise ConfigValidationError("categories.json declares no categories")
         return categories
 
-    def _load_cadences(self) -> dict[str, Text]:
+    def _load_cadences(self) -> dict[str, str]:
         raw = self._read_json("cadences.json")
         if not isinstance(raw, dict):
             raise ConfigValidationError("cadences.json must be a JSON object")
-        return {key: self._text(value, f"cadences.json[{key!r}]") for key, value in raw.items()}
+        return {key: self._string(value, f"cadences.json[{key!r}]") for key, value in raw.items()}
 
     def _load_meta(self) -> dict[str, str]:
         raw = self._read_json("meta.json")
         if not isinstance(raw, dict):
             raise ConfigValidationError("meta.json must be a JSON object")
-        self._require_fields(raw, ("default_script_title", "default_lang"), "meta.json")
-        if raw["default_lang"] not in SUPPORTED_LANGS:
-            raise ConfigValidationError(
-                f"meta.json: default_lang {raw['default_lang']!r} is not supported "
-                f"(known: {sorted(SUPPORTED_LANGS)})"
-            )
+        self._require_fields(raw, ("default_script_title",), "meta.json")
         return raw
 
     def _load_scripts(
-        self, categories: list[Category], cadences: dict[str, Text]
+        self, categories: list[Category], cadences: dict[str, str]
     ) -> list[ScriptInfo]:
         raw = self._read_json("scripts.json")
         if not isinstance(raw, list):
@@ -127,8 +121,8 @@ class ConfigLoader:
                 title=self._string(entry["title"], f"{where}.title"),
                 module=module,
                 category=category,
-                summary=self._text(entry["summary"], f"{where}.summary"),
-                description=self._text(entry["description"], f"{where}.description"),
+                summary=self._string(entry["summary"], f"{where}.summary"),
+                description=self._string(entry["description"], f"{where}.description"),
                 cadence=self._resolve_cadence(entry, cadences, where),
                 aliases=self._string_list(entry, "aliases", where),
                 examples=self._string_list(entry, "examples", where),
@@ -159,17 +153,6 @@ class ConfigLoader:
         if missing:
             raise ConfigValidationError(f"{where}: missing field(s) {missing}")
 
-    def _text(self, raw: Any, where: str) -> Text:
-        if (
-            not isinstance(raw, dict)
-            or not isinstance(raw.get("en"), str)
-            or not isinstance(raw.get("ru"), str)
-        ):
-            raise ConfigValidationError(
-                f"{where}: expected an object with 'en' and 'ru' string keys"
-            )
-        return Text(en=raw["en"], ru=raw["ru"])
-
     def _string(self, raw: Any, where: str) -> str:
         if not isinstance(raw, str) or not raw:
             raise ConfigValidationError(f"{where}: expected a non-empty string")
@@ -185,9 +168,7 @@ class ConfigLoader:
             )
         return tuple(raw)
 
-    def _resolve_cadence(
-        self, entry: dict[str, Any], cadences: dict[str, Text], where: str
-    ) -> Text:
+    def _resolve_cadence(self, entry: dict[str, Any], cadences: dict[str, str], where: str) -> str:
         has_inline = "cadence" in entry
         has_ref = "cadence_ref" in entry
         if has_inline and has_ref:
@@ -200,7 +181,7 @@ class ConfigLoader:
                 )
             return cadences[ref]
         if has_inline:
-            return self._text(entry["cadence"], f"{where}.cadence")
+            return self._string(entry["cadence"], f"{where}.cadence")
         raise ConfigValidationError(f"{where}: must set either 'cadence' or 'cadence_ref'")
 
     def _require_scripts_module(self, module: Any, where: str) -> None:

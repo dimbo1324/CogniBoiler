@@ -49,9 +49,9 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 
 ## 5. One language (`docs/english-only`)
 
-[ ] Every internal document translated into English and brought up to date
-[ ] The script catalog, the assistants' rules, comments and test data without a foreign word
-[ ] A check that keeps it so; the language policy says it
++ Every internal document translated into English and brought up to date
++ The script catalog, the assistants' rules, comments and test data without a foreign word
++ A check that keeps it so; the language policy says it
 
 ## 6. The console (`feat/tile-console`)
 

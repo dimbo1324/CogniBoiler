@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .models import Lang, ScriptInfo
+from .models import ScriptInfo
 
 
 def split_arguments(raw: str, *, windows: bool | None = None) -> list[str]:
@@ -64,13 +64,8 @@ class ScriptRunner:
         )
         return completed.returncode
 
-    def prompt_extra_args(self, script: ScriptInfo, lang: Lang) -> list[str]:
-        prompt = (
-            f"Extra arguments for {script.title} (optional, Enter to skip): "
-            if lang == "en"
-            else f"Дополнительные аргументы для {script.title} "
-            "(необязательно, Enter — пропустить): "
-        )
+    def prompt_extra_args(self, script: ScriptInfo) -> list[str]:
+        prompt = f"Extra arguments for {script.title} (optional, Enter to skip): "
         try:
             raw = input(prompt).strip()
         except EOFError:
@@ -80,5 +75,5 @@ class ScriptRunner:
             return []
         return split_arguments(raw)
 
-    def launch(self, script: ScriptInfo, lang: Lang) -> int:
-        return self.run(script, self.prompt_extra_args(script, lang))
+    def launch(self, script: ScriptInfo) -> int:
+        return self.run(script, self.prompt_extra_args(script))

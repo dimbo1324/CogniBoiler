@@ -61,9 +61,11 @@ class FieldTypeTest(unittest.TestCase):
                 with self.assertRaisesRegex(ConfigValidationError, "title"):
                     load_with({"title": value})
 
-    def test_both_languages_of_a_text_must_be_strings(self) -> None:
-        with self.assertRaisesRegex(ConfigValidationError, "summary"):
-            load_with({"summary": {"en": "Run it.", "ru": None}})
+    def test_a_text_must_be_a_non_empty_string(self) -> None:
+        for value in ("", None, {"en": "Run it."}):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ConfigValidationError, "summary"):
+                    load_with({"summary": value})
 
 
 if __name__ == "__main__":
