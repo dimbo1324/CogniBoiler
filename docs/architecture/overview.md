@@ -22,18 +22,20 @@ plc-controller ─gRPC─▶ physics-engine   alert-manager ─▶ PostgreSQL   
     ▼                      ▼                │  ▼                         │
 ┌───────────────────────────── Mosquitto (:1883) ─────────────────────────┤
     │                      │                                             │
-    └──▶ api-gateway (plc/events, alarms/changes → /ws)                  │
+    └──▶ api-gateway (plc/events, alarms/changes, insights/* → /ws)      │
                            ├──────▶ historian ───────────────────────────┘
-                           └──────▶ opcua-server
+                           ├──────▶ opcua-server
+                           └──────▶ insight (optional) ──▶ insights/diagnosis
 ```
 
 `physics-engine` owns process state and publishes what the instruments report, plus the
 unit's performance computed from the true heat balance. `plc-controller` scans every plant
 state, runs protection and coordinated control, and sends validated valve commands back; it
 publishes alarm conditions and its events. `alert-manager` turns conditions into alarms with
-a lifecycle. The historian records telemetry, KPIs, labels and events into InfluxDB. The
-gateway is the edge for people; the OPC UA server is the edge for industrial clients and
-performs their writes through the gateway, as the signed-in user.
+a lifecycle. The historian records telemetry, KPIs, labels and events into InfluxDB. `insight`
+watches how the readings fit each other and says early what looks wrong; it only advises, and
+the platform does without it. The gateway is the edge for people; the OPC UA server is the edge
+for industrial clients and performs their writes through the gateway, as the signed-in user.
 
 ## Services
 
@@ -46,7 +48,7 @@ performs their writes through the gateway, as the signed-in user.
 | alert-manager | `apps/alert-manager` | Alarm lifecycle (ACTIVE_UNACK → ACTIVE_ACK → CLEARED, CLEARED_UNACK), one open alarm per condition, chatter hold on clears, reconciliation from source snapshots, transition history, `AlarmService` gRPC, changes on `alarms/changes` |
 | opcua-server | `apps/opcua-server` | OPC UA (asyncua 3) address space of 84 read-only variables in ten folders with engineering units and instrument quality as status codes; PLC and alarm folders from `PLCService` and `AlarmService`; methods for load, mode, E-Stop reset, valves and acknowledgement, performed through the gateway as the signed-in user |
 | web | `apps/web` | Operator console (React, TypeScript, Vite): sign-in, live SVG mimic, trends with history and KPIs, alarms with acknowledgement and an audible annunciator; control (load, mode, trip, manual valves, setpoints, E-Stop reset) behind confirmations; the engineer panel (simulation, scenarios, faults, run log); audit log, user administration and platform health; light and dark themes. Screens follow the role; the gateway enforces it. Talks only to the gateway — REST and `/ws` on the same origin |
-| ai-predictor | `apps/ai-predictor` | Deferred placeholder; **not** a workspace member |
+| insight | `apps/insight` | Early fault diagnosis (`diagnosis.md`): every ten seconds of plant time the last minute of `sensors/plant` becomes fourteen comparisons of readings, held against a healthy baseline for the operating point; a small transparent model names one of sixteen faults with its reasons. Stands by during starts, blind with a failed instrument. Reads one topic, publishes one, has no client for the PLC or the plant; optional |
 
 ## Contracts
 
@@ -57,7 +59,6 @@ performs their writes through the gateway, as the signed-in user.
 | `PhysicsService` (:50052) | `Health`, `GetSystemState`, `StreamSystemState`, `ApplyControlCommand`, `GetSimulationStatus`, `PauseSimulation`, `ResumeSimulation`, `SetSimulationSpeed`, `StepSimulation`, `ListScenarios`, `LoadScenario`, `InjectFault`, `ClearFault` |
 | `PLCService` (:50051) | `Health`, `SendCommand`, `GetSetpoints`, `UpdateSetpoints`, `GetControlStatus`, `ResetEmergencyStop`, `StreamCommands`, `SetLoadDemand`, `SetControlMode` |
 | `AlarmService` (:50053) | `Health`, `ListAlarms`, `GetAlarm`, `AcknowledgeAlarm`, `AcknowledgeAll` |
-| `InsightService` | reserved for the deferred AI stage; no service, no port, nothing depends on it |
 
 `SystemStateMsg` carries measured boiler and turbine values, flows and heat duties, valve
 commands and positions (spray included), emissions, condenser, equipment health, active
@@ -70,8 +71,8 @@ heat input, heat to the cycle, boiler and net efficiency, turbine and plant heat
 ### MQTT
 
 Every client signs in with its own account (`physics-engine`, `plc-controller`,
-`alert-manager`, `historian`, `api-gateway`, `opcua-server`, and `monitor` for the broker's
-healthcheck); anonymous clients are refused. The ACL in
+`alert-manager`, `historian`, `api-gateway`, `opcua-server`, `insight`, and `monitor` for the
+broker's healthcheck); anonymous clients are refused. The ACL in
 `infrastructure/docker/mosquitto/acl` lets each account publish only its own topics below
 and read only what it consumes; a denied publish is dropped. There is no WebSocket
 listener: the browser never speaks MQTT. Every topic name is declared once, in
@@ -79,12 +80,12 @@ listener: the browser never speaks MQTT. Every topic name is declared once, in
 account's read rights to equal its subscriptions. The JSON payloads have one typed model
 each in `cogniboiler_runtime.contracts`: the PLC and alert-manager encode through them, and
 a round-trip test parses every producer's output with every consumer's parser. The gateway
-forwards to `/ws` only `plc/events` and `alarms/changes` that match their model and counts
+forwards to `/ws` only messages that match their model and counts
 the rest in `gateway_realtime_messages_rejected_total{topic}`.
 
 | Topic | Payload | Publisher → subscribers |
 | - | - | - |
-| `sensors/plant` | protobuf `PlantStatusMsg`: emissions, condenser, health, faults, instrument qualities, simulation status, valves, performance; published first in each step | physics-engine → historian, opcua-server |
+| `sensors/plant` | protobuf `PlantStatusMsg`: emissions, condenser, health, faults, instrument qualities, simulation status, valves, performance; published first in each step | physics-engine → historian, opcua-server, insight (readings, valves and back-pressure only) |
 | `sensors/boiler` | protobuf `BoilerStateMsg` (measured) | physics-engine → historian, opcua-server |
 | `sensors/turbine` | protobuf `TurbineStateMsg` (measured) | physics-engine → historian, opcua-server |
 | `sensors/system/heartbeat` | text timestamp | physics-engine → nobody subscribes |
@@ -92,14 +93,11 @@ the rest in `gateway_realtime_messages_rejected_total{topic}`.
 | `alerts/snapshot` | JSON `source_service`, `active_keys`, `timestamp_ms` (on connect and every 10 s) | plc-controller → alert-manager |
 | `plc/events` | JSON PLC event: `event_id`, `kind`, `source_service`, `operator_id`, `detail`, `timestamp_ms` | plc-controller → api-gateway (WebSocket `plc`), historian |
 | `alarms/changes` | JSON `alarm`, `transition`, `timestamp_ms` | alert-manager → api-gateway (WebSocket `alarms`), historian, opcua-server |
-| `status/physics-engine`, `status/plc-controller` | retained `online` / `offline` | the service itself (MQTT will) → historian |
+| `insights/diagnosis` | retained JSON diagnosis: `state` (`standby`/`blind`/`healthy`/`suspected`), `reason`, `suspicion`, `label`, `title`, `advice`, `confidence`, `since_ms`, `evidence`, `candidates`, `model`, `run_id`, `scenario`, `simulation_time_s`, `timestamp_ms`; on every change and every 5 s | insight → api-gateway (WebSocket `insights`), historian |
+| `status/physics-engine`, `status/plc-controller`, `status/insight` | retained `online` / `offline` | the service itself (MQTT will) → historian; `status/insight` also → api-gateway |
 
-Reserved for the deferred AI stage, not implemented: the MQTT topics `insights/*`
-(anomalies, recommendations, equipment health), the gRPC `InsightService` and the REST
-route group `/api/v1/insights`. The console keeps a hidden slot for them: the
-`Recommendations` panel of the overview renders nothing unless a build sets
-`VITE_INSIGHTS=true` (`apps/web/src/insights`). No service, screen or test needs any of
-them to run.
+The diagnosis is advice: no service acts on it, and none needs it. The gateway shows its
+absence as a state (`available: false`), never as an error.
 
 ### REST (api-gateway)
 
@@ -136,6 +134,7 @@ the upstream refuses as invalid 422 `request.invalid`; each is counted in
 | `GET /api/v1/simulation`, `GET /api/v1/simulation/scenarios`, `GET /api/v1/simulation/runs` | viewer |
 | `GET /api/v1/history?measurement=&start_ms=&end_ms=&limit=&fields=` | viewer |
 | `GET /api/v1/kpi?start_ms=&end_ms=` | viewer |
+| `GET /api/v1/insights` (the current diagnosis; `available: false` without its service), `GET /api/v1/insights/findings?start_ms=&end_ms=&limit=` | viewer |
 | `GET /api/v1/alarms`, `GET /api/v1/alarms/history`, `GET /api/v1/alarms/{alarm_id}` | viewer |
 | `POST /api/v1/alarms/{alarm_id}/ack`, `POST /api/v1/alarms/ack-all` | operator |
 | `POST /api/v1/commands/valve`, `/load`, `/mode` | operator |
@@ -165,8 +164,9 @@ most 90 days. KPIs are ratios of means over the range (energy-weighted).
 JSON frames. The client authenticates with `{"type": "auth", "access_token": …}` within 5 s,
 then `subscribe` / `unsubscribe` to channels, may renew its token in-band and `ping`. Channels:
 `telemetry` (plant snapshots, at most the requested rate, capped at 10 Hz), `plc` (status
-every second and PLC events), `alarms` (alarm changes). New subscribers first receive the
-latest telemetry and PLC status. The server closes with 4401 when the token expires without
+every second and PLC events), `alarms` (alarm changes), `insights` (the diagnosis and whether
+its service is there). New subscribers first receive the latest telemetry, PLC status and
+diagnosis. The server closes with 4401 when the token expires without
 renewal, the session is closed or the account blocked (checked every 30 s), 4400 on a bad
 or binary frame, and 1013 when a client cannot keep up with events or `WS_MAX_CONNECTIONS`
 (200) sockets are already open; frames are at most 64 KiB. A full send queue drops the
@@ -217,7 +217,7 @@ before it stops), `run_service` (every asyncio entry point: the selector loop on
 and SIGTERM cancels the service so its cleanup runs in a container), `OutageLog`, the JSON
 payload decoder (`decode_json_object`: no NaN or Infinity, bounded size and depth, never
 raises), the topic names, the Flux string literal, the clock, and the liveness file behind
-the healthchecks of the two services that expose no port. A service still builds
+the healthchecks of the services that expose no port. A service still builds
 its own client, so the address, the credentials, the will and a persistent session stay
 its own decision; physics-engine names `RuntimeUnavailableError` fatal, so a stopped
 runtime ends its mirror instead of reconnecting to a broker with nothing to say.
@@ -239,6 +239,7 @@ never stops a service.
 | historian | `:9100/metrics` | points written and failed, `historian_write_seconds`, skipped messages and dropped fields |
 | alert-manager | `:9100/metrics` | `alarm_transitions_total` by severity and target state, messages failed and rejected by reason, `alarm_snapshot_unmatched_keys_total`, `alarm_changes_dropped_total` |
 | opcua-server | `:9100/metrics` | `opcua_method_calls_total` by method and outcome, skipped bridge messages |
+| insight | `:9100/metrics` | `insight_judgements_total` by state, `insight_findings_total` by fault, `insight_suspicion`, `insight_judge_seconds`, unusable messages |
 
 Every gRPC server counts and times its calls (`grpc_server_handled_total`,
 `grpc_server_handling_seconds`); every MQTT client counts messages by topic
@@ -383,8 +384,11 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   gRPC servers run in process on port 0, MQTT and HTTP peers are fakes, storage is SQLite
   or a parsed line protocol, and the PLC tests step the physics runtime in lockstep instead
   of waiting on the wall clock.
-- `ml/preprocessing/generate_dataset.py` runs labelled closed-loop episodes — the
-  deterministic plant scanned by the real PLC logic — for the deferred AI stage.
+- `ml/diagnosis` makes the model of `insight` (`train-diagnosis`): labelled closed-loop episodes
+  of the deterministic plant scanned by the real PLC logic, the fit in NumPy, the threshold and
+  the test on episodes of their own, the figures written into `diagnosis.md`. It is not
+  shipped; a few episodes replayed in the gate hold the committed model against the plant and
+  the PLC as they are now.
 
 ## Known gaps
 

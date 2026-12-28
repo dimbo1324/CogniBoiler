@@ -12,6 +12,7 @@ duplicated across services. Invariants I1–I3 in `invariants.md` rest on this t
 | `alert-manager` | Alarm lifecycle: activation, acknowledgement, return to normal, history; the `alarm_events` and `alarm_transitions` data; `AlarmService` | Process state, authentication, control, deciding what is an alarm condition |
 | `historian` | Time-series recording in InfluxDB: telemetry, KPIs, scenario and fault labels, alarm changes and PLC events as history; the retention and downsampling policy | Control decisions, alarm policy, computing KPIs (physics owns the heat balance) |
 | `opcua-server` | Projection of plant, PLC and alarm state to OPC UA clients; OPC UA methods, forwarded to the gateway as the signed-in user | Authorization decisions and audit (the gateway's), direct commands to the PLC or the alarm service, persistence |
+| `insight` | The early diagnosis: how the readings of the unit fit each other, the finding, its reasons and the advice in words; the model file it ships with | Anything that acts: no command, no client for the PLC or the plant, no alarm; reading fault labels or true values of the simulation; persistence (the historian's) |
 | `api-gateway` | The edge for people and the authority for users: sessions, RBAC, audit, users, scenario-run records, REST and WebSocket channels, orchestration of calls; the Alembic migration chain | The integration step, PLC internals, alarm state, KPI formulas |
 | `web` (`apps/web`, served by nginx) | Presentation: screens, unit conversion for display; the edge for browsers: static files, the proxy to the gateway's public routes, security headers, TLS | Business rules, authorization decisions |
 
@@ -29,7 +30,9 @@ duplicated across services. Invariants I1–I3 in `invariants.md` rest on this t
    and the gateway reads and acknowledges them only through `AlarmService`. Nobody but the
    physics engine mutates the simulator; the gateway reaches its simulation controls
    (pause, speed, scenarios, faults) for engineers, never its valves.
-6. An OPC UA method is not a second path: `opcua-server` signs its user in at the gateway and
+6. `insight` stands beside this flow, not in it: it reads telemetry and publishes advice. What
+   follows from it goes through a person and steps 1–3.
+7. An OPC UA method is not a second path: `opcua-server` signs its user in at the gateway and
    calls the same REST routes as the console, so steps 1–3 and the audit apply unchanged.
 
 ## Recorded boundary notes
@@ -42,7 +45,8 @@ duplicated across services. Invariants I1–I3 in `invariants.md` rest on this t
 - Each service speaks MQTT under its own account and may publish only its contract topics
   (the broker's ACL); a new topic needs its ACL entry in the same change.
 - `plc-controller` imports `physics_engine` only in its tests, as an in-process plant; the
-  dependency is a development group, not a runtime dependency.
+  dependency is a development group, not a runtime dependency. `ml/diagnosis`, which trains the
+  model of `insight`, runs the plant and the PLC in process too; nothing of it is shipped.
 - `opcua-server` reads `PLCService` and `AlarmService` directly (observation) but writes only
   through the gateway (decision 2026-09-16 in the internal decision log).
 - The internal gRPC services trust their network: `PhysicsService`, `PLCService` and

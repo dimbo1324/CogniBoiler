@@ -6,6 +6,19 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-12-28 — The early diagnosis joins the map
+
+**What changed.** `project/10-project-map.md`: `apps/insight` and `ml/diagnosis` instead of the
+placeholders. `project/11-commands.md`, `project/14-command-reference.md`: `train-diagnosis`, the
+topic `insights/diagnosis`, the metrics port 9106, the demo's quiet fault, and a way to rebuild a
+`.venv` that VS Code holds. `project/12-domain-rules.md`, a new constraint: the diagnosis never
+reads the simulation's answers, and its model is readable and comes with honest figures.
+
+**Why.** Stage S15 is built; the constraint keeps its figures worth something.
+
+**Decided by.** Owner (decision log, 2026-12-28): AI comes back, a simple one that only advises;
+recorded by Claude Code.
+
 ## 2026-12-28 — The rules and workspaces of the owner's other repository
 
 **What changed.**

@@ -292,9 +292,6 @@ A digital twin of a 300 MW gas-fired steam unit (boiler, turbine, virtual PLC) b
 Python microservices speaking MQTT, gRPC and OPC UA, with a historian, an authenticated API
 and a web console. A portfolio project: it runs and demos end to end on one machine.
 
-**AI is one small, optional part** (owner decision 2026-12-28): an advisory fault diagnosis,
-roadmap stage S15.
-
 ## Repository map
 
 uv workspace on Python 3.15; every service is a package with `src/` and `tests/`:
@@ -310,8 +307,9 @@ uv workspace on Python 3.15; every service is a package with `src/` and `tests/`
 - `apps/alert-manager` — alarm lifecycle in PostgreSQL, `AlarmService`, changes on MQTT.
 - `apps/opcua-server` — OPC UA projection of plant, PLC and alarm state; its methods run
   through the gateway as the signed-in user.
+- `apps/insight` — the one AI part: early fault diagnosis, advice only, optional; `ml/diagnosis`
+  trains its model.
 - `apps/web` — the operator console (React + TypeScript + Vite, pnpm).
-- `apps/ai-predictor`, `ml/` — placeholders until stage S15, **not** workspace members.
 - `shared/proto` — the gRPC and telemetry contract, stubs in `shared/generated/`;
   `shared/openapi/` — the REST contract; `shared/observability` — logging, correlation ids,
   metrics; `shared/runtime` — the MQTT session and liveness.
@@ -334,7 +332,7 @@ A document serves exactly one audience.
 
 **External — written in English.** For newcomers: `README.md` (the hub; every external
 document is reachable from it) and `docs/architecture/`: `overview.md`, `invariants.md`,
-`service-boundaries.md`.
+`service-boundaries.md`, `diagnosis.md`.
 
 - `VISION.txt` changes only when the product intent changes, by owner agreement.
 - The no-new-docs exception (`03-scope-and-code-style.md`) covers `docs/architecture/`,
@@ -353,7 +351,7 @@ document is reachable from it) and `docs/architecture/`: `overview.md`, `invaria
 - `physics-engine` is the only writer of process state; every other service observes.
 - Every actuator command reaches the plant through `plc-controller`; nothing bypasses
   validation, the interlocks, or an active E-Stop.
-- The whole platform starts with `stack up` on one machine and demos without internet.
+- The platform starts with `stack up` on one machine and demos without internet.
 - AI stays optional: no service may need it to start or to pass its tests, and it never sends a
   command to the plant.
 - **Stage order in `docs/__arch__/ROADMAP.md` is binding.** Skipping ahead needs an owner
@@ -377,7 +375,7 @@ python dev_tools_scripts_runner.py <name>   # run one; `help` prints the manuals
 ```
 
 The orchestrator is stdlib-only on any Python 3.14 or newer; a script needing a project package
-hands itself to `uv run`. With no arguments and no terminal it runs `quality-gate`.
+hands itself to `uv run`.
 
 - `quality-gate` (`--quick`) — the one list of checks, side by side
 - `ci` (`--no-stack`) — the whole check of one commit in a clean clone; its verdict opens `main`
@@ -392,6 +390,7 @@ hands itself to `uv run`. With no arguments and no terminal it runs `quality-gat
 - `console-e2e` (`--url`) — Playwright checks of the console
 - `readme-media` — README screenshots and GIF
 - `generate-proto`, `generate-openapi` (`--check`) — gRPC stubs; OpenAPI and console types
+- `train-diagnosis` — the model of `insight` and its figures
 - `doctor` — read-only toolchain check
 - `install-hooks` — the git hooks, once per clone
 - `clean-caches` (`--apply`) — **deletes files**; a dry run unless `--apply`
@@ -472,6 +471,7 @@ These sharpen the universal rules for this codebase. Stricter wins.
   field number; regenerate the stubs with `generate-proto` in the same commit.
 - MQTT topics and payloads are a contract listed in `docs/architecture/overview.md`;
   changing one updates every publisher and subscriber in the same task.
+- `insight` never reads fault labels or true values; its model is readable JSON.
 - Database schema changes go through Alembic migrations only.
 
 ## Control and safety

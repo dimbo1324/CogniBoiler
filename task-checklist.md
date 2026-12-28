@@ -42,22 +42,28 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 
 ## 4. Early fault diagnosis (`feat/insight-service`)
 
-[ ] Instruments with noise in the live plant
-[ ] Dataset, training and an honest evaluation on held-out episodes; the model file is committed
-[ ] The `insight` service, its contract, REST and live channel, history, metrics
-[ ] The advice is only advice: no command client, a test that proves it
++ Instruments with noise in the live plant
++ Dataset, training and an honest evaluation on held-out episodes; the model file is committed
++ The `insight` service, its contract, REST and live channel, history, metrics
++ The advice is only advice: no command client, a test that proves it
 
-## 5. The console (`feat/tile-console`)
+## 5. One language (`docs/english-only`)
+
+[ ] Every internal document translated into English and brought up to date
+[ ] The script catalog, the assistants' rules, comments and test data without a foreign word
+[ ] A check that keeps it so; the language policy says it
+
+## 6. The console (`feat/tile-console`)
 
 [ ] Horizontal workspaces, tiles that move, resize, dock and focus, map, command palette
 [ ] Every function of the old console in the new one, plus the diagnosis
 [ ] Unit tests, Playwright checks, tablet and projector sizes, reduced motion
 
-## 6. The demo without an installation (`feat/recorded-demo`)
+## 7. The demo without an installation (`feat/recorded-demo`)
 
 [ ] A build of the console that plays recorded incidents, ready for GitHub Pages
 
-## 7. Completion
+## 8. Completion
 
 [ ] README, architecture, screenshots and GIF from the new console
 [ ] Clean-clone run: `stack up`, `smoke`, `demo`, browser checks

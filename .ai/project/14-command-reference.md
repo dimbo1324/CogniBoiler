@@ -115,6 +115,7 @@ uv run --package plc-controller python -m plc_controller --physics-target localh
 uv run --package historian python -m historian
 uv run --package alert-manager python -m alert_manager               # AlarmService on :50053
 uv run --package opcua-server python -m opcua_server                 # --gateway-url http://localhost:8080
+uv run --package insight python -m insight                           # --model another.json
 uv run --package api-gateway python -m api_gateway --port 8000         # or: uvicorn api_gateway.main:app --reload
 ```
 
@@ -125,7 +126,7 @@ size (`LOG_FILE_MAX_BYTES`, `LOG_FILE_BACKUPS`): the Compose stack sets it and m
 repository's `logs/`, which `stack up` creates (mode 1777 on POSIX); from the host, run a service with
 `LOG_DIR=logs` to write there too. Each serves Prometheus metrics: the gateway at `/metrics` on its
 own port, the others on `--metrics-port` (host defaults 9101 physics, 9102 PLC, 9103
-historian, 9104 alert-manager, 9105 OPC UA, bound to 127.0.0.1; 9100 on all interfaces in
+historian, 9104 alert-manager, 9105 OPC UA, 9106 insight, bound to 127.0.0.1; 9100 on all interfaces in
 Compose). A caller's `X-Correlation-ID` (or a new id) follows a request through gRPC
 metadata and comes back in the response header.
 
@@ -147,7 +148,7 @@ stable `code`.
 
 | Topic | Payload | Publisher → subscribers |
 | - | - | - |
-| `sensors/plant` | protobuf `PlantStatusMsg`, first in each step | physics-engine → historian, opcua-server |
+| `sensors/plant` | protobuf `PlantStatusMsg`, first in each step | physics-engine → historian, opcua-server, insight |
 | `sensors/boiler` | protobuf `BoilerStateMsg` (measured values) | physics-engine → historian, opcua-server |
 | `sensors/turbine` | protobuf `TurbineStateMsg` (measured values) | physics-engine → historian, opcua-server |
 | `sensors/system/heartbeat` | text timestamp | physics-engine → nobody subscribes |
@@ -155,7 +156,8 @@ stable `code`.
 | `alerts/snapshot` | JSON active condition keys, every 10 s | plc-controller → alert-manager |
 | `plc/events` | JSON PLC event | plc-controller → api-gateway (`/ws` plc), historian |
 | `alarms/changes` | JSON alarm state change | alert-manager → api-gateway (`/ws` alarms), historian, opcua-server |
-| `status/physics-engine`, `status/plc-controller` | retained `online`/`offline` | the service itself (MQTT will) → historian |
+| `insights/diagnosis` | retained JSON diagnosis, on change and every 5 s | insight → api-gateway (`/ws` insights), historian |
+| `status/physics-engine`, `status/plc-controller`, `status/insight` | retained `online`/`offline` | the service itself (MQTT will) → historian; `status/insight` also → api-gateway |
 
 ## Contracts and code generation
 
@@ -168,6 +170,16 @@ stable `code`.
 - Schema change: add an Alembic revision under `apps/api-gateway/migrations/versions/`,
   then `uv run --package api-gateway alembic -c apps/api-gateway/alembic.ini upgrade head`.
 
+## The model of the early diagnosis
+
+`train-diagnosis` runs about a thousand labelled episodes of the plant under the real PLC
+(ten minutes on twelve processes), fits, sets the caution on a second set, tests on a third,
+and writes `apps/insight/src/insight/model.json` and the figures of
+`docs/architecture/diagnosis.md`: commit both together. `--reuse` trains on the episodes of the
+last run in `ml/datasets/`, `--dry-run` changes nothing. A change of the plant model, the PLC's
+loops, the instruments or the signals calls for it; `ml/diagnosis/tests/test_diagnosis_replay.py`
+fails when the committed model no longer fits.
+
 ## Frontend
 
 ```powershell
@@ -178,7 +190,8 @@ python dev_tools_scripts_runner.py console-e2e   # Playwright against the runnin
 ```
 
 `demo` plays the five-minute scenario of VISION §7 through the gateway at `--speed` (10 by
-default): nominal scenario, 300 MW, feedwater pump failure, warning and critical, trip,
+default): nominal scenario, 300 MW, a quiet fault the early diagnosis finds (left out when
+`insight` does not run), feedwater pump failure, warning and critical, trip,
 acknowledgement, repair, E-Stop reset, back on load, then the audit log. It sets and leaves
 the same starting state (nominal scenario, 250 MW demand, no fault, no latched trip, real
 time), so two runs in a row tell the same story, and it fails when any service wrote an
@@ -210,7 +223,9 @@ or nginx in the stack).
   A rebuild that races VS Code can also leave `.venv` without `pyvenv.cfg`: the
   interpreter then runs as the base Python, and the commit hook fails with
   `No module named ruff` although `uv sync` reports nothing to do. Close VS Code
-  and run `uv sync --all-packages` again (found 2026-09-19).
+  and run `uv sync --all-packages` again (found 2026-09-19). Without closing it: Windows lets
+  the running `.venv/Scripts/python.exe` be renamed, then `uv venv --allow-existing` and
+  `uv sync --all-packages` rebuild the environment beside it (found 2026-12-28).
 - **`localhost` is slow on Windows.** A client that tries `::1` first waits about two seconds
   before it falls back to IPv4, so scripts and configuration say `127.0.0.1` (found 2026-12-28).
 - **Corepack picks pnpm by the working directory.** `pnpm --dir apps/web …` from the root runs

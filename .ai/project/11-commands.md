@@ -12,7 +12,7 @@ python dev_tools_scripts_runner.py <name>   # run one; `help` prints the manuals
 ```
 
 The orchestrator is stdlib-only on any Python 3.14 or newer; a script needing a project package
-hands itself to `uv run`. With no arguments and no terminal it runs `quality-gate`.
+hands itself to `uv run`.
 
 - `quality-gate` (`--quick`) — the one list of checks, side by side
 - `ci` (`--no-stack`) — the whole check of one commit in a clean clone; its verdict opens `main`
@@ -27,6 +27,7 @@ hands itself to `uv run`. With no arguments and no terminal it runs `quality-gat
 - `console-e2e` (`--url`) — Playwright checks of the console
 - `readme-media` — README screenshots and GIF
 - `generate-proto`, `generate-openapi` (`--check`) — gRPC stubs; OpenAPI and console types
+- `train-diagnosis` — the model of `insight` and its figures
 - `doctor` — read-only toolchain check
 - `install-hooks` — the git hooks, once per clone
 - `clean-caches` (`--apply`) — **deletes files**; a dry run unless `--apply`

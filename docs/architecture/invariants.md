@@ -81,13 +81,16 @@ step; the rest by review (`contract-change` skill).
 
 ## I7. AI is optional
 
-No service needs `ai-predictor` or any model to start, run, or pass its tests. AI components
+No service needs `insight` or any model to start, run, or pass its tests. AI components
 may read data and propose actions; executing them still goes through I2.
 
 **Why.** The platform must be complete and demonstrable on its own (owner decision
 2026-09-14), and an optional layer must not become a hidden dependency.
 
-**Enforced by.** `apps/ai-predictor` is not a uv workspace member, so nothing can import it.
+**Enforced by.** Tests in `apps/insight/tests/test_insight_boundaries.py`: no service depends on
+the package, and the package names no gRPC client and no command. The broker's ACL lets its
+account read one topic and write two; `stack check` keeps it off the networks of the PLC and the
+plant; the gateway answers `available: false` without it.
 
 ## I8. One machine, one command, no internet
 

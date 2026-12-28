@@ -7,6 +7,40 @@
 
 ## Принятые решения
 
+### 2026-12-28 — One language: English
+
+**Decision.** Nothing in the repository is written in another language: documents, comments, the
+catalog of the scripts, the assistants' rules, test data. The internal documents in
+`docs/__arch__/` are translated and brought up to date. Reports to the owner in a conversation stay
+in the owner's language.
+
+**Reason.** Direct instruction of the owner, 2026-12-28.
+
+**Consequences.** A task of its own (`docs/english-only`) right after S15; from now on new entries
+are English even where the file is not translated yet. The language policy of the project map
+changes with it.
+
+### 2026-12-28 — How the early diagnosis is built (S15)
+
+**Decision.**
+
+- **The live instruments scatter** like real ones, by a fraction of a percent. Exact readings made
+  every comparison trivial and every figure about the diagnosis worthless. `--instrument-noise 0`
+  gives the exact ones back.
+- **The slow loops of the PLC read through input filters** of 4 to 10 s: without them the feedwater
+  and spray valves trembled more than one full stroke a minute. Interlocks, the pressure guard and
+  the turbine master read the instruments as they are.
+- **The model is small and readable**: thirteen physical balances, a healthy baseline by least
+  squares, a softmax. Boosted trees on the same numbers were no better in any way that matters.
+- **It would rather be late than wrong**: its caution is set so that no healthy episode of the
+  tuning set raises a finding, with a margin on top.
+- **No gRPC `InsightService`.** VISION §11 reserved the name; one MQTT topic, one REST group and one
+  WebSocket channel are enough, and a service without a gRPC client cannot call the PLC.
+- **It never sees the answers.** Fault labels, true performance and wear travel in the same message
+  and are not read; a test changes them all and expects the same observation.
+
+**Reason.** The owner wants AI back, "a simple one" (2026-12-28); the way is the assistant's choice.
+
 ### 2026-12-28 — Финал проекта: пять шагов, ИИ возвращается, консоль по образцу
 
 **Решение.** Заказчик проекта закрылся, и владелец доводит CogniBoiler до логического конца как

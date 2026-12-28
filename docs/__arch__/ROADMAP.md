@@ -59,7 +59,7 @@
 | S12 | Поставка: образы, e2e в CI, GHCR, релиз | S7 | сделан; образы опубликованы, релиза по тегу ещё не было |
 | S13 | Демо и документация | S8–S12 | закрывается вместе с S19 |
 | S14 | (опционально) Kubernetes и Helm | S12 | не делаем в 1.0 (решение 2026-12-28) |
-| S15 | Простой ИИ: ранняя диагностика неисправностей | S16 | — |
+| S15 | Простой ИИ: ранняя диагностика неисправностей | S16 | **готов** (2026-12-28) |
 | S16 | Устойчивость установки, защёлка E-Stop, дашборды | S3, S8 | **готов** (2026-12-28) |
 | S17 | Консоль с горизонтальными столами и плитками | S15, S18 | — |
 | S18 | Стек до последних версий, оформление кода, правила ИИ-агентов, локальный CI | S16 | **готов** (2026-12-28) |
@@ -701,6 +701,22 @@ Secrets, проверка в CI (опционально).
 
 **Готово, когда.** Отчёт показывает долю найденных неисправностей, задержку и ложные тревоги на
 эпизодах, которых модель не видела; без сервиса платформа работает как прежде (I7).
+
+**Status.** Done 2026-12-28 (branch `feat/insight-service`):
+
+- **Service `insight`.** Every ten seconds of plant time it judges the last minute of telemetry,
+  names one of sixteen faults with its reasons and says what to check first. MQTT
+  `insights/diagnosis`, REST `/api/v1/insights` and `/findings`, WebSocket channel `insights`,
+  history in InfluxDB, two Grafana panels, metrics. No client for the PLC or the plant.
+- **Figures** on 284 episodes the model had never seen: 159 of 164 faults found, half of them
+  within 86 s; 150 named right at once, 157 five minutes later; no false alarm in 80.5 hours of
+  healthy running with load changes, new targets, work by hand and restarts. In 134 of 164 episodes
+  it was earlier than the PLC, or the PLC raised no alarm at all. The page for readers is
+  `docs/architecture/diagnosis.md`.
+- **Plant and PLC.** Instruments scatter like real ones; the slow loops read them through input
+  filters, protection does not.
+- **Tools.** `train-diagnosis` repeats the whole training in ten minutes; `demo` shows a fault the
+  PLC cannot see; `smoke` checks the service. mypy now follows the imports inside every service.
 
 ---
 

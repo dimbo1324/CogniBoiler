@@ -35,7 +35,12 @@ by [`readme-media`](#development).*
   power, the boiler on pressure, three-element drum level, spray on steam temperature —
   AUTO, MANUAL and E-STOP, interlocks that trip the unit, and a trip that stays latched
   until an engineer resets it once its cause has cleared.
-- **A platform around it,** as a plant has one: six Python services on MQTT, gRPC and
+- **A watch that sees trouble before the alarms do.** A small, readable model compares the
+  readings with each other and names a growing leak, a tired pump, a stuck valve or a drifting
+  instrument, with its reasons and what to check first. It only advises: it has no way to a
+  valve, and the platform runs without it
+  ([how it works and how well](docs/architecture/diagnosis.md)).
+- **A platform around it,** as a plant has one: seven Python services on MQTT, gRPC and
   OPC UA, a historian in InfluxDB, an alarm lifecycle in PostgreSQL, a gateway with
   sign-in, roles and an audit log nobody can edit, an operator console, Grafana dashboards
   and Prometheus metrics.
@@ -43,8 +48,7 @@ by [`readme-media`](#development).*
   Docker Compose.
 
 It is a portfolio project: a working model of how plant software is put together, not a
-control system for a real plant. An AI layer is planned and deliberately deferred — nothing
-in the platform needs it ([status](#status-and-scope)).
+control system for a real plant.
 
 ## Run it
 
@@ -138,6 +142,7 @@ flowchart TB
   mq[("Mosquitto<br/>MQTT")]
   am["alert-manager"]
   hist["historian"]
+  ins["insight<br/>early diagnosis, advice only"]
   pg[("PostgreSQL")]
   influx[("InfluxDB")]
 
@@ -153,7 +158,9 @@ flowchart TB
   am -- "alarm changes" --> mq
   mq --> hist
   mq --> opc
-  mq -- "events · alarm changes" --> gw
+  mq -- "readings" --> ins
+  ins -- "diagnosis" --> mq
+  mq -- "events · alarm changes · diagnosis" --> gw
   am --> pg
   gw --> pg
   hist --> influx
@@ -170,6 +177,7 @@ list from alert-manager over gRPC; Grafana reads InfluxDB and Prometheus.*
 | `historian` | telemetry, KPIs, labels and events over time, retention, one-minute aggregates | MQTT in, InfluxDB out |
 | `api-gateway` | users, sessions, roles, the audit log, the one door for people | REST, WebSocket, gRPC clients |
 | `opcua-server` | an OPC UA view of the plant, the PLC and the alarms | OPC UA, MQTT in, the gateway for methods |
+| `insight` | the early diagnosis: what looks wrong, why, what to check; optional | MQTT, one topic in and one out |
 | `web` | the operator console | the gateway only, through nginx |
 
 **Telemetry** goes up: every simulated second the physics engine publishes the plant on
@@ -189,6 +197,7 @@ contract, an append-only audit log, no secret in the repository — are written 
 | - | - |
 | Services | Python 3.15 in one uv workspace; asyncio throughout, strict mypy |
 | Plant model | NumPy, SciPy and IAPWS-97 steam properties |
+| Early diagnosis | physics residuals, a least-squares baseline and a softmax in NumPy; the model is a readable JSON file |
 | Contracts | Protocol Buffers and gRPC between services; MQTT (Mosquitto, a per-service account and ACL); an OpenAPI schema the console's types are generated from |
 | Gateway | FastAPI, RS256 JWT access tokens with rotated refresh tokens, Argon2id passwords, SQLAlchemy and Alembic |
 | Storage | PostgreSQL 18 (users, sessions, audit, alarms), InfluxDB 2 (time series) |
@@ -220,17 +229,12 @@ contract, an append-only audit log, no secret in the repository — are written 
 
 Version 1.0 is being finished: everything described above runs, and the remaining step is
 the release itself. Built and working: the plant with its scenarios and faults, the PLC, the
-alarms, the historian with retention and aggregates, the gateway, OPC UA, the console,
+alarms, the historian with retention and aggregates, the early diagnosis, the gateway, OPC UA,
+the console,
 Grafana and Prometheus, backups, the scripted demo, and the delivery pipeline.
 
-**Deliberately not there:**
-
-- **AI.** Anomaly detection, efficiency advice and predictive maintenance are a later stage.
-  The platform is built so it can be added without changing how the plant is controlled:
-  the scenario and fault labels a model would learn from are already recorded, and names
-  for its contracts are reserved. No service depends on it.
-- **Kubernetes.** Compose on one machine is the target of 1.0; a Helm chart is optional
-  and later.
+**Deliberately not there:** Kubernetes. Compose on one machine is the target of 1.0; a Helm
+chart is optional and later.
 
 Known gaps, each with its planned fix, are listed in
 [the architecture overview](docs/architecture/overview.md#known-gaps).

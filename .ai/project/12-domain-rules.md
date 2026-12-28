@@ -25,6 +25,7 @@ These sharpen the universal rules for this codebase. Stricter wins.
   field number; regenerate the stubs with `generate-proto` in the same commit.
 - MQTT topics and payloads are a contract listed in `docs/architecture/overview.md`;
   changing one updates every publisher and subscriber in the same task.
+- `insight` never reads fault labels or true values; its model is readable JSON.
 - Database schema changes go through Alembic migrations only.
 
 ## Control and safety
