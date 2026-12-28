@@ -19,7 +19,7 @@ in the owner's language.
 **Consequences.** The script catalog has lost its Russian half and the switch between languages. The
 gate has a check, `language`, that fails on a letter of another alphabet. The language policy of the
 project map says the same. The status lines of finished stages in `ROADMAP.md` were condensed on the
-way; their full text is in the history up to commit `8c985df`.
+way; their full text is in the history up to commit `4b24835`.
 
 ### 2026-12-28 — How the early diagnosis is built (S15)
 

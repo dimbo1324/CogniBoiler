@@ -70,7 +70,7 @@ is up to date, and the `**Status.**` line is here.
 ## 2. The stages
 
 The status lines of S0 to S13 are condensed; the full records of their checks are in the history of
-this file up to commit `8c985df`.
+this file up to commit `4b24835`.
 
 ### S0 — Foundation
 
