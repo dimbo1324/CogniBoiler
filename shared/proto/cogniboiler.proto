@@ -81,7 +81,7 @@ message TurbineStateMsg {
   double exhaust_pressure_pa = 5; // Condenser pressure [Pa]
   double steam_flow_kg_s = 6; // Steam mass flow [kg/s]
   int64 timestamp_ms = 7;
-  double steam_temp_in_k = 8; // Turbine inlet steam temperature [K]
+  double steam_temp_in_k = 8; // Main steam temperature before the governing valve [K]
   double exhaust_temp_k = 9;
 }
 

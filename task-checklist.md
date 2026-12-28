@@ -18,19 +18,19 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 
 ## 1. Preparation
 
-[ ] Owner decisions recorded, roadmap stages for the finale written, this checklist committed
++ Owner decisions recorded, roadmap stages for the finale written, this checklist committed
 
 ## 2. Business logic: the plant and the PLC (`fix/plant-stability-and-latch`)
 
-[ ] Loop gains that hold with dead time: no feedwater hunting at flat load, no trip when the
++ Loop gains that hold with dead time: no feedwater hunting at flat load, no trip when the
     commands reach the plant late
-[ ] Superheater metal has thermal inertia; main steam temperature is measured before the
++ Superheater metal has thermal inertia; main steam temperature is measured before the
     governing valve
-[ ] Turbine expansion interpolated instead of rounded: steady points exist at any cooling water
++ Turbine expansion interpolated instead of rounded: steady points exist at any cooling water
     temperature, a transient step is several times cheaper
-[ ] The E-Stop latch and its cause survive a PLC restart
-[ ] Grafana panels with invalid Flux work, and a check runs every dashboard query
-[ ] The restart after a trip runs at the demo's full speed; the 3x workaround is gone
++ The E-Stop latch and its cause survive a PLC restart
++ Grafana panels with invalid Flux work, and a check runs every dashboard query
++ The restart after a trip runs at the demo's full speed; the 3x workaround is gone
 
 ## 3. Stack, code style, assistants, local CI (`chore/stack-and-tooling`)
 

@@ -39,8 +39,8 @@ performs their writes through the gateway, as the signed-in user.
 
 | Service | Package | What it does today |
 |---|---|---|
-| physics-engine | `apps/physics-engine` | Energy-conserving lumped model of a 300 MW gas-fired drum unit: furnace, superheater, evaporator bank, economizer, drum mass and enthalpy balances, attemperator spray, choked turbine admission throttled at part load (Stodola) with a part-load isentropic efficiency, drum safety valves, turbine, condenser with lag, emissions from the fuel as fired, equipment wear. IAPWS-IF97 saturation tables. Steady operating points for any load. Deterministic `PlantSimulator` (RK4, 1 s steps) behind an async runtime with pause, step, speed and scenario load. Labelled faults; instruments report GOOD/UNCERTAIN/BAD. Unit performance (efficiencies, heat rates, CO2 intensity). `PhysicsService` gRPC; MQTT telemetry |
-| plc-controller | `apps/plc-controller` | `PLCService` gRPC. One scan per published plant state. Coordinated control: turbine master on power with a pressure guard, boiler master on pressure through fuel with load feedforward and a firing limit, three-element drum level, spray steam temperature, ramped setpoints, bumpless takeover. AUTO / MANUAL / ESTOP. Interlocks armed by operating state, a cause-dependent trip response, an E-Stop latch that resets only once its cause is gone. Alarm conditions with deadband and PLC events over one persistent MQTT connection; scan counters |
+| physics-engine | `apps/physics-engine` | Energy-conserving lumped model of a 300 MW gas-fired drum unit: furnace, superheater, evaporator bank, economizer, drum mass and enthalpy balances, attemperator spray, two masses of superheater metal that hold the steam temperature, choked turbine admission throttled at part load (Stodola) with a part-load isentropic efficiency, drum safety valves, turbine, condenser with lag, emissions from the fuel as fired, equipment wear. Saturation tables and steam isobars from IAPWS-IF97. Steady operating points for any load and cooling water temperature. Deterministic `PlantSimulator` (RK4, 1 s steps) behind an async runtime with pause, step, speed and scenario load. Labelled faults; instruments report GOOD/UNCERTAIN/BAD. Unit performance (efficiencies, heat rates, CO2 intensity). `PhysicsService` gRPC; MQTT telemetry |
+| plc-controller | `apps/plc-controller` | `PLCService` gRPC. One scan per published plant state. Coordinated control: turbine master on power with a pressure guard that also holds the load ramp, boiler master on pressure through fuel with load feedforward and a firing limit, three-element drum level, spray steam temperature, ramped setpoints, bumpless takeover; the loops hold with commands up to four steps late. AUTO / MANUAL / ESTOP. Interlocks armed by operating state, a cause-dependent trip response, an E-Stop latch that resets only once its cause is gone and that a restarted PLC takes up again from its `plc_state` volume. Alarm conditions with deadband and PLC events over one persistent MQTT connection; scan counters |
 | api-gateway | `apps/api-gateway` | FastAPI edge. Sessions as refresh-token families with rotation and reuse detection; every request resolves the token to an active user, an open session and the current role. Sign-in throttling, httpOnly refresh cookie, user administration, append-only audit with filters and pages, Problem Details errors, readiness, WebSocket channels, plant snapshot, simulation control, history at automatic resolution, KPIs. gRPC clients to PLC, physics and alarms; MQTT subscriber for the live channels; the Alembic migration chain |
 | historian | `apps/historian` | Records `sensors/*`, `alarms/changes`, `plc/events` and `status/+` into InfluxDB, labels values with the scenario, writes simulation events, its own counters, and applies the storage policy (7-day raw bucket, 90-day one-minute aggregates, downsampling task) |
 | alert-manager | `apps/alert-manager` | Alarm lifecycle (ACTIVE_UNACK → ACTIVE_ACK → CLEARED, CLEARED_UNACK), one open alarm per condition, chatter hold on clears, reconciliation from source snapshots, transition history, `AlarmService` gRPC, changes on `alarms/changes` |
@@ -329,8 +329,9 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   wrote an `error` line while it ran.
 - `smoke` checks a running stack through the gateway: health and readiness, logins, role
   refusals, live state, a setpoint accepted by the PLC, alarms, telemetry recorded in the
-  last 30 s, KPIs, the audit log of sign-ins, and that `audit_log` is append-only on the
-  database itself (`--skip-database` leaves that last check out).
+  last 30 s, KPIs, the audit log of sign-ins, every query of every Grafana dashboard
+  (`--skip-dashboards` without the `observability` profile), and that `audit_log` is
+  append-only on the database itself (`--skip-database` leaves that last check out).
 - CI (`.github/workflows/ci.yml`): `gate` runs the quality gate; `audit` audits the locked
   dependencies (`audit-deps`: pip-audit and pnpm audit); `stack` builds every image, starts
   the whole stack with throwaway secrets, runs `smoke` and the Playwright console checks
@@ -389,10 +390,5 @@ Recorded with their planned fix in the internal roadmap:
   containers away from `PhysicsService` and `PLCService` (the broker and Prometheus share
   the plant network);
 - the gateway, Grafana and the historian share one all-access InfluxDB token;
-- the E-Stop latch lives in the PLC's memory: a PLC restarted while tripped comes back in
-  AUTO without an operator reset, and says so in a warning at start-up;
-- the superheater model has no metal heat capacity: at low steam flow its outlet
-  temperature jumps (below saturation on a sudden flow, to furnace gas temperature behind
-  shut valves), and a restart after an E-Stop reset at ten times real speed can trip the
-  unit a second time on high steam temperature. Restart at three times speed or slower —
-  `demo` does — and reset a latched trip before reloading a scenario.
+- a superheater without steam flow takes no heat from the gas: the start-up vent that cools
+  its tubes on a real unit is not modelled.

@@ -34,12 +34,16 @@ names another project, is refused unless `--force` is given. The InfluxDB restor
 `smoke` ends with a database step: inside the PostgreSQL container, in a transaction that
 is rolled back, it proves the gateway role cannot update, delete or truncate `audit_log`
 and that the triggers refuse even the owner. `--skip-database` leaves it out (a stack that
-is not the local `cogniboiler` project).
+is not the local `cogniboiler` project). Before it, every query of every Grafana dashboard
+runs through Grafana; `--skip-dashboards` leaves that out for a stack without the
+`observability` profile.
 
 The gateway seeds demo users `admin`, `engineer`, `operator` and `viewer` with the
 `DEMO_*_PASSWORD` values from `.env`. A one-shot `migrate` service applies Alembic before
 the gateway starts. InfluxDB and PostgreSQL read credentials only on first start: after
-regenerating secrets, run `stack down --volumes`.
+regenerating secrets, run `stack down --volumes`. A latched E-Stop is kept on the volume
+`plc_state` (from the host: `state/plc-controller`), so a unit left tripped is still tripped
+after `stack down` and `stack up`: an engineer resets it.
 
 Profiles: `infra` is Mosquitto, PostgreSQL and InfluxDB; `core` adds every service, `migrate`
 and the console; `observability` is Prometheus, Grafana and InfluxDB; `full` is everything.
@@ -149,12 +153,10 @@ python dev_tools_scripts_runner.py console-e2e   # Playwright against the runnin
 
 `demo` plays the five-minute scenario of VISION §7 through the gateway at `--speed` (10 by
 default): nominal scenario, 300 MW, feedwater pump failure, warning and critical, trip,
-acknowledgement, repair, E-Stop reset, back on load, then the audit log. The restart after
-the reset runs at `restart_speed_factor` (3): at ten times real speed a restart can trip
-again on high steam temperature, known defect Д17. It sets and leaves the same starting
-state (nominal scenario, 250 MW demand, no fault, no latched trip, real time), so two runs
-in a row tell the same story, and it fails when any service wrote an `error` line into
-`logs/` while it ran.
+acknowledgement, repair, E-Stop reset, back on load, then the audit log. It sets and leaves
+the same starting state (nominal scenario, 250 MW demand, no fault, no latched trip, real
+time), so two runs in a row tell the same story, and it fails when any service wrote an
+`error` line into `logs/` while it ran.
 
 `readme-media` takes the README's pictures from a running stack: the Playwright spec in
 `apps/web/readme/` (its own `playwright.readme.config.ts`; neither `console-e2e` nor CI runs
@@ -163,8 +165,7 @@ every 1.5 s, and leaves the unit at nominal in real time. The script then writes
 indexed-colour PNGs and `demo.gif` into `docs/images/`, trying the sizes in its
 configuration until each file fits the 500 KiB large-file limit; `--skip-capture`
 re-encodes the last capture. It needs Pillow from the development group and hands itself to
-`uv run`. A latched trip is reset before a scenario is reloaded, never after: reloading a
-hot plant behind shut valves trips it again (Д17).
+`uv run`.
 
 `console-e2e` installs Playwright's Chromium on first use (`--no-install` skips it) and starts
 the Vite dev server when no `--url` is given. Its demo check reloads the nominal scenario, runs

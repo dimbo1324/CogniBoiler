@@ -6,6 +6,19 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-12-28 — The command reference and the physics agent after Д17
+
+**What changed.** `project/14-command-reference.md` no longer describes the slow restart of
+`demo` and the reset-before-reload order of `readme-media`: both were workarounds of defect
+Д17, which is fixed. It names the dashboard step of `smoke` with `--skip-dashboards`, and the
+volume that keeps a latched E-Stop. The physics-control agent (`.claude/agents/`, mirrored in
+`.codex/agents/`) replaces the note on that debt with how to judge a tuning under late
+commands and which way the latch fails.
+
+**Why.** The facts changed with the code (roadmap stage S16).
+
+**Decided by.** Owner (decision log, 2026-12-28); recorded by Claude Code.
+
 ## 2026-10-01 — The command rules after the audit fixes
 
 **What changed.** `project/11-commands.md` lists the new gate check `test-names`; one

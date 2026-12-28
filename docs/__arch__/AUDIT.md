@@ -3868,7 +3868,7 @@ Fixed on 2026-09-27 … 2026-10-02 by parallel agents in four waves, each merged
 | PHY-17 | fixed | `5a44d17`, `88e1f9a` |  |
 | PLC-01 | fixed | `7304e61` |  |
 | PLC-02 | fixed | `19006b0` |  |
-| PLC-03 | partial | `806f013` | start-up warning and a test pinning today's behaviour; the fix is an owner decision (Q9) |
+| PLC-03 | fixed | stage S16 (2026-12-28) | the latch and its cause live in a file on the PLC volume and come back after a restart; `latch_memory.py` |
 | PLC-04 | fixed | `dd0aae0` |  |
 | PLC-05 | fixed | `dd0aae0` |  |
 | PLC-06 | partial | `77d2e89`, `8a5fe08` | binds 127.0.0.1 on a host run; caller authentication is an owner decision (Q10) |
