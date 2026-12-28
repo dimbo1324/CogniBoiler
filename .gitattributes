@@ -1,2 +1,24 @@
+# One line ending everywhere, so Windows and Linux see identical files.
 * text=auto eol=lf
+
+# Windows shell entry points keep CRLF for cmd.exe.
 *.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.gif binary
+*.ico binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.woff2 binary
+
+# Generated files: collapsed in a diff on GitHub, and out of the language statistics.
+AGENTS.md linguist-generated=true
+.codex/agents/*.toml linguist-generated=true
+.codex/skills/** linguist-generated=true
+apps/web/pnpm-lock.yaml linguist-generated=true
+apps/web/src/api/schema.gen.ts linguist-generated=true
+shared/generated/** linguist-generated=true
+shared/openapi/** linguist-generated=true
+uv.lock linguist-generated=true

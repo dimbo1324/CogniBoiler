@@ -34,10 +34,11 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 
 ## 3. Stack, code style, assistants, local CI (`chore/stack-and-tooling`)
 
-[ ] Python 3.15 and every package, image and tool at its newest version; audits clean
-[ ] Formatters, linters, git hooks and editor settings as in the sample
-[ ] Rule modules, agents, skills, permissions: one source, generated mirrors
-[ ] CI as one local command; GitHub runs nothing by itself
++ Python 3.15 and every package, image and tool at its newest version; audits clean but for one
+  Pillow advisory without a fix, written down with an expiry date
++ Formatters, linters, git hooks and editor settings as in the sample
++ Rule modules, agents, skills, permissions: one source, generated mirrors
++ CI as one local command; GitHub runs nothing by itself
 
 ## 4. Early fault diagnosis (`feat/insight-service`)
 
