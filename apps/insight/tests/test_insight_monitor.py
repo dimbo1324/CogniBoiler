@@ -117,6 +117,15 @@ def test_a_repeated_moment_counts_once(monitor: Monitor) -> None:
     assert said(monitor, seconds(8, 40))[-1].state is State.STANDBY
 
 
+def test_a_moment_published_again_keeps_its_first_readings(monitor: Monitor) -> None:
+    """The second message of a moment shows flows that have not reached the drum yet."""
+    said(monitor, seconds(0, 100))
+    surge = 10 * STEADY["feedwater_flow"]
+    again = [reading(99.0, feedwater_flow=surge), *seconds(100, 160)]
+    suspicions = [d.suspicion for d in said(monitor, again)]
+    assert suspicions == [d.suspicion for d in said(Monitor(model()), seconds(0, 160))[-6:]]
+
+
 def test_it_stands_by_where_the_model_has_never_been(monitor: Monitor) -> None:
     last = said(monitor, seconds(0, 200, backpressure=40.0e3))[-1]
     assert (last.state, last.reason) == (

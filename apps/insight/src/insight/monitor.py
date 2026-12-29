@@ -104,7 +104,9 @@ class Monitor:
         elif last is not None and observation.time_s - last.time_s > MAX_GAP_S:
             self._rows.clear()
         elif last is not None and observation.time_s == last.time_s:
-            self._rows.pop()
+            # The plant publishes a moment again when a fault is set or cleared: the flows are
+            # already those of the next second, the level is still what the old flows made it.
+            return None
         self._rows.append(observation)
         while observation.time_s - self._rows[0].time_s > WINDOW_S:
             self._rows.popleft()
