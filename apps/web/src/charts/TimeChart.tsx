@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import uPlot from "uplot";
 
 import { appliedTheme, watchAppliedTheme } from "@/theme";
+import { formatReading } from "@/units";
 import { clock, timeLabels } from "./clock";
 import { valueRange } from "./span";
 
@@ -155,7 +156,7 @@ export function TimeChart({
   return (
     <div className="time-chart" data-testid={testId}>
       <output className="time-chart-readout" aria-label={`${name}, ${unit}`}>
-        <strong>{typeof value === "number" ? value.toFixed(digits) : "—"}</strong> {unit}
+        <strong>{formatReading(value, digits)}</strong> {unit}
         <span>{typeof time === "number" ? clock(time) : ""}</span>
       </output>
       <div
@@ -220,7 +221,7 @@ export function TimeTable({
         {rows.map(({ time, value }) => (
           <tr key={time}>
             <td>{clock(time)}</td>
-            <td className="number">{value?.toFixed(digits)}</td>
+            <td className="number">{formatReading(value, digits)}</td>
           </tr>
         ))}
       </tbody>

@@ -63,9 +63,7 @@ export function LoopsTile({ plc }: { plc: PlcStatus }) {
               <td className="number">
                 {measured.value} {measured.unit}
               </td>
-              <td className="number">
-                {Number.isFinite(gap) ? `${gap > 0 ? "+" : ""}${gap.toFixed(digits)}` : "—"}
-              </td>
+              <td className="number">{`${gap > 0 ? "+" : ""}${formatReading(gap, digits)}`}</td>
               <td className="text-ink-2">{moved(loop)}</td>
             </tr>
           );

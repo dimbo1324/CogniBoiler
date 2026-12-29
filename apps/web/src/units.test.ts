@@ -70,6 +70,13 @@ describe("formatReading", () => {
   it("rounds to the requested precision", () => {
     expect(formatReading(139.96)).toBe("140.0");
     expect(formatReading(4.8123, 2)).toBe("4.81");
+    expect(formatReading(-4.8123, 2)).toBe("-4.81");
+  });
+
+  it("knows no zero below zero", () => {
+    expect(formatReading(-0.004, 2)).toBe("0.00");
+    expect(formatReading(-0.4, 0)).toBe("0");
+    expect(formatReading(-0.006, 2)).toBe("-0.01");
   });
 
   it("shows a dash instead of a number that is not finite or missing", () => {

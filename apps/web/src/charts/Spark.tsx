@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 
+import { formatReading } from "@/units";
 import { clock } from "./clock";
 import { valueRange } from "./span";
 import type { Column } from "./TimeChart";
@@ -53,7 +54,7 @@ export function Spark({
         {pointed !== null && shown && <span className="text-ink-3">{clock(shown.time)}</span>}
       </figcaption>
       <div className="truncate text-lg leading-tight font-semibold">
-        {shown ? shown.value.toFixed(digits) : "—"}
+        {formatReading(shown?.value, digits)}
         <span className="ml-1 text-[0.75rem] font-normal text-ink-2">{unit}</span>
       </div>
       <svg

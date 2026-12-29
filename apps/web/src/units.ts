@@ -100,8 +100,13 @@ const UNIT_SUFFIXES: readonly (readonly [string, string])[] = [
   ["_pct", "%"],
 ];
 
+/** An instrument that scatters around zero gives "-0.00"; to an operator that is zero. */
+const SIGN_OF_ZERO = /^-(?=[0.]+$)/u;
+
 export function formatReading(value: number | null | undefined, fractionDigits = 1): string {
-  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(fractionDigits) : "—";
+  return typeof value === "number" && Number.isFinite(value)
+    ? value.toFixed(fractionDigits).replace(SIGN_OF_ZERO, "")
+    : "—";
 }
 
 /** A value that may be missing, converted for display: "—" when there is none. */
