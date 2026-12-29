@@ -1,3 +1,5 @@
+// The form of a new account, in a dialog.
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 

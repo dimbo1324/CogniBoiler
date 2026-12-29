@@ -58,13 +58,9 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 + Horizontal workspaces, tiles that move, resize, dock and focus, map, command palette
 + Every function of the old console in the new one, plus the diagnosis
 + Unit tests of every workspace, the board, the deck and the stores
-- Playwright checks: rewritten, 25 of 32 passed in the last run; not fixed yet: the title "Early
-  diagnosis" is cut at 1024x768, two regions share the name "Early diagnosis", the steps back and
-  forth in `deck.spec.ts`, the refusals in `admin.spec.ts`, checks that expect a unit without a trip
-- `readme/readme.spec.ts` still uses the navigation of the old console
-- Documents (overview, README and its pictures, ROADMAP S17, open-questions) not updated yet
-- `ci` was not run: the owner asked for a quick push without checks (2026-12-28). The branch is
-  not merged into `main`
++ Playwright checks: every workspace on five window sizes, tiles by hand and by key, less motion,
+  the policy of nginx, focus in dialogs, the demo played by three users
++ README with new pictures, overview, ROADMAP, decisions
 
 ## 7. The demo without an installation (`feat/recorded-demo`)
 
@@ -72,7 +68,7 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 
 ## 8. Completion
 
-[ ] README, architecture, screenshots and GIF from the new console
+[ ] README, architecture, screenshots and GIF checked once more with the recorded demo
 [ ] Clean-clone run: `stack up`, `smoke`, `demo`, browser checks
 [ ] Version 1.0.0 prepared; publishing waits for the owner
 [ ] The story and what may be said about the site: left for the owner's word

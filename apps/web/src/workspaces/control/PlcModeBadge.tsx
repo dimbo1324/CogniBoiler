@@ -1,3 +1,5 @@
+// The mode of the PLC in a word.
+
 import type { PlcStatus } from "@/api/types";
 import { Badge } from "@/ui/Badge";
 import { EmergencyStopIcon, PlcIcon } from "@/ui/icons";

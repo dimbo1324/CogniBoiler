@@ -1,3 +1,5 @@
+// The session for React: who is signed in and what they may do.
+
 import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,

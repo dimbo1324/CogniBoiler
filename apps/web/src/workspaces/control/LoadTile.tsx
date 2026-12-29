@@ -1,3 +1,5 @@
+// The load of the unit: what is asked for, where the ramp is, and a new demand.
+
 import { useState } from "react";
 
 import { setLoadDemand } from "@/api/endpoints";

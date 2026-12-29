@@ -1,3 +1,5 @@
+// Commands to the unit: every one asks first, and none leaves the gateway's limits.
+
 import { expect, test } from "@playwright/test";
 
 import { answer, goTo, signIn } from "./support";
@@ -42,9 +44,10 @@ test("a question keeps the focus while it is open and gives it back", async ({ p
   for (let press = 0; press < 5; press += 1) {
     await page.keyboard.press("Tab");
     // The browser's own controls may take their turn; nothing behind the question may.
-    const behind = await page.evaluate(
-      () => document.activeElement?.closest("main, header, footer") !== null,
-    );
+    const behind = await page.evaluate(() => {
+      const focused = document.activeElement;
+      return focused !== null && focused !== document.body && focused.closest("dialog") === null;
+    });
     expect(behind).toBe(false);
   }
   await page.keyboard.press("Escape");

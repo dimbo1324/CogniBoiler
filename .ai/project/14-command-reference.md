@@ -199,7 +199,7 @@ time), so two runs in a row tell the same story, and it fails when any service w
 
 `readme-media` takes the README's pictures from a running stack: the Playwright spec in
 `apps/web/readme/` (its own `playwright.readme.config.ts`; neither `console-e2e` nor CI runs
-it) plays the same demo, captures seven screens and a frame of the operator's overview
+it) plays the same demo, captures eight pictures and a frame of the operator's overview
 every 1.5 s, and leaves the unit at nominal in real time. The script then writes
 indexed-colour PNGs and `demo.gif` into `docs/images/`, trying the sizes in its
 configuration until each file fits the 500 KiB large-file limit; `--skip-capture`

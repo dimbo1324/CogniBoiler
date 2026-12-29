@@ -47,7 +47,7 @@ for industrial clients and performs their writes through the gateway, as the sig
 | historian | `apps/historian` | Records `sensors/*`, `alarms/changes`, `plc/events` and `status/+` into InfluxDB, labels values with the scenario, writes simulation events, its own counters, and applies the storage policy (7-day raw bucket, 90-day one-minute aggregates, downsampling task) |
 | alert-manager | `apps/alert-manager` | Alarm lifecycle (ACTIVE_UNACK → ACTIVE_ACK → CLEARED, CLEARED_UNACK), one open alarm per condition, chatter hold on clears, reconciliation from source snapshots, transition history, `AlarmService` gRPC, changes on `alarms/changes` |
 | opcua-server | `apps/opcua-server` | OPC UA (asyncua 3) address space of 84 read-only variables in ten folders with engineering units and instrument quality as status codes; PLC and alarm folders from `PLCService` and `AlarmService`; methods for load, mode, E-Stop reset, valves and acknowledgement, performed through the gateway as the signed-in user |
-| web | `apps/web` | Operator console (React, TypeScript, Vite): sign-in, live SVG mimic, trends with history and KPIs, alarms with acknowledgement and an audible annunciator; control (load, mode, trip, manual valves, setpoints, E-Stop reset) behind confirmations; the engineer panel (simulation, scenarios, faults, run log); audit log, user administration and platform health; light and dark themes. Screens follow the role; the gateway enforces it. Talks only to the gateway — REST and `/ws` on the same origin |
+| web | `apps/web` | Operator console (React, TypeScript, Vite). Eight workspaces side by side, each laid out in tiles: overview with a live SVG mimic, trends with history and KPIs, alarms with acknowledgement and an audible annunciator, the early diagnosis with its reasons, control (load, mode, trip, valves, setpoints, E-Stop reset) behind confirmations, the engineer's plant (simulation, scenarios, faults, run log), access (accounts beside the audit log), platform health. Light and dark themes. Workspaces follow the role; the gateway enforces it. Talks only to the gateway — REST and `/ws` on the same origin |
 | insight | `apps/insight` | Early fault diagnosis (`diagnosis.md`): every ten seconds of plant time the last minute of `sensors/plant` becomes thirteen comparisons of readings, held against a healthy baseline for the operating point; a small transparent model names one of sixteen faults with its reasons. Stands by during starts, blind with a failed instrument. Reads one topic, publishes one, has no client for the PLC or the plant; optional |
 
 ## Contracts
@@ -350,23 +350,33 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   digest, and only then tags it, to `ghcr.io/<owner>/cogniboiler/<service>` (`vX.Y.Z`, `vX.Y`,
   `sha-…` and `latest`); the tag then gets a GitHub release with generated notes,
   `docker-compose.yml` and `.env.example`. Third-party actions are pinned by commit SHA.
-- `apps/web` is the operator console: React 19 + TypeScript 7 + Vite 8, React Router,
-  TanStack Query, uPlot and Lucide icons. One HTTP module keeps the access token in memory
-  and refreshes it through the httpOnly cookie; one WebSocket client authenticates in the
-  first frame and renews in-band; one module converts SI units for display, and one names
-  the SI unit a contract field is called after. Every screen is built from the same few
-  primitives — a titled panel, a state badge, an error, empty or framed line, an icon —
-  and the icon vocabulary is chosen once in `components/ui/icons.ts`, so one meaning is
-  one glyph everywhere. An icon is always `aria-hidden` beside a real label. The console
-  is dark by default (a control room is dim and a white mimic is glare); the operator can
-  choose light or follow the system, and only the resolved theme reaches the page as
-  `data-theme`, so the stylesheet declares each palette once. The Vite dev server proxies
-  `/api`, `/auth`, `/health` and `/ws` to the gateway, so the browser sees one origin.
-  Vitest covers the modules and screens; Playwright (`apps/web/e2e`, script `console-e2e`)
-  checks the console against a running stack with the demo users from `.env`, including the
-  five-minute demo played by an operator, an engineer and an admin at once, every screen on
-  a tablet (768×1024, 1024×768) and a projector (1280×720), and how a session ends when an
-  administrator closes it, when the browser loses it and on sign-out.
+- `apps/web` is the operator console: React 19 + TypeScript 7 + Vite 8, React Router, TanStack
+  Query, zustand, uPlot, Lucide icons, Tailwind 4 at build time, IBM Plex fonts served by the
+  console itself. One HTTP module keeps the access token in memory and refreshes it through the
+  httpOnly cookie; one WebSocket client authenticates in the first frame and renews in-band; one
+  module converts SI units for display, and `src/words/` turns contract names into an operator's.
+  - **Deck** (`src/deck/`). The page never scrolls. Workspaces stand on a ring and slide sideways:
+    arrow keys, a number, a swipe, the dock, the map (M) or an address. One that is out of sight keeps
+    its state and rests (React `<Activity>`): no timers, requests or drawing. The alarm strip stays
+    above all of them, also over the whole window (F). `Ctrl K` finds workspaces, trends and settings;
+    nothing in it reaches the plant.
+  - **Board** (`src/board/`). A workspace is a grid of 12 × 8 cells. Tiles are moved, change places,
+    push their neighbours when pulled, go to a shelf or open over the whole board, by hand or from the
+    keyboard. The rules are pure functions in `layout.ts`; a place reaches CSS as custom properties,
+    so nothing is measured. Below 860 px the tiles stand in one row. Pairs of lists use a pane with a
+    curtain instead (`src/split/`).
+  - **Kept in the browser** (`src/store/preferences.ts`): theme, density, movement, bars, horn volume,
+    boards and curtains. Never a token or a command.
+  - **Policy.** nginx allows styles, scripts and fonts from the console's own origin only, so no
+    library that injects a stylesheet is used; the dialogs are the browser's own.
+  - **Themes.** Only the resolved theme reaches the page as `data-theme`, so each palette is declared once
+    (`src/styles/tokens.css`). The Vite dev server proxies `/api`, `/auth`, `/health` and `/ws` to the
+    gateway.
+  - **Checks.** Vitest covers modules and workspaces; Playwright (`apps/web/e2e`, script `console-e2e`)
+    checks a running stack with the demo users from `.env`: the five-minute demo played by an operator,
+    an engineer and an admin at once, every workspace on five window sizes from 768×1024 to 1920×1080
+    without a scrolling page or a refusal by the policy, tiles by hand and by key, less motion, and how
+    a session ends.
 - `python dev_tools_scripts_runner.py` is the developer-tools orchestrator; its `list` prints the
   catalog of the jobs described here and a few smaller ones. `readme-media` takes the README's
   screenshots and GIF from a running stack with a Playwright spec of its own

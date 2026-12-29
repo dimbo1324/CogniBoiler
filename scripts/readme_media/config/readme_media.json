@@ -13,7 +13,8 @@
     { "source": "alarms.png", "target": "alarms.png" },
     { "source": "control.png", "target": "control.png" },
     { "source": "engineer.png", "target": "engineer.png" },
-    { "source": "audit.png", "target": "audit.png" }
+    { "source": "diagnosis.png", "target": "diagnosis.png" },
+    { "source": "access.png", "target": "access.png" }
   ],
   "screenshot_attempts": [
     { "width": 1440, "colors": 256 },

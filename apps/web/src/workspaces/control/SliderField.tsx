@@ -1,3 +1,5 @@
+// A number that can be typed or drawn.
+
 import { NumberField, type Range } from "@/ui/Field";
 import { parseDecimal } from "@/units";
 import { readInRange } from "./limits";

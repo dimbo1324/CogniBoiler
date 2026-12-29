@@ -1,3 +1,5 @@
+// Reading and acknowledging alarms, and the order an operator meets them in.
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { acknowledgeAlarm, acknowledgeAllAlarms, fetchActiveAlarms } from "../api/endpoints";

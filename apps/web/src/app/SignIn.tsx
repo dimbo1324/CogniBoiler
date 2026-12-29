@@ -1,3 +1,5 @@
+// The sign-in screen, and what it says after a refusal.
+
 import { type FormEvent, useState } from "react";
 
 import { ApiError } from "@/api/http";

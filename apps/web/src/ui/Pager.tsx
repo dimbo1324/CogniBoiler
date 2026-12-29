@@ -1,3 +1,5 @@
+// The way through a list that comes page by page.
+
 import { Button } from "./Button";
 import { BackIcon, OnwardIcon } from "./icons";
 

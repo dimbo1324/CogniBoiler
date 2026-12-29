@@ -7,6 +7,23 @@
 
 ## Decisions
 
+### 2026-12-28 — How the new console is built (S17)
+
+**Decision.** The mechanics follow the owner's sample; the code, the palette and the look are our own.
+
+- **Tailwind 4 and zustand** come from the sample's stack; IBM Plex is served by the console itself.
+- **No library that injects styles while running** (the sample's command list and notices): the
+  policy of nginx allows styles from files only. Both are written by hand; dialogs are native.
+- **Graphite with verdigris and a little copper.** Red and amber belong to alarms alone. Every text
+  pair has a contrast of at least 4.5:1 in both themes.
+- **Tiles change places on a full board** instead of refusing, and every move has a key.
+- **`Ctrl K` never reaches the plant.** A command is given where its consequences are on screen.
+- **An unacknowledged critical alarm flashes even with less motion asked for**: it is information.
+- **Audit and Users became one workspace, Access;** the early diagnosis has one of its own.
+
+**Reason.** Direct instruction of the owner, 2026-12-28 ("no full copy: change the palette, adjust the
+look, keep the mechanics"); the way is the assistant's choice.
+
 ### 2026-12-28 — One language: English
 
 **Decision.** Nothing in the repository is written in another language: documents, comments, the

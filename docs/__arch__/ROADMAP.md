@@ -61,7 +61,7 @@ is up to date, and the `**Status.**` line is here.
 | S16 | A stable unit, the E-Stop latch, the dashboards | S3, S8 | done 2026-12-28 |
 | S18 | The newest stack, code style, assistants' rules, CI on this computer | S16 | done 2026-12-28 |
 | S15 | A simple AI: early fault diagnosis | S16 | done 2026-12-28 |
-| S17 | The console: workspaces side by side, tiles | S15, S18 | — |
+| S17 | The console: workspaces side by side, tiles | S15, S18 | done |
 | S19 | A demo without installation, documentation, version 1.0.0 | S17 | — |
 | S14 | Kubernetes and Helm | S12 | optional, after 1.0 (decision 2026-12-28) |
 
@@ -321,6 +321,13 @@ of an operator.
 
 **Done when.** No workspace makes the page scroll from 1024×768 to 1920×1080; the demo runs in a
 browser; Playwright is green.
+
+**Status.** Done 2026-12-28 (branch `feat/tile-console`): eight workspaces (Overview, Trends, Alarms,
+Diagnosis, Control, Engineer, Access, Platform) on a ring; a 12 × 8 board whose tiles move, change
+places, push, go to a shelf and open full, by hand and by key; map, command list, settings, curtain,
+bars that fold away; a new process mimic. Layouts and looks are kept in the browser. 400 unit tests
+and 33 Playwright checks, among them five window sizes, the policy of nginx, less motion, focus in
+dialogs and the demo played by three users.
 
 ---
 

@@ -111,6 +111,15 @@ describe("the deck", () => {
     expect(address()).toBe("/trends");
   });
 
+  it("counts a quick second step from where the first one leads", () => {
+    renderDeck();
+    act(() => {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    });
+    expect(address()).toBe("/alarms");
+  });
+
   it("leaves alone what is typed into a field and the arrows a control needs", async () => {
     renderDeck();
     await userEvent.type(screen.getByLabelText("Overview field"), "2m{ArrowRight}");

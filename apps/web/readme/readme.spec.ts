@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type APIRequestContext, expect, type Page, request, test } from "@playwright/test";
 
-import { type DemoRole, demoPassword, signIn } from "../e2e/support";
+import { type DemoRole, demoPassword, goTo, signIn } from "../e2e/support";
 
 const OUT = resolve(process.env.README_MEDIA_DIR ?? "readme-results/raw");
 const SPEED = 10;
@@ -19,6 +19,8 @@ const WATTS_PER_MEGAWATT = 1e6;
 const NOMINAL_MW = 250;
 const TARGET_MW = 300;
 const SCENARIO = "steady_state";
+// A quiet fault no alarm notices: the early diagnosis has to find it.
+const QUIET_FAULT = { kind: "burner_fouling", target: "", severity: 0.2, ramp_s: 0 };
 const FAULT = { kind: "feedwater_pump_failure", target: "", severity: 1, ramp_s: 0 };
 // How often the overview is captured while something is happening, and how long the GIF
 // holds a moment worth reading: the trip, the reset, the unit back on load.
@@ -125,10 +127,6 @@ class Frames {
   }
 }
 
-function nav(page: Page, name: string) {
-  return page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name, exact: true });
-}
-
 async function outputMw(page: Page): Promise<number> {
   const text = (await page.getByTestId("mimic-power").textContent()) ?? "";
   return Number(/(-?\d+(?:\.\d+)?)/u.exec(text)?.[1] ?? Number.NaN);
@@ -139,6 +137,9 @@ async function plcMode(page: Page): Promise<string> {
 }
 
 async function picture(page: Page, name: string): Promise<void> {
+  // The workspace has slid in, and its first requests are answered.
+  await expect(page.locator(".slide[data-ride]")).toHaveCount(0);
+  await page.waitForTimeout(1_000);
   await page.screenshot({ path: join(OUT, `${name}.png`) });
 }
 
@@ -185,16 +186,27 @@ test("the README's screenshots and the frames of its demo GIF", async ({ browser
     await expect.poll(() => outputMw(operator), { timeout: 240_000 }).toBeGreaterThan(295);
     await picture(operator, "overview");
 
-    await nav(operator, "Trends").click();
+    await goTo(operator, "Trends");
     await expect(operator.getByTestId("trend-electrical_power")).toBeVisible();
     // Long enough for the live series to draw a line rather than a dot.
     await operator.waitForTimeout(8_000);
     await picture(operator, "trends");
 
-    await nav(operator, "Control").click();
+    await goTo(operator, "Control");
     await expect(operator.getByRole("region", { name: "Load" })).toBeVisible();
     await picture(operator, "control");
-    await nav(operator, "Overview").click();
+
+    await engineerApi.post("/api/v1/simulation/faults", QUIET_FAULT);
+    await goTo(operator, "Diagnosis");
+    const now = operator.getByRole("region", { name: "Diagnosis right now" });
+    await expect(now.getByTestId("diagnosis")).toHaveAttribute("data-state", "suspected", {
+      timeout: 120_000,
+    });
+    // The chart and the list of findings are read again every few seconds.
+    await operator.waitForTimeout(12_000);
+    await picture(operator, "diagnosis");
+    await engineerApi.remove("/api/v1/simulation/faults");
+    await goTo(operator, "Overview");
     await expect(operator.getByTestId("mimic-power")).toBeVisible();
 
     // The GIF: the pump fails, the drum empties, the interlock trips the unit, the operator
@@ -211,10 +223,10 @@ test("the README's screenshots and the frames of its demo GIF", async ({ browser
     await frames.shot("the interlock trips the unit; a critical alarm flashes", true);
     await picture(operator, "trip");
 
-    await nav(engineer, "Engineer").click();
+    await goTo(engineer, "Engineer");
     await expect(engineer.getByTestId("fault-feedwater_pump_failure")).toBeVisible();
     await picture(engineer, "engineer");
-    await nav(engineer, "Alarms").click();
+    await goTo(engineer, "Alarms");
     await expect(engineer.getByRole("region", { name: "Active alarms" })).toBeVisible();
     await picture(engineer, "alarms");
 
@@ -242,14 +254,14 @@ test("the README's screenshots and the frames of its demo GIF", async ({ browser
     // Who did what, to the second — the audit log the admin reads after the demo.
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, "admin");
-    await nav(admin, "Audit").click();
+    await goTo(admin, "Access");
     const filters = admin.getByRole("form", { name: "Audit filters" });
     await filters.getByLabel("Path starts with").fill("/api/v1/commands");
     await filters.getByRole("button", { name: "Apply" }).click();
     await expect(
       admin.getByRole("region", { name: "Audit log" }).getByRole("row").nth(1),
     ).toBeVisible();
-    await picture(admin, "audit");
+    await picture(admin, "access");
     await admin.context().close();
   } finally {
     await nominal(engineerApi, 1);

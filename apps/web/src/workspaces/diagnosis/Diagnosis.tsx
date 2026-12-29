@@ -28,7 +28,8 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const CHART_POINTS = 360;
 const CHART_REFRESH_MS = 10_000;
-const FINDINGS_REFRESH_MS = 30_000;
+// The model speaks every ten seconds of plant time; a finding must not stand above an empty list.
+const FINDINGS_REFRESH_MS = 10_000;
 const FINDINGS_SHOWN = 50;
 /** The scale of the deviation bars, in healthy standard deviations to either side. The model
  *  counts no further (insight/model.py, MAX_DEVIATION). */
@@ -233,7 +234,7 @@ export function Diagnosis() {
         {
           id: "state",
           title: "Right now",
-          label: "Early diagnosis",
+          label: "Diagnosis right now",
           glyph: DiagnosisIcon,
           badge: <DiagnosisBadge />,
           at: [0, 0, 5, 4],

@@ -1,3 +1,5 @@
+// One account of the list, with everything that can be done about it.
+
 import { useState } from "react";
 
 import { resetUserPassword, revokeUserSessions, updateUser } from "@/api/endpoints";

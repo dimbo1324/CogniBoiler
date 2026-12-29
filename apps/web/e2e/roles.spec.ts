@@ -1,3 +1,5 @@
+// Which workspaces and which commands each role finds on its deck.
+
 import { expect, test } from "@playwright/test";
 
 import { goTo, signIn, workspaces } from "./support";

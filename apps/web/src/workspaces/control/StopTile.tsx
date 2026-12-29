@@ -1,3 +1,5 @@
+// The emergency stop and its reset.
+
 import { resetEmergencyStop, setControlMode } from "@/api/endpoints";
 import type { PlcStatus } from "@/api/types";
 import type { Ask } from "@/commands/useCommand";

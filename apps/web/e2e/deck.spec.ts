@@ -137,7 +137,10 @@ test("the map, the whole window and Escape", async ({ page }) => {
   const slide = await box(page.getByRole("main"));
   const window = page.viewportSize();
   expect(slide.width).toBeGreaterThan((window?.width ?? 0) - 20);
-  expect(slide.height).toBeGreaterThan((window?.height ?? 0) - 20);
+  // Unacknowledged alarms keep their strip above it whatever the window shows.
+  const strip = page.getByRole("alert").filter({ hasText: "unacknowledged" });
+  const taken = (await strip.count()) > 0 ? (await box(strip)).height : 0;
+  expect(slide.height).toBeGreaterThan((window?.height ?? 0) - taken - 20);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("banner")).toBeInViewport();
 });

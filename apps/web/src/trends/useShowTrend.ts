@@ -1,3 +1,5 @@
+// The way from a reading anywhere on the console to its trend.
+
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
 

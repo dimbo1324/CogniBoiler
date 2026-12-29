@@ -1,3 +1,5 @@
+// Opens the live channels for a session and hands their state to React.
+
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,

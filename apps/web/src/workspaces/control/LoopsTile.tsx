@@ -1,3 +1,5 @@
+// The PLC's loops as a table.
+
 import type { PlcStatus } from "@/api/types";
 import { EmptyNote } from "@/ui/Note";
 import { displayQuantity, formatReading, fractionToPercent } from "@/units";

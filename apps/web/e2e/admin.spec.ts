@@ -1,3 +1,5 @@
+// What an administrator does: accounts, their sessions, the audit log, and the platform's health.
+
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
@@ -87,14 +89,19 @@ test("an admin cannot block their own account", async ({ page }) => {
 });
 
 test("the audit log filters by user and path and shows refusals", async ({ page }) => {
+  // A refusal of this check's own, so that there is one to find on a fresh stack.
+  const refused = await page.request.post("/auth/login", {
+    data: { username: "nobody-e2e", password: "not-the-password" },
+  });
+  expect(refused.status()).toBe(401);
   await signIn(page, "admin");
   await goTo(page, "Access");
   const filters = page.getByRole("form", { name: "Audit filters" });
   await filters.getByLabel("User").fill("admin");
-  await filters.getByLabel("Path starts with").fill("/api/v1/users");
+  await filters.getByLabel("Path starts with").fill("/auth/");
   await filters.getByRole("button", { name: "Apply" }).click();
   const newest = page.getByRole("region", { name: "Audit log" }).getByRole("row").nth(1);
-  await expect(newest).toContainText("/api/v1/users");
+  await expect(newest).toContainText("/auth/");
   await expect(newest).toContainText("admin");
 
   await filters.getByLabel("User").fill("");

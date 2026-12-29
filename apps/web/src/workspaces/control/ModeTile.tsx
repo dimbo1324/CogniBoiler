@@ -1,3 +1,5 @@
+// AUTO or MANUAL, and what either means.
+
 import { setControlMode } from "@/api/endpoints";
 import type { PlcStatus } from "@/api/types";
 import type { Ask } from "@/commands/useCommand";

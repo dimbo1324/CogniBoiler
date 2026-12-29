@@ -41,8 +41,8 @@
 @media (hover: hover) {
   @container frame (width < 21rem) {
     .tile:not(:hover, :focus-within) .tile-tool {
-      width: 0;
-      padding-inline: 0;
+      position: absolute;
+      pointer-events: none;
       opacity: 0;
     }
   }

@@ -6,6 +6,14 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-12-28 — The README capture after the new console
+
+**What changed.** `project/14-command-reference.md`: `readme-media` takes eight pictures, not seven.
+
+**Why.** Stage S17 rebuilt the console; the early diagnosis has a picture of its own.
+
+**Decided by.** Claude Code, a factual correction.
+
 ## 2026-12-28 — One language: English
 
 **What changed.** `project/10-project-map.md`: the language policy is English for everything in the

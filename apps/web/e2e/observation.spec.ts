@@ -1,3 +1,5 @@
+// What everybody may watch: the mimic, trends, alarms, the diagnosis, in either theme.
+
 import { expect, test } from "@playwright/test";
 
 import { goTo, refusedByPolicy, signIn, signOut } from "./support";
@@ -58,7 +60,7 @@ test("the alarms of now and of the past stand side by side", async ({ page }) =>
 test("the early diagnosis says what it thinks, or that it does not run", async ({ page }) => {
   await signIn(page, "viewer");
   await goTo(page, "Diagnosis");
-  const now = page.getByRole("region", { name: "Early diagnosis", exact: true });
+  const now = page.getByRole("region", { name: "Diagnosis right now" });
   await expect(now).toContainText(
     /Nothing unusual|Standing by|% sure|instrument has failed|is not running/u,
   );

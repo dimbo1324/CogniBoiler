@@ -1,3 +1,5 @@
+// The states the plant can start from.
+
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchScenarios, loadScenario } from "@/api/endpoints";

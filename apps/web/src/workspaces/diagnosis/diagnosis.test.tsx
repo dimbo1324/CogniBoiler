@@ -27,7 +27,7 @@ function renderSaying(said: Said | null, available = true) {
   return renderWorkspace(<Diagnosis />);
 }
 
-const now = () => region("Early diagnosis");
+const now = () => region("Diagnosis right now");
 
 beforeEach(() => {
   usePreferences.setState(FIRST_CHOICES);

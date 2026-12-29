@@ -18,7 +18,7 @@ by [`readme-media`](#development).*
 ---
 
 - [What it is](#what-it-is) · [Run it](#run-it) · [The five-minute demo](#the-five-minute-demo)
-  · [Screens](#screens) · [How it works](#how-it-works) · [Inside](#inside)
+  · [The console](#the-console) · [How it works](#how-it-works) · [Inside](#inside)
   · [Quality and security](#quality-and-security) · [Status and scope](#status-and-scope)
   · [Development](#development) · [Documentation](#documentation)
 
@@ -95,33 +95,40 @@ line. It leaves the unit where it found it: nominal load, no fault, real time.
 | - | - | - | - |
 | 1 | The unit runs at 250 MW in AUTO | — | Overview: the mimic, the PLC panel |
 | 2 | The load demand goes to 300 MW; the unit ramps at 30 MW/min | operator | Control → Load |
-| 3 | A burner fouls a little; every reading stays within its limits, and the early diagnosis names it | `insight` | `GET /api/v1/insights`, Grafana → Alarms |
+| 3 | A burner fouls a little; every reading stays within its limits, and the early diagnosis names it | `insight` | Diagnosis, or Overview → Early diagnosis |
 | 4 | The feedwater pump fails | engineer | Engineer → Faults |
-| 5 | The drum level falls: a warning, then a critical alarm | — | the alarm banner, Alarms |
+| 5 | The drum level falls: a warning, then a critical alarm | — | the alarm strip, Alarms |
 | 6 | The interlock shuts the fuel and latches E-STOP | the PLC | the red E-STOP badge |
 | 7 | The operator acknowledges; the flashing and the horn stop | operator | Alarms → Acknowledge all |
 | 8 | The pump is repaired and the drum refills | engineer | Engineer → Faults → Clear |
 | 9 | The console says the cause has cleared; the engineer resets | engineer | Control → Emergency stop |
 | 10 | The unit returns to AUTO and ramps back to its load | the PLC | Overview |
-| 11 | Who did what, to the second | admin | Audit, filtered to `/api/v1/commands` |
+| 11 | Who did what, to the second | admin | Access → Audit log, filtered to `/api/v1/commands` |
 
 To play it by hand, open the console in three windows — operator, engineer, admin — and set
-the speed on the Engineer screen.
+the speed in the Engineer workspace.
 
 ![The unit tripped: E-STOP, the flashing critical alarm, the drum emptied and the fuel shut](docs/images/trip.png)
 
-## Screens
+## The console
+
+Work moves sideways, not down: eight workspaces stand side by side, and the page never scrolls.
+Each is laid out in tiles that can be moved, resized, put on a shelf or opened over the whole
+board, and the arrangement is remembered. Arrow keys or a number change the workspace, `M` opens
+the map, `Ctrl K` finds a workspace or a trend by its name, `F` gives one workspace the window.
 
 | | |
 | - | - |
-| ![Overview: the live mimic of the unit, the PLC and the unit panels](docs/images/overview.png) | ![Trends: live values of the unit with recorded history and KPIs](docs/images/trends.png) |
-| **Overview** — the mimic, the PLC mode and targets, standing alarms, the unit | **Trends** — any parameter, live or over 15 min to 24 h, with KPIs for the range |
-| ![Alarms: active alarms with their state, value, limit and acknowledgement](docs/images/alarms.png) | ![Control: load, mode, manual valves, setpoints, every command confirmed first](docs/images/control.png) |
-| **Alarms** — the lifecycle, acknowledgement with a comment, history with filters | **Control** — load, mode, valves, setpoints; each command confirmed, each refusal explained |
-| ![Engineer: simulation speed, scenarios, fault injection and the log of runs](docs/images/engineer.png) | ![Audit: who did what, from where, with which outcome, to the second](docs/images/audit.png) |
-| **Engineer** — speed, scenarios, faults and the log of what was done to the plant | **Audit** — every change and every refusal, with the user, the role and the outcome |
+| ![Overview: the live mimic of the unit, the PLC, the alarms and the early diagnosis](docs/images/overview.png) | ![Trends: four charts and the KPIs of the range](docs/images/trends.png) |
+| **Overview** — the process, the PLC, standing alarms, the diagnosis, the last 15 minutes | **Trends** — any of 18 values over 15 min to 24 h, with KPIs for the range |
+| ![Alarms: those that stand now beside those of the past](docs/images/alarms.png) | ![Early diagnosis: burner fouling, why, and what else it may be](docs/images/diagnosis.png) |
+| **Alarms** — now and in the past side by side, acknowledgement, the course of each | **Diagnosis** — a quiet fault with its reasons, before any alarm |
+| ![Control: load, mode, emergency stop, valves and the commands given](docs/images/control.png) | ![Engineer: the pace of the plant, faults, scenarios and the log](docs/images/engineer.png) |
+| **Control** — each command confirmed, each refusal explained | **Engineer** — speed, faults, scenarios and the log of what was done to the plant |
+| ![Access: the accounts beside the audit log](docs/images/access.png) | |
+| **Access** — accounts beside the audit log: every change and every refusal | |
 
-The console is dark by default — a control room is dim — and shows each screen only to the
+The console is dark by default — a control room is dim — and shows each workspace only to the
 roles allowed to use it: a viewer watches, an operator runs the unit, an engineer also sets
 targets, resets trips and drives the simulation, an admin also reads the audit log and
 manages users. The gateway enforces the same rules on every request.
@@ -199,7 +206,7 @@ contract, an append-only audit log, no secret in the repository — are written 
 | Gateway | FastAPI, RS256 JWT access tokens with rotated refresh tokens, Argon2id passwords, SQLAlchemy and Alembic |
 | Storage | PostgreSQL 18 (users, sessions, audit, alarms), InfluxDB 2 (time series) |
 | Industrial edge | OPC UA with asyncua: `Basic256Sha256` signed and encrypted, or anonymous read |
-| Console | React 19, TypeScript 7, Vite 8, TanStack Query, uPlot trends, Lucide icons |
+| Console | React 19, TypeScript 7, Vite 8, Tailwind 4, TanStack Query, zustand, uPlot trends, Lucide icons |
 | Observability | JSON logs with a correlation id across gRPC, Prometheus metrics, Grafana dashboards |
 | Delivery | Docker Compose profiles, one image per service, images on GHCR; CI is one command on the developer's own computer |
 
@@ -207,7 +214,7 @@ contract, an append-only audit log, no secret in the repository — are written 
 
 - **One quality gate** — `python dev_tools_scripts_runner.py quality-gate`, about two minutes:
   ruff, strict mypy, about 2 300 service tests (no broker, database or network needed) with a
-  floor of 95 % line coverage, about 290 console tests, the contract checks (protobuf stubs,
+  floor of 95 % line coverage, about 400 console tests, the contract checks (protobuf stubs,
   compatibility with `main`, OpenAPI and the console's types, the agents' rules), the scripts'
   own tests and the console build.
 - **CI is one command, `ci`,** on the developer's own computer: a clean clone of one commit, the
@@ -227,8 +234,7 @@ contract, an append-only audit log, no secret in the repository — are written 
 Version 1.0 is being finished: everything described above runs. Built and working: the plant with
 its scenarios and faults, the PLC, the alarms, the historian with retention and aggregates, the early
 diagnosis, the gateway, OPC UA, the console, Grafana and Prometheus, backups, the scripted demo, and
-the delivery pipeline. Still to come before the release: a new operator console and a recorded demo
-that needs no installation.
+the delivery pipeline. Still to come before the release: a recorded demo that needs no installation.
 
 **Deliberately not there:** Kubernetes. Compose on one machine is the target of 1.0; a Helm
 chart is optional and later.

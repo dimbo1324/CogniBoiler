@@ -1,3 +1,5 @@
+// What the PLC did, as a list.
+
 import type { PlcEvent } from "@/api/types";
 import { cn } from "@/ui/cn";
 import { TONE_TEXT } from "@/ui/Icon";

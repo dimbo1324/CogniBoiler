@@ -1,3 +1,5 @@
+// The faults the plant has now, and their repair.
+
 import { clearAllFaults, clearFault } from "@/api/endpoints";
 import type { Fault } from "@/api/types";
 import type { Ask } from "@/commands/useCommand";

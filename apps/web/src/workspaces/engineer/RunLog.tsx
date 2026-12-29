@@ -1,3 +1,5 @@
+// The log of what was done to the plant.
+
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 

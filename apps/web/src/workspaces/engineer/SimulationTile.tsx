@@ -1,3 +1,5 @@
+// The pace of the simulated plant.
+
 import { useState } from "react";
 
 import {

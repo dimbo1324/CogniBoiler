@@ -70,10 +70,18 @@ export function Deck({
   const pinned = usePreferences((state) => state.barsPinned);
   const bars = useBars(pinned, maximised);
 
+  // Where the last step leads. The address follows a moment later, and a quick second step must
+  // count from here.
+  const aim = useRef(current);
+  useEffect(() => {
+    aim.current = current;
+  }, [current]);
+
   const go = useCallback(
     (to: number, step?: number) => {
       const path = workspaces[to]?.path;
       if (path !== undefined) {
+        aim.current = to;
         void navigate(path, { state: { step } satisfies StepState });
       }
     },
@@ -81,9 +89,9 @@ export function Deck({
   );
   const step = useCallback(
     (by: 1 | -1) => {
-      go(wrap(current + by, count), by);
+      go(wrap(aim.current + by, count), by);
     },
-    [count, current, go],
+    [count, go],
   );
   const stage = useRef<HTMLDivElement>(null);
   useDeckKeys(count, go, step);

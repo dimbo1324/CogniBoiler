@@ -1,3 +1,5 @@
+// The commands given on this console, as a list with their answers.
+
 import { Icon, type IconGlyph, type Tone } from "@/ui/Icon";
 import { OkIcon, PendingIcon, RefusedIcon } from "@/ui/icons";
 import { EmptyNote } from "@/ui/Note";
