@@ -1,6 +1,6 @@
 [project]
 name = "cogniboiler-runtime"
-version = "0.1.0"
+version = "1.0.0"
 description = "Shared service runtime for CogniBoiler: the MQTT session and publish queue, the liveness file, payload decoding and the service lifecycle"
 requires-python = ">=3.15"
 dependencies = []

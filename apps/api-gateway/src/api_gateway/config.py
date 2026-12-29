@@ -17,6 +17,7 @@ Usage:
 
 from __future__ import annotations
 
+from importlib.metadata import version
 from typing import Literal
 
 from pydantic import Field
@@ -33,7 +34,7 @@ class Settings(BaseSettings):
 
     # App
     app_name: str = "CogniBoiler API Gateway"
-    app_version: str = "0.1.0"
+    app_version: str = version("api-gateway")
     debug: bool = False
 
     # Browser origins allowed to call the API cross-origin, with credentials. The console

@@ -1,1 +1,1 @@
-__version__ = "0.1.0"
+"""The unit as an OPC UA server shows it."""

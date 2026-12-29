@@ -1,6 +1,6 @@
 [project]
 name = "physics-engine"
-version = "0.1.0"
+version = "1.0.0"
 description = "Thermodynamic simulation of steam boiler and turbine"
 requires-python = ">=3.15"
 dependencies = [

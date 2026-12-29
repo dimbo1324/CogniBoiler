@@ -1,6 +1,6 @@
 [project]
 name = "plc-controller"
-version = "0.1.0"
+version = "1.0.0"
 description = "Virtual PLC with cascade PID control"
 requires-python = ">=3.15"
 dependencies = [

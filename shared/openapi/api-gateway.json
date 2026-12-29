@@ -3,7 +3,7 @@
   "info": {
     "title": "CogniBoiler API Gateway",
     "description": "REST and WebSocket gateway of the CogniBoiler digital twin: sign-in and sessions, plant state, PLC commands, simulation control, alarms, history, early diagnosis, audit and user administration. Errors are Problem Details (RFC 9457).",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/health": {

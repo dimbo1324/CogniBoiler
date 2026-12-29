@@ -1,1 +1,1 @@
-__version__ = "0.1.0"
+"""The alarm lifecycle: raised, acknowledged, cleared, closed, and who did it."""

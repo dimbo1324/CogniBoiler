@@ -1,6 +1,6 @@
 [project]
 name = "api-gateway"
-version = "0.1.0"
+version = "1.0.0"
 description = "FastAPI gateway with JWT auth and RBAC"
 requires-python = ">=3.15"
 dependencies = [

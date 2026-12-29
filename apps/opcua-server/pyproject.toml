@@ -1,6 +1,6 @@
 [project]
 name = "opcua-server"
-version = "0.1.0"
+version = "1.0.0"
 description = "OPC UA server implementing IEC 62541 for field-level integration"
 requires-python = ">=3.15"
 dependencies = [

@@ -1,1 +1,1 @@
-__version__ = "0.1.0"
+"""The simulated plant: the only writer of process state."""

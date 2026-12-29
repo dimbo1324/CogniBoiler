@@ -57,7 +57,7 @@ wheels = [
 
 [[package]]
 name = "alert-manager"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/alert-manager" }
 dependencies = [
     { name = "aiomqtt" },
@@ -112,7 +112,7 @@ wheels = [
 
 [[package]]
 name = "api-gateway"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/api-gateway" }
 dependencies = [
     { name = "aiomqtt" },
@@ -351,7 +351,7 @@ wheels = [
 
 [[package]]
 name = "cogniboiler"
-version = "0.1.0"
+version = "1.0.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -384,7 +384,7 @@ dev = [
 
 [[package]]
 name = "cogniboiler-observability"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "shared/observability" }
 dependencies = [
     { name = "grpcio" },
@@ -401,7 +401,7 @@ requires-dist = [
 
 [[package]]
 name = "cogniboiler-runtime"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "shared/runtime" }
 
 [[package]]
@@ -617,7 +617,7 @@ wheels = [
 
 [[package]]
 name = "historian"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/historian" }
 dependencies = [
     { name = "aiomqtt" },
@@ -745,7 +745,7 @@ wheels = [
 
 [[package]]
 name = "insight"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/insight" }
 dependencies = [
     { name = "aiomqtt" },
@@ -931,7 +931,7 @@ wheels = [
 
 [[package]]
 name = "opcua-server"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/opcua-server" }
 dependencies = [
     { name = "aiomqtt" },
@@ -995,7 +995,7 @@ wheels = [
 
 [[package]]
 name = "physics-engine"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/physics-engine" }
 dependencies = [
     { name = "aiomqtt" },
@@ -1051,7 +1051,7 @@ wheels = [
 
 [[package]]
 name = "plc-controller"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/plc-controller" }
 dependencies = [
     { name = "aiomqtt" },

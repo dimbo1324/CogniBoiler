@@ -1,1 +1,1 @@
-__version__ = "0.1.0"
+"""The virtual PLC: control, interlocks and the only way to a valve."""

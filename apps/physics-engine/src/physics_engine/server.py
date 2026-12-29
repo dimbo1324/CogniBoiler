@@ -10,6 +10,7 @@ import logging
 import math
 import time
 from collections.abc import AsyncGenerator, Callable
+from importlib.metadata import version
 
 import cogniboiler_pb2 as pb2
 import cogniboiler_pb2_grpc as pb2_grpc
@@ -18,7 +19,6 @@ import grpc.aio
 from cogniboiler_observability import ServerObservability, serve_until_cancelled
 from cogniboiler_runtime import now_ms
 
-from physics_engine import __version__
 from physics_engine.faults import FaultError, FaultSpec
 from physics_engine.metrics import COMMANDS_REFUSED
 from physics_engine.operating_point import OperatingPointError
@@ -124,7 +124,7 @@ class PhysicsServicer(pb2_grpc.PhysicsServiceServicer):  # type: ignore[misc]
         return pb2.HealthStatus(
             service="physics-engine",
             status=self._runtime.status,
-            version=__version__,
+            version=version("physics-engine"),
             uptime_seconds=self._runtime.uptime_seconds,
         )
 

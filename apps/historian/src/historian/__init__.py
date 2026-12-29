@@ -1,1 +1,1 @@
-__version__ = "0.1.0"
+"""The memory of the plant: telemetry, KPIs, alarms and events over time."""
