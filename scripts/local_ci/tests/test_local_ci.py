@@ -94,11 +94,21 @@ class RunTest(unittest.TestCase):
             ],
         }
 
-    def run_ci(self, config: dict[str, Any], *argv: str) -> tuple[int, str]:
+    def run_ci(
+        self, config: dict[str, Any], *argv: str, of_the_commit: dict[str, Any] | None = None
+    ) -> tuple[int, str]:
+        """`config` lies in this folder, and in the commit too unless it has another one."""
+
+        def load(folder: Path, _: str) -> dict[str, Any]:
+            if folder == local_ci.SCRIPT_DIR:
+                return config
+            self.assertTrue(folder.is_relative_to(self.root / ".ci"), folder)
+            return of_the_commit or config
+
         buffer = io.StringIO()
         with (
             mock.patch.object(local_ci, "repo_root", return_value=self.root),
-            mock.patch.object(local_ci, "load_config", return_value=config),
+            mock.patch.object(local_ci, "load_config", side_effect=load),
             mock.patch.dict(os.environ),
             contextlib.redirect_stdout(buffer),
             contextlib.redirect_stderr(buffer),
@@ -116,6 +126,23 @@ class RunTest(unittest.TestCase):
         code, output = self.run_ci(self.config(sees))
         self.assertEqual(code, 0, output)
         self.assertIn("uncommitted changes are not part of", output)
+
+    def test_a_commit_is_held_to_its_own_list_of_checks(self) -> None:
+        """Started from `main`, a run of a branch must not skip the check the branch adds."""
+        here = self.config("raise SystemExit('the list of this folder')")
+        code, output = self.run_ci(here, of_the_commit=self.config("pass"))
+        self.assertEqual(code, 0, output)
+        code, output = self.run_ci(self.config("pass"), of_the_commit=here)
+        self.assertEqual(code, 1, output)
+
+    def test_a_commit_without_a_list_is_refused(self) -> None:
+        with (
+            mock.patch.object(local_ci, "repo_root", return_value=self.root),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+        ):
+            self.assertEqual(local_ci.main([]), 1)
+        self.assertIn("missing config file", errors.getvalue())
 
     def test_a_green_run_leaves_its_verdict_and_no_checkout(self) -> None:
         code, output = self.run_ci(self.config("pass"))

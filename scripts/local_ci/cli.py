@@ -3,8 +3,9 @@
 The commit is cloned into ``.ci/`` and gets its own environment, node modules, secrets,
 images and a Compose stack of its own beside the developer's, so an uncommitted file, a
 stale lock file or an old container cannot hide a failure. The phases are data
-(config/ci.json): prepare, check the sources, start the stack, check it end to end. A phase
-with a failure ends the run, because the next one would only fail for the same reason.
+(config/ci.json) and belong to the commit: a branch that adds a check is held to it. They
+prepare, check the sources, start the stack and check it end to end. A phase with a failure
+ends the run, because the next one would only fail for the same reason.
 
 The verdict is kept in the clone's git directory, one file per commit; ``pre-push`` lets
 ``main`` out only with a green one. After a failure the checkout stays for a look, and the
@@ -22,13 +23,15 @@ from pathlib import Path
 from typing import Any
 
 from scripts._toolkit.ci_record import record_path
-from scripts._toolkit.config import load_config, repo_root
+from scripts._toolkit.config import ScriptConfigError, load_config, repo_root
 from scripts._toolkit.console import fail, heading, info, ok, summary, warn
 from scripts._toolkit.files import remove_tree
 from scripts._toolkit.processes import capture_streams
 from scripts._toolkit.steps import Outcome, duration, execute, not_reached
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+#: This script as seen from the root of any checkout.
+IN_CHECKOUT = SCRIPT_DIR.relative_to(repo_root())
 GIT_TIMEOUT_S = 300
 SHORT = 12
 
@@ -103,7 +106,8 @@ def main(argv: list[str]) -> int:
         place = root / str(config["directory"]) / commit[:SHORT]
         info(f"checking {commit[:SHORT]} in {place}")
         check_out(root, commit, place)
-    except (CiError, OSError) as error:
+        config = load_config(place / IN_CHECKOUT, "ci.json")
+    except (CiError, OSError, ScriptConfigError) as error:
         fail(str(error))
         return 1
 

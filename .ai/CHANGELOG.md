@@ -11,6 +11,8 @@ Format: date, what changed, why, who decided. Newest first.
 **What changed.** `project/11-commands.md` lists the script `recorded-demo`;
 `project/14-command-reference.md` says how incidents are recorded, looked at, checked and published,
 and that agents publish the page only on the owner's word.
+It also says that `ci` runs the list of checks of the commit it checks, and how to run it with less
+memory.
 
 **Why.** Stage S19 adds a demo that needs no installation, with a script of its own.
 

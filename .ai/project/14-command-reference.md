@@ -91,12 +91,14 @@ python dev_tools_scripts_runner.py ci --no-stack   # the sources only, no verdic
 ```
 
 `ci` clones the commit into `.ci/<commit>/`, installs both lock files there and runs, phase by
-phase, what `scripts/local_ci/config/ci.json` lists: the gate beside `security-scan`; then the
-images, `stack check` and a stack of its own; then `smoke`, the Playwright checks beside the scan
-of the images, `demo`, and the log files of every service. Its stack is the Compose project
-`cogniboiler-ci` with `docker-compose.ci.yml` laid over the usual file: console on 18080, Grafana
-on 13000, no other port, all data in memory, images tagged `ci`. So it runs beside a developer's
-stack and leaves nothing to wipe; two stacks at once need about 5 GB of memory. The verdict is
+phase, what `scripts/local_ci/config/ci.json` of that commit lists: the gate beside
+`security-scan`; then the images, `stack check` and a stack of its own; then `smoke`, the
+Playwright checks beside the scan of the images, `demo` beside the checks of the recorded demo, and
+the log files of every service. Its stack is the Compose project `cogniboiler-ci` with
+`docker-compose.ci.yml` laid over the usual file: console on 18080, Grafana on 13000, no other port,
+all data in memory, images tagged `ci`. So it runs beside a developer's stack and leaves nothing to
+wipe; two stacks at once need about 5 GB of memory. On a computer short of memory
+`PYTEST_XDIST_AUTO_NUM_WORKERS=4` halves the test processes and leaves out no test. The verdict is
 `.git/cogniboiler-ci/<commit>.json`. A failed run leaves its checkout in `.ci/`, with `logs/` and
 Playwright's report. `COMPOSE_PROJECT_NAME` and `COGNIBOILER_COMPOSE_OVERRIDE` do the same for any
 script by hand.
