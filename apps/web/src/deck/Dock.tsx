@@ -1,6 +1,8 @@
 // The bar under the workspaces: where the deck stands, every workspace by its number and name,
 // and what the bars themselves do.
 
+import { useEffect, useRef } from "react";
+
 import { usePreferences } from "@/store/preferences";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
@@ -67,10 +69,21 @@ export function Dock({
 }) {
   const pinned = usePreferences((state) => state.barsPinned);
   const choose = usePreferences((state) => state.choose);
+  // On a narrow window the names do not all fit: the one the deck stands at moves into sight.
+  const names = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the mark moves with `current`
+  useEffect(() => {
+    const row = names.current;
+    const here = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && here) {
+      const beside = (row.clientWidth - here.offsetWidth) / 2;
+      row.scrollLeft = here.offsetLeft - row.offsetLeft - beside;
+    }
+  }, [current]);
   return (
     <footer className="dock">
       <Dial count={standings.length} current={current} turn={turn} />
-      <nav aria-label="Workspaces" className="flex min-w-0 gap-0.5 overflow-x-auto">
+      <nav ref={names} aria-label="Workspaces" className="flex min-w-0 gap-0.5 overflow-x-auto">
         {standings.map(({ workspace, number }, index) => (
           <button
             key={workspace.path}

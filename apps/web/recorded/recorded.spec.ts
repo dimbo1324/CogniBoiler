@@ -7,6 +7,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { answer, goTo, refusedByPolicy, workspaces } from "../e2e/support";
 
 const VIEWPORTS = [
+  // A link is often opened on a phone. The console is not made for it, but nothing may be lost.
+  { name: "phone", width: 390, height: 844 },
   { name: "tablet-portrait", width: 768, height: 1024 },
   { name: "projector", width: 1280, height: 720 },
   { name: "desk", width: 1920, height: 1080 },
@@ -153,6 +155,9 @@ for (const viewport of VIEWPORTS) {
         return [scrollWidth - clientWidth, scrollHeight - clientHeight];
       });
       expect(beyond, name).toEqual([0, 0]);
+      const here = page.getByRole("navigation", { name: "Workspaces" }).locator("[aria-current]");
+      // A row that scrolls stops at whole pixels, so a hair of the name may lie outside.
+      await expect(here).toBeInViewport({ ratio: 0.95 });
       await expect(player(page)).toBeInViewport({ ratio: 1 });
       await page.screenshot({
         path: `recorded-results/${viewport.name}-${name.toLowerCase()}.png`,
