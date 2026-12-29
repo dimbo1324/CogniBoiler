@@ -221,7 +221,7 @@ contract, an append-only audit log, no secret in the repository — are written 
 
 - **One quality gate** — `python dev_tools_scripts_runner.py quality-gate`, about two minutes:
   ruff, strict mypy, about 2 300 service tests (no broker, database or network needed) with a
-  floor of 95 % line coverage, about 400 console tests, the contract checks (protobuf stubs,
+  floor of 95 % line coverage, about 450 console tests, the contract checks (protobuf stubs,
   compatibility with `main`, OpenAPI and the console's types, the agents' rules), the scripts'
   own tests and the console build.
 - **CI is one command, `ci`,** on the developer's own computer: a clean clone of one commit, the

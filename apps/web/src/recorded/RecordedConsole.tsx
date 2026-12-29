@@ -3,7 +3,7 @@
 // everything on it was built from the time before the jump; the address stays.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { RouterProviderProps } from "react-router";
 import { useStore } from "zustand";
 
@@ -43,6 +43,8 @@ function Stage({
   const moment = momentAt(tape.recording.moments, now);
   const role = useStore(visitor, (state) => state.role);
   const [following, setFollowing] = useFollowing(router, moment, role);
+  // The bar ticks four times a second; the console under it has a pace of its own.
+  const platform = useMemo(() => <App router={router} run={String(run)} />, [router, run]);
 
   // Like a film: it waits while nobody looks.
   useEffect(() => {
@@ -55,6 +57,8 @@ function Stage({
         tape.play();
       }
     };
+    // The page may have been opened in a tab nobody has looked at yet.
+    onVisibility();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
@@ -76,9 +80,7 @@ function Stage({
         }}
         onChoose={onChoose}
       />
-      <div className="recorded-stage">
-        <App router={router} run={String(run)} />
-      </div>
+      <div className="recorded-stage">{platform}</div>
     </>
   );
 }
