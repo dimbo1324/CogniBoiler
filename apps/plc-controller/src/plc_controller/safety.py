@@ -272,7 +272,7 @@ class _Findings:
         self._failed_instruments: set[str] = set()
 
     def record(self, parameter: str, value: float, threshold: float, level: SafetyLevel) -> None:
-        """Log an event and keep it."""
+        """Keep an event of this cycle."""
         trip = level is SafetyLevel.TRIP
         event = SafetyEvent(
             timestamp_ms=now_ms(),
@@ -283,7 +283,6 @@ class _Findings:
             action=SafetyAction.EMERGENCY_STOP if trip else SafetyAction.WARN,
         )
         self.events.append(event)
-        logger.warning("Safety event: %s", event.to_dict())
 
     def judge(
         self,
@@ -399,6 +398,8 @@ class SafetyInterlock:
 
         self._warning_count: int = 0
         self._trip_count: int = 0
+        #: What the last check found, by parameter and level: only what is new is logged.
+        self._standing: set[tuple[str, SafetyLevel]] = set()
 
     # ─── Stats ───────────────────────────────────────────────────────────────
 
@@ -528,6 +529,7 @@ class SafetyInterlock:
 
     def _conclude(self, events: list[SafetyEvent]) -> SafetyStatus:
         """Count the cycle's outcome and latch the E-Stop on its first trip."""
+        self._log_what_is_new(events)
         cause = next((event for event in events if event.level is SafetyLevel.TRIP), None)
         if cause is not None:
             self._trip_count += 1
@@ -539,6 +541,13 @@ class SafetyInterlock:
             self._warning_count += 1
             return SafetyStatus(safe=False, level=SafetyLevel.WARNING, events=events)
         return SafetyStatus(safe=True, level=SafetyLevel.NORMAL)
+
+    def _log_what_is_new(self, events: list[SafetyEvent]) -> None:
+        """One line when a condition appears: it may stand for hours of ten checks a second."""
+        for event in events:
+            if (event.parameter, event.level) not in self._standing:
+                logger.warning("Safety event: %s", event.to_dict())
+        self._standing = {(event.parameter, event.level) for event in events}
 
     def trip(self, parameter: str, value: float, threshold: float) -> SafetyEvent:
         """Latch the E-Stop on request (a manual trip)."""
@@ -557,6 +566,7 @@ class SafetyInterlock:
         """
         self.emergency_stop.reset(operator_id=operator_id)
         self._pressure_rate.reset()
+        self._standing.clear()
 
     def reset_rate_history(self) -> None:
         """Forget the previous pressure, e.g. when the plant jumps to a new run."""

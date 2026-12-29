@@ -11,7 +11,9 @@ from plc_controller.filters import InputFilter
 from plc_harness import DirectLoop
 
 MINUTE = 60
+HOUR = 60 * MINUTE
 FULL_LOAD_W = 300.0e6
+NOMINAL_LOAD_W = 250.0e6
 # Full strokes a minute a valve may make while nothing happens. Without the input filters the
 # feedwater valve makes 1.1 and the spray valve 1.3.
 QUIET_TRAVEL_PER_MINUTE = 0.35
@@ -55,6 +57,21 @@ class TestNoisyInstruments:
         assert loop.plc.active_condition_count == 0
         settled = [s.turbine.electrical_power for s in seen[-2 * MINUTE :]]
         assert sum(settled) / len(settled) == pytest.approx(FULL_LOAD_W, rel=0.01)
+
+
+async def test_eight_hours_at_nominal_end_where_they_began() -> None:
+    """A whole shift nobody touches the unit: nothing creeps away, and nothing alarms."""
+    loop = DirectLoop(noise=1.0)
+    await loop.run(5 * MINUTE)
+    for hour in range(8):
+        seen = await loop.run(HOUR)
+        power = [s.turbine.electrical_power for s in seen]
+        level = [s.boiler.water_level for s in seen]
+        assert sum(power) / HOUR == pytest.approx(NOMINAL_LOAD_W, rel=0.002), hour
+        assert max(power) - min(power) < 0.02 * FULL_LOAD_W, hour
+        assert sum(level) / HOUR == pytest.approx(4.8, abs=0.01), hour
+        assert not loop.tripped, hour
+        assert loop.plc.active_condition_count == 0, hour
 
 
 async def test_a_cold_unit_starts_with_noisy_instruments() -> None:

@@ -467,6 +467,44 @@ class TestWarningConditions:
 # ─── Stats counter tests ──────────────────────────────────────────────────────
 
 
+# ─── Log ──────────────────────────────────────────────────────────────────────
+
+
+class TestLog:
+    """The PLC checks ten times a second; a condition that stands is news only once."""
+
+    def low_level(self, interlock: SafetyInterlock, level: float) -> SafetyStatus:
+        return interlock.check(
+            pressure=NOMINAL_PRESSURE,
+            water_level=level,
+            water_temp=NOMINAL_WATER_TEMP,
+            flue_gas_temp=NOMINAL_FLUE_TEMP,
+            dt=0.1,
+        )
+
+    def test_a_standing_condition_is_logged_when_it_appears(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        interlock = make_interlock()
+        with caplog.at_level(logging.WARNING, logger="plc_controller"):
+            for _ in range(50):
+                assert self.low_level(interlock, 1.5).level is SafetyLevel.WARNING
+            assert caplog.text.count("'water_level_m'") == 1
+            nominal_check(interlock)
+            self.low_level(interlock, 1.5)
+        assert caplog.text.count("'water_level_m'") == 2
+
+    def test_a_warning_that_grows_into_a_trip_is_logged_again(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        interlock = make_interlock()
+        with caplog.at_level(logging.WARNING, logger="plc_controller"):
+            self.low_level(interlock, 1.5)
+            self.low_level(interlock, 0.4)
+        assert "'level': 'trip'" in caplog.text
+        assert "EMERGENCY STOP" in caplog.text
+
+
 class TestStatsCounters:
     def test_warning_count_increments(self) -> None:
         interlock = make_interlock()
