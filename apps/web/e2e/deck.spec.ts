@@ -28,16 +28,27 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.up();
 }
 
-/** Tiles glide to their places; this is where they come to rest. */
+/**
+ * Tiles glide to their places; this is where they come to rest. The page itself is asked whether
+ * anything still moves: two looks at one place prove nothing on a busy computer, which may not have
+ * drawn a frame between them.
+ */
 async function settled(page: Page, name: string) {
-  let last = await box(tile(page, name));
-  await expect(async () => {
-    const now = await box(tile(page, name));
-    const still = Math.abs(now.x - last.x) + Math.abs(now.width - last.width) < 0.5;
-    last = now;
-    expect(still).toBe(true);
-  }).toPass({ intervals: [100] });
-  return last;
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((item) => item.timeline instanceof DocumentTimeline)
+            .filter((item) => item.playState === "running")
+            // Flames and flows never end.
+            .filter((item) => Number.isFinite(Number(item.effect?.getComputedTiming().endTime)))
+            .length,
+      ),
+    )
+    .toBe(0);
+  return box(tile(page, name));
 }
 
 test("the workspaces go round sideways and keep their address", async ({ page }) => {
@@ -51,6 +62,7 @@ test("the workspaces go round sideways and keep their address", async ({ page })
   await page.goBack();
   await expect(page).toHaveURL(/\/$/u);
   await page.getByRole("button", { name: "On to Trends" }).click();
+  await expect(page).toHaveURL(/\/trends$/u);
   await page.reload();
   await expect(tile(page, "Drum level")).toBeVisible();
 });
