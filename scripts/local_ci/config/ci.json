@@ -165,7 +165,21 @@
             "demo",
             "--base-url",
             "http://127.0.0.1:18080"
-          ]
+          ],
+          "group": "demo"
+        },
+        {
+          "label": "the recorded demo in a browser",
+          "argv": [
+            "uv",
+            "run",
+            "--no-sync",
+            "python",
+            "dev_tools_scripts_runner.py",
+            "recorded-demo",
+            "check"
+          ],
+          "group": "demo"
         }
       ]
     }

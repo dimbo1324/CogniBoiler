@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-recorded
 coverage
 e2e-results
 e2e-report
@@ -10,4 +11,8 @@ e2e-report
 e2e
 readme
 readme-results
+recorded
+recorded-results
+recorder
+src/recorded
 playwright*.config.ts

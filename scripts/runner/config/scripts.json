@@ -215,6 +215,23 @@
     ]
   },
   {
+    "title": "recorded-demo",
+    "module": "scripts.recorded_demo",
+    "category": "platform",
+    "aliases": [
+      "demo-page"
+    ],
+    "cadence_ref": "on_demand",
+    "summary": "The demo that needs no installation: record it, look at it, publish it.",
+    "description": "The page is the console itself with recorded incidents instead of a gateway, as plain files. record plays the incidents on a running stack through the gateway, as an operator and an engineer, and writes what the live channels sent and what the REST routes know into apps/web/src/recorded/recordings/, three to five minutes each; the unit is left at nominal in real time. Record again when the contract, the plant or the diagnosis changed: a test of the console fails when a recording lacks a field of today's contract. serve builds the page and hands it out on http://127.0.0.1:4174. check looks at the built page in a browser without any stack; CI runs it. publish builds the page and adds one commit with the built files to the branch gh-pages, which GitHub Pages serves: it asks first, never rewrites that branch, and touches neither the working tree nor your branch.",
+    "examples": [
+      "serve",
+      "check",
+      "record pump-failure",
+      "publish"
+    ]
+  },
+  {
     "title": "train-diagnosis",
     "module": "scripts.train_diagnosis",
     "category": "platform",

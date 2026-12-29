@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <!-- Nothing on this page talks to anybody: it plays files that lie beside it. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>CogniBoiler — a steam unit in the browser, recorded</title>
+    <meta
+      name="description"
+      content="Incidents of a simulated 300 MW steam unit, recorded from the running platform and played in its real operator console: a feedwater pump failure with a trip, a quiet fault, an instrument that lies."
+    />
+    <!-- What a messenger shows when somebody sends the link. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CogniBoiler: a steam unit in the browser" />
+    <meta
+      property="og:description"
+      content="A digital twin of a 300 MW unit. Three recorded incidents, played in its real operator console."
+    />
+    <meta
+      property="og:image"
+      content="https://raw.githubusercontent.com/dimbo1324/CogniBoiler/main/docs/images/trip.png"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="../src/recorded/main.tsx"></script>
+  </body>
+</html>

@@ -10,12 +10,15 @@ import {
   BrushCleaning,
   ChartLine,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  CircleDot,
   CircleX,
   ClipboardList,
+  CodeXml,
   Droplets,
   Expand,
   Flame,
@@ -48,6 +51,7 @@ import {
   Plus,
   Power,
   RotateCcw,
+  Route,
   ScrollText,
   Search,
   Server,
@@ -111,6 +115,12 @@ export const SignOutIcon = LogOut;
 export const ThemeDarkIcon = Moon;
 export const ThemeLightIcon = Sun;
 export const ThemeSystemIcon = Monitor;
+
+// The player of the recorded demo.
+export const RecordedIcon = CircleDot;
+export const ChooseIcon = ChevronDown;
+export const FollowIcon = Route;
+export const SourceIcon = CodeXml;
 
 // The live connection to the gateway.
 export const LiveIcon = Wifi;

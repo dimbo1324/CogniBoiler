@@ -8,7 +8,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!src/api/schema.gen.ts"]
+    "includes": ["**", "!src/api/schema.gen.ts", "!src/recorded/recordings"]
   },
   "formatter": {
     "enabled": true,

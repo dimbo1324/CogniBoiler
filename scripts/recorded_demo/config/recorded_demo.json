@@ -1,0 +1,10 @@
+{
+  "_comment": "The demo that needs no installation: the console with recorded incidents instead of a gateway. Playwright's own settings live in the two configurations named here. `site_dir` is what the build writes and `publish` puts on `branch`; GitHub Pages serves that branch.",
+  "web_dir": "apps/web",
+  "site_dir": "apps/web/dist-recorded",
+  "recorder_config": "playwright.recorder.config.ts",
+  "checks_config": "playwright.recorded.config.ts",
+  "url": "http://127.0.0.1:8080",
+  "remote": "origin",
+  "branch": "gh-pages"
+}

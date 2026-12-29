@@ -1,9 +1,8 @@
 // How the console is built, served during development and tested.
 
-import { fileURLToPath } from "node:url";
-import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+
+import { alias, plugins, splitLibraries } from "./vite.shared.ts";
 
 // The dev server proxies every gateway route, so the browser always talks to one origin —
 // the same shape the stack's nginx has. By default it goes through that nginx (the gateway
@@ -11,21 +10,13 @@ import { defineConfig } from "vitest/config";
 const gateway = process.env.GATEWAY_URL ?? "http://127.0.0.1:8080";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: { "@": fileURLToPath(new URL("src", import.meta.url)) },
-  },
+  plugins: plugins(),
+  resolve: { alias },
   build: {
     // The stack's policy takes fonts from the console's own origin only, so a small one must
     // not be turned into a data: address.
     assetsInlineLimit: 0,
-    rolldownOptions: {
-      output: {
-        // Libraries change seldom: in a file of their own a browser keeps them from one version
-        // of the console to the next.
-        codeSplitting: { groups: [{ name: "libraries", test: /node_modules/u }] },
-      },
-    },
+    rolldownOptions: splitLibraries,
   },
   server: {
     // IPv4 loopback, like every published port of the stack: Node would otherwise bind

@@ -1,7 +1,7 @@
 {
   "name": "@cogniboiler/web",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "engines": {
@@ -11,6 +11,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "build:recorded": "vite build --config vite.recorded.config.ts",
+    "preview:recorded": "vite preview --config vite.recorded.config.ts",
     "lint": "biome lint --error-on-warnings .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

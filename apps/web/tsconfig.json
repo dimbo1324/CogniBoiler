@@ -14,14 +14,20 @@
     "isolatedModules": true,
     "paths": { "@/*": ["./src/*"] },
     "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": [
     "src",
     "e2e",
     "readme",
+    "recorder",
     "vite.config.ts",
+    "vite.recorded.config.ts",
+    "vite.shared.ts",
     "playwright.config.ts",
-    "playwright.readme.config.ts"
+    "playwright.readme.config.ts",
+    "playwright.recorded.config.ts",
+    "playwright.recorder.config.ts"
   ]
 }

@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { createBrowserRouter } from "react-router";
 
 import "uplot/dist/uPlot.min.css";
 import "@/styles/index.css";
@@ -10,7 +11,7 @@ import "@/styles/index.css";
 import { ApiError } from "@/api/http";
 import { usePreferences } from "@/store/preferences";
 import { applyTheme } from "@/theme";
-import { App } from "./App";
+import { App, ROUTES } from "./App";
 
 const MOST_RETRIES = 2;
 
@@ -29,7 +30,7 @@ export function start(container: HTMLElement): void {
   createRoot(container).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <App />
+        <App router={createBrowserRouter(ROUTES)} />
       </QueryClientProvider>
     </StrictMode>,
   );

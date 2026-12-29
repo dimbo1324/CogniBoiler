@@ -9,16 +9,15 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { type APIRequestContext, expect, type Page, request, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-import { type DemoRole, demoPassword, goTo, signIn } from "../e2e/support";
+import { Api, nominal, WATTS_PER_MEGAWATT } from "../e2e/gateway";
+import { goTo, signIn } from "../e2e/support";
+import type { PlcStatus } from "../src/api/types";
 
 const OUT = resolve(process.env.README_MEDIA_DIR ?? "readme-results/raw");
 const SPEED = 10;
-const WATTS_PER_MEGAWATT = 1e6;
-const NOMINAL_MW = 250;
 const TARGET_MW = 300;
-const SCENARIO = "steady_state";
 // A quiet fault no alarm notices: the early diagnosis has to find it.
 const QUIET_FAULT = { kind: "burner_fouling", target: "", severity: 0.2, ramp_s: 0 };
 const FAULT = { kind: "feedwater_pump_failure", target: "", severity: 1, ramp_s: 0 };
@@ -27,56 +26,6 @@ const FAULT = { kind: "feedwater_pump_failure", target: "", severity: 1, ramp_s:
 const FRAME_EVERY_MS = 1_500;
 const SLOW_FRAME_EVERY_MS = 4_000;
 const KEY_HOLD_MS = 2_000;
-
-/** The gateway as one demo user sees it, for the steps that happen off screen. */
-class Api {
-  private constructor(
-    private readonly context: APIRequestContext,
-    private readonly token: string,
-  ) {}
-
-  static async as(baseURL: string | undefined, role: DemoRole): Promise<Api> {
-    const context = await request.newContext({ baseURL, ignoreHTTPSErrors: true });
-    const login = await context.post("/auth/login", {
-      data: { username: role, password: demoPassword(role) },
-    });
-    expect(login.ok(), `${role} signs in to the gateway`).toBe(true);
-    const { access_token: token } = (await login.json()) as { access_token: string };
-    return new Api(context, token);
-  }
-
-  private get headers() {
-    return { Authorization: `Bearer ${this.token}` };
-  }
-
-  /** A POST the gateway must accept: a PLC refusal is a 200 with `accepted: false`. */
-  async post(path: string, data: unknown = {}): Promise<void> {
-    const reply = await this.context.post(path, { data, headers: this.headers });
-    expect(reply.ok(), `POST ${path}`).toBe(true);
-    const body = (await reply.json()) as { accepted?: boolean; reason?: string };
-    expect(body.accepted ?? true, `POST ${path}: ${body.reason ?? ""}`).toBe(true);
-  }
-
-  async remove(path: string): Promise<void> {
-    const reply = await this.context.delete(path, { headers: this.headers });
-    expect(reply.ok(), `DELETE ${path}`).toBe(true);
-  }
-
-  async get<T>(path: string): Promise<T> {
-    const reply = await this.context.get(path, { headers: this.headers });
-    expect(reply.ok(), `GET ${path}`).toBe(true);
-    return (await reply.json()) as T;
-  }
-
-  async close(): Promise<void> {
-    await this.context.dispose();
-  }
-}
-
-interface PlcStatus {
-  emergency_stop_active: boolean;
-  reset_permitted: boolean;
-}
 
 interface Frame {
   file: string;
@@ -141,29 +90,6 @@ async function picture(page: Page, name: string): Promise<void> {
   await expect(page.locator(".slide[data-ride]")).toHaveCount(0);
   await page.waitForTimeout(1_000);
   await page.screenshot({ path: join(OUT, `${name}.png`) });
-}
-
-/** The unit at nominal, no fault and no latched trip, in real time — what the demo leaves. */
-async function nominal(engineer: Api, speed: number): Promise<void> {
-  await engineer.remove("/api/v1/simulation/faults");
-  // A reloaded scenario does not open a latched trip, so the unit is reset first, as soon
-  // as the PLC allows it.
-  await expect
-    .poll(
-      async () => {
-        const plc = await engineer.get<PlcStatus>("/api/v1/plc/status");
-        return !plc.emergency_stop_active || plc.reset_permitted;
-      },
-      { timeout: 180_000 },
-    )
-    .toBe(true);
-  if ((await engineer.get<PlcStatus>("/api/v1/plc/status")).emergency_stop_active) {
-    await engineer.post("/api/v1/commands/reset", { operator_id: "readme" });
-  }
-  await engineer.post("/api/v1/simulation/scenario", { name: SCENARIO });
-  await engineer.post("/api/v1/commands/load", { load_w: NOMINAL_MW * WATTS_PER_MEGAWATT });
-  await engineer.post("/api/v1/simulation/resume");
-  await engineer.post("/api/v1/simulation/speed", { speed_factor: speed });
 }
 
 test("the README's screenshots and the frames of its demo GIF", async ({ browser, baseURL }) => {
@@ -239,7 +165,7 @@ test("the README's screenshots and the frames of its demo GIF", async ({ browser
       300_000,
       SLOW_FRAME_EVERY_MS,
     );
-    await engineerApi.post("/api/v1/commands/reset", { operator_id: "readme" });
+    await engineerApi.post("/api/v1/commands/reset");
     await expect.poll(() => plcMode(operator)).toBe("AUTO");
     await frames.shot("the engineer resets the E-Stop: back to AUTO", true);
     await frames.until(

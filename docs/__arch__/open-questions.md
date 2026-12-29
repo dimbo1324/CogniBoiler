@@ -7,6 +7,26 @@
 
 ## Decisions
 
+### 2026-12-29 — How the recorded demo is built (S19)
+
+**Decision.** The demo page is the console itself, unchanged, in front of a recording.
+
+- **Real incidents, not invented numbers.** Three are recorded on a running stack: a feedwater pump
+  failure with the trip and the way back, a burner that fouls quietly, an instrument that lies. The
+  texts beside them state only what the plant, the PLC and the diagnosis do.
+- **The recording stands in for the network**, below the console's own HTTP and WebSocket modules, so
+  the page cannot drift away from the product: whatever the console learns, the page shows.
+- **Never mistaken for a plant.** The player's bar is always there, and a command is refused with the
+  reason.
+- **GitHub Pages from the branch `gh-pages`**, filled by `recorded-demo publish` from this computer;
+  no workflow of GitHub is needed for it.
+- **Order of publishing:** the page first, then `main`: the README links to the page.
+- **The notes of a release come from `CHANGELOG.md`.** GitHub writes its generated ones from pull
+  requests, and this repository has none.
+
+**Reason.** The approved plan of 2026-12-28 asks for a demo by link without installation; the way is
+the assistant's choice.
+
 ### 2026-12-28 — How the new console is built (S17)
 
 **Decision.** The mechanics follow the owner's sample; the code, the palette and the look are our own.

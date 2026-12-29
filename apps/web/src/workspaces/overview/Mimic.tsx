@@ -3,6 +3,7 @@
 // reading leads to its trend.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useHref } from "react-router";
 
 import type { Severity } from "@/alarms/severity";
 import type { PlantState, PlcStatus } from "@/api/types";
@@ -67,6 +68,7 @@ function Tag({
   testId,
 }: TagProps) {
   const showTrend = useShowTrend();
+  const trends = useHref("/trends");
   const width = (value.length * VALUE_SIZE + (unit.length + 1) * 13) * CHAR_EM + 14;
   const left = { start: -6, middle: -width / 2, end: 6 - width }[anchor];
   const body = (
@@ -90,7 +92,7 @@ function Tag({
   ) : (
     <a
       {...place}
-      href="/trends"
+      href={trends}
       className="tag"
       aria-label={`${name} ${value} ${unit}, open its trend`}
       onClick={(event) => {

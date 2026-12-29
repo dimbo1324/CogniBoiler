@@ -85,6 +85,12 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out, b"\xff\xfe")
 
+    def test_a_variable_is_added_to_the_environment_not_put_in_its_place(self) -> None:
+        shown = "import os; print(os.environ['ADDED'], 'PATH' in os.environ)"
+        argv = [sys.executable, "-c", shown]
+        code, out, _ = processes.capture_streams(argv, _HERE, env={"ADDED": "yes"})
+        self.assertEqual((code, out.split()), (0, ["yes", "True"]))
+
     def test_text_capture_replaces_undecodable_bytes_instead_of_raising(self) -> None:
         code, out = processes.capture(
             [sys.executable, "-c", r"import sys; sys.stdout.buffer.write(b'ok\xff')"],

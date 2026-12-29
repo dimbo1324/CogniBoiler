@@ -1,8 +1,8 @@
 // Who is there: nobody yet, somebody whose session is being restored, or a signed-in user with
 // the console in front of them.
 
-import { useEffect, useState } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { useEffect } from "react";
+import { type RouteObject, RouterProvider, type RouterProviderProps } from "react-router";
 
 import { forgetCommands } from "@/commands/log";
 import { LiveProvider } from "@/live/LiveProvider";
@@ -13,9 +13,12 @@ import { applyTheme, watchSystemTheme } from "@/theme";
 import { Console } from "./Console";
 import { SignIn } from "./SignIn";
 
-function SignedIn() {
-  // One route takes every address; the deck finds the workspace that stands there.
-  const [router] = useState(() => createBrowserRouter([{ path: "*", element: <Console /> }]));
+/** One route takes every address; the deck finds the workspace that stands there. */
+export const ROUTES: RouteObject[] = [{ path: "*", element: <Console /> }];
+
+type Router = RouterProviderProps["router"];
+
+function SignedIn({ router }: { router: Router }) {
   // What one user did and left open is not shown to the next.
   useEffect(
     () => () => {
@@ -31,7 +34,7 @@ function SignedIn() {
   );
 }
 
-function SessionGate() {
+function SessionGate({ router, run }: { router: Router; run: string }) {
   const { state } = useSession();
   switch (state.status) {
     case "restoring":
@@ -44,7 +47,7 @@ function SessionGate() {
       return <SignIn notice={state.notice} />;
     case "signed_in":
       // Another tab may have signed in as somebody else: then everything starts afresh.
-      return <SignedIn key={`${state.user.username}:${state.user.role}`} />;
+      return <SignedIn key={`${run}:${state.user.username}:${state.user.role}`} router={router} />;
   }
 }
 
@@ -68,11 +71,19 @@ function useLook(): void {
   }, [density, motion]);
 }
 
-export function App() {
+export function App({
+  router,
+  run = "",
+}: {
+  /** Made by whoever starts the console, so that it decides what an address looks like. */
+  router: Router;
+  /** Another one starts the signed-in console afresh, as a jump in a recording must. */
+  run?: string;
+}) {
   useLook();
   return (
     <SessionProvider>
-      <SessionGate />
+      <SessionGate router={router} run={run} />
     </SessionProvider>
   );
 }

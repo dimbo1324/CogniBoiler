@@ -4,7 +4,7 @@
 > updated whenever the shape of the system changes: a new service, endpoint group, topic,
 > table, screen, or operational job. The plan lives in the internal roadmap.
 
-**Last revised:** 2026-12-28T18:00-03:00 · **Version:** 0.1.0 · **Python:** 3.15
+**Last revised:** 2026-12-29T10:10-03:00 · **Version:** 1.0.0 · **Python:** 3.15
 
 ## The shape of the system
 
@@ -339,7 +339,8 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   exposure rules, builds every image and starts a second stack beside the usual one — another
   Compose project, other ports, data in memory (`docker-compose.ci.yml`) — for `smoke`, the
   Playwright console checks through nginx, the scan of all images with Trivy (a HIGH or
-  CRITICAL finding with a fix fails it in one of ours) and `demo`. The verdict lies in the
+  CRITICAL finding with a fix fails it in one of ours), `demo`, and the recorded demo in a
+  browser. The verdict lies in the
   clone's git directory, one file per commit, and the `pre-push` hook lets `main` out only with
   a green one. The GitHub workflow `ci.yml` runs the same command and is started by hand.
 - The git hooks are committed in `.githooks/` and turned on by `install-hooks`: `pre-commit`
@@ -348,7 +349,7 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
   deleted or rewritten and runs the quick gate. Their logic is tested in `scripts/git_hooks`.
 - `release.yml`, started by hand on a tag `v*`, pushes every image by digest, scans exactly that
   digest, and only then tags it, to `ghcr.io/<owner>/cogniboiler/<service>` (`vX.Y.Z`, `vX.Y`,
-  `sha-…` and `latest`); the tag then gets a GitHub release with generated notes,
+  `sha-…` and `latest`); the tag then gets a GitHub release with its notes from `CHANGELOG.md`,
   `docker-compose.yml` and `.env.example`. Third-party actions are pinned by commit SHA.
 - `apps/web` is the operator console: React 19 + TypeScript 7 + Vite 8, React Router, TanStack
   Query, zustand, uPlot, Lucide icons, Tailwind 4 at build time, IBM Plex fonts served by the
@@ -377,6 +378,20 @@ all every 10 s in the Compose profiles `observability` and `full` (the default o
     an engineer and an admin at once, every workspace on five window sizes from 768×1024 to 1920×1080
     without a scrolling page or a refusal by the policy, tiles by hand and by key, less motion, and how
     a session ends.
+- **The recorded demo** (`apps/web/src/recorded/`) is a second build of the same console, as plain
+  files that need no platform: GitHub Pages hands them out. The console does not know. `install.ts`
+  puts a recording where it expects the network: `fetch` answers the REST contract as of the moment
+  that plays (`gateway.ts`, `past.ts`: an alarm is told from its transitions, history and KPIs from
+  the recorded states, with the gateway's formulas), the WebSocket speaks the gateway's protocol and
+  sends each frame at its time (`socket.ts`), and the page's clock is the clock of the recording
+  (`tape.ts`). Commands are refused with the reason. A bar above the console plays, pauses, jumps
+  between the moments of the story and says what to look at; it never leaves the screen, so nobody
+  takes a recording for a plant.
+  - **Recordings** are real: `recorded-demo record` plays each incident on a running stack through the
+    gateway and keeps what the live channels sent, packed as changes from frame to frame, and what the
+    REST routes knew afterwards. A test holds the files against today's OpenAPI schema.
+  - **Apart from the served console.** Its image is built without this folder, so nothing in
+    production can import it. The page has a policy of its own: files from beside it and nothing else.
 - `python dev_tools_scripts_runner.py` is the developer-tools orchestrator; its `list` prints the
   catalog of the jobs described here and a few smaller ones. `readme-media` takes the README's
   screenshots and GIF from a running stack with a Playwright spec of its own

@@ -206,6 +206,16 @@ configuration until each file fits the 500 KiB large-file limit; `--skip-capture
 re-encodes the last capture. It needs Pillow from the development group and hands itself to
 `uv run`.
 
+`recorded-demo` is the demo that needs no installation: the console as plain files, with recorded
+incidents in place of a gateway (`apps/web/src/recorded/`, built by `vite.recorded.config.ts` into
+`dist-recorded/`). `record [incident …]` plays the stories of `apps/web/recorder/stories.ts` on a
+running stack, three to five minutes each, and writes one file per incident; commit them with
+the change that called for them: a new field of the contract (a test of the console fails), another
+behaviour of the plant or of the diagnosis. `serve` shows the page on http://127.0.0.1:4174, `check`
+runs its Playwright checks without a stack, as `ci` does. `publish` asks, then adds one commit with
+the built files to `gh-pages`; GitHub Pages serves that branch once it is chosen in the settings of
+the repository. Agents publish only on the owner's word.
+
 `console-e2e` installs Playwright's Chromium on first use (`--no-install` skips it) and starts
 the Vite dev server when no `--url` is given. Its demo check reloads the nominal scenario, runs
 the simulation at 10×, trips and resets the unit, then restores real time. The checks sign in with the demo passwords from

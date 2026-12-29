@@ -1,0 +1,20 @@
+[
+  {
+    "id": "pump-failure",
+    "title": "The feedwater pump fails",
+    "summary": "A load change, then the pump stops. The drum empties, the PLC trips the unit, the alarms are acknowledged, the pump is repaired and the unit comes back.",
+    "durationMs": 137504
+  },
+  {
+    "id": "burner-fouling",
+    "title": "A burner fouls, quietly",
+    "summary": "A loss too small for any alarm. The early diagnosis finds it from the balance of the readings, names it and says why.",
+    "durationMs": 57440
+  },
+  {
+    "id": "lying-instrument",
+    "title": "An instrument lies",
+    "summary": "The drum level reading drifts. The PLC believes it and lets the water fall, while the number on the panel stands still. The balance of the flows gives it away.",
+    "durationMs": 41329
+  }
+]

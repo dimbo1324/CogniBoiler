@@ -15,6 +15,9 @@ falls, the interlock shuts the fuel and a critical alarm flashes; the pump is re
 engineer resets the trip and the unit ramps back to its load. Recorded from a running stack
 by [`readme-media`](#development).*
 
+**[Look at it in your browser](https://dimbo1324.github.io/CogniBoiler/)** — nothing to install:
+three incidents recorded from the running platform, played in its real console.
+
 ---
 
 - [What it is](#what-it-is) · [Run it](#run-it) · [The five-minute demo](#the-five-minute-demo)
@@ -76,6 +79,10 @@ first image build; later starts take seconds.
 **Sign in** as `viewer`, `operator`, `engineer` or `admin`. Their passwords are the
 `DEMO_*_PASSWORD` values `dev-secrets` wrote into `.env`; so are Grafana's, the broker's
 and the databases'. Nothing in `.env` is ever committed.
+
+**Without Docker** there is the [recorded demo](https://dimbo1324.github.io/CogniBoiler/): the same
+console, playing incidents instead of talking to a gateway. `recorded-demo serve` builds it here
+(it needs Node.js).
 
 Stop with `python dev_tools_scripts_runner.py stack down`. `backup` and `restore` save and
 put back both databases; the [command reference](.ai/project/14-command-reference.md)
@@ -220,8 +227,8 @@ contract, an append-only audit log, no secret in the repository — are written 
 - **CI is one command, `ci`,** on the developer's own computer: a clean clone of one commit, the
   gate, a search for secrets and vulnerable dependencies, then every image and a second stack
   beside the usual one for `smoke`, the Playwright checks of the console — the demo among them,
-  played by three users at once — and a scan of every image. A git hook lets `main` out only
-  with a green run.
+  played by three users at once — and of the recorded demo, and a scan of every image. A git hook
+  lets `main` out only with a green run.
 - **Security that is part of the design:** every mutating request needs a role and writes
   an audit row the database will not let anyone update or delete; each service has its own
   broker account and database role; refresh tokens rotate and a replayed one closes the
@@ -231,10 +238,10 @@ contract, an append-only audit log, no secret in the repository — are written 
 
 ## Status and scope
 
-Version 1.0 is being finished: everything described above runs. Built and working: the plant with
-its scenarios and faults, the PLC, the alarms, the historian with retention and aggregates, the early
-diagnosis, the gateway, OPC UA, the console, Grafana and Prometheus, backups, the scripted demo, and
-the delivery pipeline. Still to come before the release: a recorded demo that needs no installation.
+Version 1.0.0, and everything described above runs: the plant with its scenarios and faults, the PLC,
+the alarms, the historian with retention and aggregates, the early diagnosis, the gateway, OPC UA, the
+console, Grafana and Prometheus, backups, the scripted and the recorded demo, and the delivery
+pipeline. [The changelog](CHANGELOG.md) says what the version holds.
 
 **Deliberately not there:** Kubernetes. Compose on one machine is the target of 1.0; a Helm
 chart is optional and later.
@@ -255,6 +262,7 @@ python dev_tools_scripts_runner.py ci               # one commit in a clean clon
 python dev_tools_scripts_runner.py format-code      # every file, each kind with its own tool
 python dev_tools_scripts_runner.py console-e2e      # Playwright against the running stack
 python dev_tools_scripts_runner.py readme-media     # this page's screenshots and GIF, from the stack
+python dev_tools_scripts_runner.py recorded-demo serve   # the demo page that needs no stack
 python dev_tools_scripts_runner.py doctor           # what this machine has and lacks
 ```
 

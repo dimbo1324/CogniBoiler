@@ -186,6 +186,7 @@ def capture_streams(
     *,
     timeout: float | None = DEFAULT_CAPTURE_TIMEOUT,
     merge: bool = False,
+    env: dict[str, str] | None = None,
 ) -> tuple[int, str, str]:
     """Run ``argv`` and return ``(returncode, stdout, stderr)`` kept apart, as text.
 
@@ -195,7 +196,7 @@ def capture_streams(
     Decoding is lossy (``errors="replace"``), which is right for a diagnostic banner and
     wrong for anything whose exact bytes matter. Use [`capture_bytes`] for those.
     """
-    code, out, err = capture_bytes(argv, cwd, timeout=timeout, merge=merge)
+    code, out, err = capture_bytes(argv, cwd, timeout=timeout, merge=merge, env=env)
     return (
         code,
         out.decode("utf-8", errors="replace"),
@@ -209,11 +210,12 @@ def capture_bytes(
     *,
     timeout: float | None = DEFAULT_CAPTURE_TIMEOUT,
     merge: bool = False,
+    env: dict[str, str] | None = None,
 ) -> tuple[int, bytes, bytes]:
     """Run ``argv`` and return its raw output, undecoded.
 
     The caller decides what a byte sequence that is not valid UTF-8 means. ``merge`` puts
-    stderr into stdout in the order the command wrote them.
+    stderr into stdout in the order the command wrote them; ``env`` adds to the environment.
 
     ``TIMED_OUT`` is returned rather than raised so a caller that runs several probes
     reports a hung tool in the same shape as a missing or failing one.
@@ -230,6 +232,7 @@ def capture_bytes(
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT if merge else subprocess.PIPE,
             timeout=timeout,
+            env={**os.environ, **env} if env else None,
         )
     except subprocess.TimeoutExpired as expired:
         return TIMED_OUT, expired.stdout or b"", b""

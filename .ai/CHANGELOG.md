@@ -6,6 +6,16 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-12-29 — The recorded demo
+
+**What changed.** `project/11-commands.md` lists the script `recorded-demo`;
+`project/14-command-reference.md` says how incidents are recorded, looked at, checked and published,
+and that agents publish the page only on the owner's word.
+
+**Why.** Stage S19 adds a demo that needs no installation, with a script of its own.
+
+**Decided by.** Claude Code, a new command; publishing by the owner's word is the standing rule.
+
 ## 2026-12-28 — The README capture after the new console
 
 **What changed.** `project/14-command-reference.md`: `readme-media` takes eight pictures, not seven.

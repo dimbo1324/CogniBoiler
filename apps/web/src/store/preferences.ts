@@ -74,6 +74,11 @@ const browserStorage: StateStorage = {
   },
 };
 
+/** Nobody has chosen anything in this browser yet. */
+export function nothingChosen(): boolean {
+  return browserStorage.getItem(STORAGE_KEY) === null;
+}
+
 export const usePreferences = create<Preferences>()(
   persist(
     (set) => ({

@@ -388,6 +388,7 @@ hands itself to `uv run`.
 - `backup` / `restore` — the databases; `restore` asks first
 - `console-e2e` (`--url`) — Playwright checks of the console
 - `readme-media` — README screenshots and GIF
+- `recorded-demo` (`record`, `serve`, `check`, `publish`) — the demo page without a stack
 - `generate-proto`, `generate-openapi` (`--check`) — gRPC stubs; OpenAPI and console types
 - `train-diagnosis` — the model of `insight` and its figures
 - `doctor` — read-only toolchain check
