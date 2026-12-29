@@ -149,14 +149,17 @@ test("nothing moves for somebody who asked for less motion", async ({ page }) =>
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page, "viewer");
   await expect(page.getByTestId("mimic-power")).toContainText("MW");
+  // What lasts less than a frame nobody sees: a millisecond is how the console says "no movement",
+  // because the deck still has to learn that a slide is over.
   const moving = () =>
-    page.evaluate(
-      () =>
-        document
-          .getAnimations()
-          .filter((item) => item.timeline instanceof DocumentTimeline)
-          .filter((item) => item instanceof CSSAnimation && item.animationName !== "flash").length,
-    );
+    page.evaluate(() => {
+      const frameMs = 16;
+      return document
+        .getAnimations()
+        .filter((item) => item.timeline instanceof DocumentTimeline)
+        .filter((item) => item instanceof CSSAnimation && item.animationName !== "flash")
+        .filter((item) => Number(item.effect?.getComputedTiming().duration) > frameMs).length;
+    });
   expect(await moving()).toBe(0);
   await page.keyboard.press("ArrowRight");
   expect(await moving()).toBe(0);
