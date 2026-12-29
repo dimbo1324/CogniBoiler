@@ -150,7 +150,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          cat > release-notes.md <<NOTES
+          # The section of this version in CHANGELOG.md, without its heading.
+          awk -v version="${TAG#v}" '/^## / { ours = ($2 == version); next } ours' \
+            CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+          cat >> release-notes.md <<NOTES
+
           Images: \`ghcr.io/${owner}/cogniboiler/<service>:${TAG}\` for physics-engine,
           plc-controller, api-gateway, historian, alert-manager, opcua-server, insight and web.
 
@@ -162,5 +167,5 @@ jobs:
                 python dev_tools_scripts_runner.py stack up --no-build
           NOTES
           gh release create "$TAG" --verify-tag --title "CogniBoiler $TAG" \
-            --notes-file release-notes.md --generate-notes \
+            --notes-file release-notes.md \
             docker-compose.yml .env.example

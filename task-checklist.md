@@ -64,11 +64,15 @@ Marks: `[ ]` open, `+` done, `-` not done or partially done (with a note).
 
 ## 7. The demo without an installation (`feat/recorded-demo`)
 
-[ ] A build of the console that plays recorded incidents, ready for GitHub Pages
++ A build of the console that plays recorded incidents, ready for GitHub Pages
++ Three incidents recorded from the running platform; one script to record, look, check and publish
++ Found while recording and fixed: in the live stack the diagnosis gave the pump failure of the demo a
+  wrong name; the PLC repeated a standing condition in its log ten times a second; "-0.00 m"
 
 ## 8. Completion
 
-[ ] README, architecture, screenshots and GIF checked once more with the recorded demo
-[ ] Clean-clone run: `stack up`, `smoke`, `demo`, browser checks
-[ ] Version 1.0.0 prepared; publishing waits for the owner
-[ ] The story and what may be said about the site: left for the owner's word
++ README, architecture, screenshots and GIF checked once more with the recorded demo
++ Clean-clone run: `stack up`, `smoke`, `demo`, browser checks (`ci` on the last commit of the branch)
++ Version 1.0.0 prepared: the number, `CHANGELOG.md`, the criteria of VISION §10
+- Publishing (the demo page, `main`, the tag, the release): waits for the owner's word
+- The story and what may be said about the site: left for the owner's word

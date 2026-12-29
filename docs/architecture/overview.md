@@ -427,4 +427,6 @@ Recorded with their planned fix in the internal roadmap:
   the plant network);
 - the gateway, Grafana and the historian share one all-access InfluxDB token;
 - a superheater without steam flow takes no heat from the gas: the start-up vent that cools
-  its tubes on a real unit is not modelled.
+  its tubes on a real unit is not modelled;
+- the historian keeps the last reasons the diagnosis gave for a finding, and in the minute after a
+  repair these may read the other way round.

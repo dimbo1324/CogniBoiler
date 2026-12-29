@@ -1,3 +1,7 @@
+// The recorded demo without its page: packed frames, the clock, what was known at a moment, and the
+// gateway and the WebSocket as the console finds them. The recording here is forty seconds long and
+// made up, so that every number in it can be told in advance.
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as endpoints from "@/api/endpoints";

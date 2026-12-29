@@ -57,12 +57,12 @@ is up to date, and the `**Status.**` line is here.
 | S10 | OPC UA: the whole address space, methods | S4 | done |
 | S11 | Security and hardening | S7 | done |
 | S12 | Delivery: images, end-to-end checks, GHCR, release by tag | S7 | done; no release by tag yet |
-| S13 | Demo and documentation | S8–S12 | closes together with S19 |
+| S13 | Demo and documentation | S8–S12 | closes with the publishing of S19 |
 | S16 | A stable unit, the E-Stop latch, the dashboards | S3, S8 | done 2026-12-28 |
 | S18 | The newest stack, code style, assistants' rules, CI on this computer | S16 | done 2026-12-28 |
 | S15 | A simple AI: early fault diagnosis | S16 | done 2026-12-28 |
 | S17 | The console: workspaces side by side, tiles | S15, S18 | done |
-| S19 | A demo without installation, documentation, version 1.0.0 | S17 | — |
+| S19 | A demo without installation, documentation, version 1.0.0 | S17 | built; publishing and the story wait for the owner |
 | S14 | Kubernetes and Helm | S12 | optional, after 1.0 (decision 2026-12-28) |
 
 ---
@@ -222,7 +222,7 @@ workflows of GitHub are started by hand. There has been no release by a tag `v*`
 **Goal.** The script `demo`, a README with pictures, an architecture that is up to date, the criteria of
 VISION §10 checked.
 
-**Progress; not a status: the stage closes together with S19.**
+**Progress; not a status: the stage closes with the publishing of S19.**
 
 - 2026-09-19, readiness: 4 min 34 s from a clean clone to a green `smoke` on an empty Docker;
   restarts of the stack and of each database survived; physics-engine now reconnects after a restart
@@ -336,6 +336,31 @@ dialogs and the demo played by three users.
 **Contents.** A build of the console that plays recorded incidents, for GitHub Pages. README,
 architecture, screenshots and GIF from the new console. The criteria of VISION §10 checked. The story
 of the project at the very end, by a separate word of the owner.
+
+**Status.** Built 2026-12-29 (branch `feat/recorded-demo`); publishing and the story wait for the
+owner's word.
+
+- **The recorded demo.** The console in front of a recording instead of a gateway
+  (`apps/web/src/recorded/`): three incidents recorded from the running platform, a player with the
+  story, no network at all. Script `recorded-demo` (`record`, `serve`, `check`, `publish`); its browser
+  checks are a step of `ci`.
+- **Found while recording.** In the live stack the diagnosis called the pump failure of the demo a
+  drifting flow meter, every time: the plant publishes the moment of a fault twice, and the second
+  message was taken. Fixed, with a replay test. The PLC logged a standing condition ten times a second;
+  now it does so once.
+- **Version 1.0.0** in every package, one home for the number, `CHANGELOG.md` as the notes of the
+  release.
+
+| Criterion of VISION §10 | How it was checked |
+| - | - |
+| A clean clone comes up healthy | `ci`: a fresh clone, both lock files, `dev-secrets`, `stack up`, `smoke` |
+| The demo by hand and by script, no error in the logs | Playwright plays it with three users; `demo` fails on an `error` line of any service |
+| Nominal stable for 8 hours, AUTO holds the load | `test_eight_hours_at_nominal_end_where_they_began`: 250 MW within 1 %, level within 4 cm, no alarm |
+| Everything of §5.7 works with roles | Playwright, 33 checks with four roles; the gateway's tests of every role |
+| The audit log cannot be rewritten, no secret in repository or images | `smoke` tries it as the gateway and as the owner; gitleaks over the whole history; `.dockerignore` |
+| Gate, smoke and Playwright green, images ready | `ci`, with a scan of every image |
+| A stranger understands the project in 15 minutes | README: five commands to a running stack, or the recorded demo without any |
+| Every known defect closed or carried over | §3 below: D16 is open until the gateway is scaled; Q10 to Q13 in `open-questions.md` wait for the owner |
 
 ---
 
