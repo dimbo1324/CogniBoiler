@@ -79,6 +79,8 @@ describe("active alarms", () => {
       .map((item) => item.dataset.testid);
     expect(ids).toEqual(["alarm-7", "alarm-8", "alarm-9"]);
     expect((await row(7)).className).toContain("flashing");
+    expect((await row(7)).className).toContain("border-crit");
+    expect((await row(7)).className).not.toContain("border-line");
     expect((await row(7)).textContent).toContain("Drum level lowcritical · 0.48 m, limit 0.50 m");
     expect((await row(8)).className).not.toContain("flashing");
     expect((await row(9)).textContent).toContain("standing, acknowledged by operator1");
@@ -195,6 +197,22 @@ describe("one alarm", () => {
 });
 
 describe("the alarm history", () => {
+  it("says who had seen a past alarm, and flashes for nothing", async () => {
+    const past = alarm({ id: 5, state: "CLEARED", cleared: true, acknowledged_by: "operator1" });
+    vi.mocked(fetchAlarmHistory).mockResolvedValue({
+      items: [critical, past],
+      total: 2,
+      limit: 25,
+      offset: 0,
+    });
+    renderWorkspace(<Alarms />);
+    const history = within(region("Alarm history"));
+    expect((await history.findByTestId("alarm-5")).textContent).toContain(
+      "over, acknowledged by operator1",
+    );
+    expect(history.getByTestId("alarm-7").className).not.toContain("flashing");
+  });
+
   it("is filtered and paged", async () => {
     vi.mocked(fetchAlarmHistory).mockResolvedValue({
       items: [warning, acknowledged],

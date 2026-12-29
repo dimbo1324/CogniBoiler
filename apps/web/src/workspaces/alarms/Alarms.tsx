@@ -214,6 +214,7 @@ function Past({ chosen, onChoose }: Choosing) {
         {alarms.map((alarm) => (
           <AlarmRow
             key={alarm.id}
+            past
             alarm={alarm}
             chosen={alarm.id === chosen}
             onChoose={() => {

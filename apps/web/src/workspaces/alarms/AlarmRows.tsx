@@ -10,26 +10,38 @@ import { Icon } from "@/ui/Icon";
 import { formatDateTime } from "@/units";
 import { ALARM_STATE, alarmReading, alarmTitle } from "@/words/alarms";
 
+// One set each: two classes for the same property would leave the choice to the stylesheet.
+const LOOK = {
+  seen: "border-line bg-raised",
+  warning: "border-warn/60 bg-raised",
+  critical: "border-crit bg-crit/12",
+};
+
 export function AlarmRow({
   alarm,
   chosen = false,
+  past = false,
   onChoose,
   action,
 }: {
   alarm: Alarm;
   chosen?: boolean;
+  /** In the history, where nothing asks for attention by flashing. */
+  past?: boolean;
   onChoose: () => void;
   action?: ReactNode;
 }) {
   const waiting = isUnacknowledged(alarm);
   const critical = isCritical(alarm.severity);
+  // The state of a standing alarm ends with "acknowledged" already; that of a past one does not.
+  const seenBy = alarm.state === "ACTIVE_ACK" ? " by" : ", acknowledged by";
   return (
     <li
       data-testid={`alarm-${String(alarm.id)}`}
       className={cn(
-        "flex items-start gap-2.5 rounded-md border border-line bg-raised px-2.5 py-2",
-        waiting && (critical ? "border-crit bg-crit/12" : "border-warn/60"),
-        waiting && critical && "flashing",
+        "flex items-start gap-2.5 rounded-md border px-2.5 py-2",
+        LOOK[!waiting ? "seen" : critical ? "critical" : "warning"],
+        waiting && critical && !past && "flashing",
         chosen && "outline-2 outline-accent",
       )}
     >
@@ -51,7 +63,7 @@ export function AlarmRow({
         </p>
         <p className="text-[0.75rem] text-ink-3">
           {formatDateTime(alarm.raised_at_ms)} · {ALARM_STATE[alarm.state]}
-          {alarm.acknowledged_by && ` by ${alarm.acknowledged_by}`}
+          {alarm.acknowledged_by && `${seenBy} ${alarm.acknowledged_by}`}
         </p>
       </div>
       {action}
